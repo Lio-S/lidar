@@ -1,5 +1,16 @@
 # Décisions techniques
 
+## 2026-11 — Périmètre chronologique v1 : structures antérieures à 1800
+
+**Constat** : la répartition du masque bâti (exclusion / protection) bute sur des ouvrages construits, mais récents : deux blockhaus (`0858_6263`), les arènes de Fos (`0857_6262`). Aucun critère de date n'était fixé.
+
+**Décision** : la cible v1 est l'ensemble des structures **antérieures à 1800**. Conséquences :
+- ouvrages postérieurs (blockhaus, XXe s. probable ; arènes modernes) → **exclusion**, comme le bâti moderne ;
+- monuments protégés antérieurs (oppidum, enceintes de l'Hauture et de Saint-Mitre, chapelles, églises) → **protection** ;
+- murs non datés (pierres sèches, soutènements) : ni protégés ni exclus par défaut, sauf constat contraire au contrôle QGIS (`explore/controle_qgis.md`).
+
+---
+
 ## 2026-11 — Sécurité : vulnérabilité `diskcache` (CVE-2025-69872) acceptée, sans correctif disponible
 
 **Constat** : alerte Dependabot n° 1 (modérée) — GHSA-w8v5-vhqr-4h9v / [CVE-2025-69872](https://nvd.nist.gov/vuln/detail/CVE-2025-69872) : `diskcache` sérialise en pickle ; qui peut écrire dans le dossier du cache obtient l'exécution de code au moment où l'application le relit (CVSS 4.0 : accès local, compte local requis).
@@ -44,30 +55,37 @@ Les paramètres du masque (fermeture 1 m, emprise minimale 10 m², tampon 10 m) 
 **Monuments historiques — base Mérimée, export 2026-11-26** (`explore/03_merimee.py`, rapport `explore/reports/merimee.txt`) : 23 notices dans les 5 communes, toutes avec coordonnées ; **9 dans l'emprise des dalles** :
 - `0857_6262` (Fos-sur-Mer) : « Remparts » (classé MH 1937, XIIIe–XIVe s.) = enceinte du château de l'Hauture, à 1 m d'un « Mur » BD TOPO ; Église Saint-Sauveur et Chapelle Notre-Dame de la Mer (inscrites 1964 et 1965). → **Le château de l'Hauture est un monument classé** : le masquer était bien un défaut.
 - `0860_6265` : Oppidum Saint-Blaise (classé MH 1943, protection partielle), Chapelle Saint-Blaise (classée 1939).
-- `0862_6264` (village de Saint-Mitre) : « Enceinte de la ville » (inscrite 1993, XVe–XVIe s.) — objet BD TOPO le plus proche : l'église, à 16 m, **aucun mur BD TOPO plus près** → l'enceinte n'est connue que par un point, emprise à numériser ; Église Saint-Blaise (inscrite 1992 — église du village, **à ne pas confondre** avec la chapelle de l'oppidum) ; Ancienne maison des consuls (inscrite partiellement 1993).
+- `0862_6264` (village de Saint-Mitre) : « Enceinte de la ville » (inscrite 1993, XVe–XVIe s.) — objet BD TOPO le plus proche : l'église, à 16 m ; **aucun mur dans la BD TOPO** (les 14 « Mur de soutènement » à moins de 250 m du point sont des soutènements de voirie, à 145–580 m au sud) → emprise prise dans les servitudes AC1 (ci-dessous). La notice protège les remparts et quatre portes (porte d'Istres, porte des Esperettes, poterne sud, portail de Martigues) ; une partie a été abattue au XIXe s. pour ouvrir des portes ; ses parcelles (section D de 1993) n'existent plus au cadastre 2022-10-01 (sections refaites AA à AW) ; Église Saint-Blaise (inscrite 1992 — église du village, **à ne pas confondre** avec la chapelle de l'oppidum) ; Ancienne maison des consuls (inscrite partiellement 1993).
 - `0863_6264` : Chapelle Saint-Michel (ruines), inscrite 1971, bâtiment « Chapelle » BD TOPO.
 - Hors emprise : 14 notices, dont le fort de Bouc (Martigues, dalle `0860_6257`) — les blockhaus de `0858_6263` ne sont donc pas le fort.
 - Limites : un point par notice, pas d'emprise ; siècles partiels pour les sites archéologiques (oppidum : « 4e s.;5e s. » seulement) → la datation des structures viendra des plans du site, pas de Mérimée.
+
+**Emprises des Monuments historiques — servitudes AC1, extraites le 2026-11-29** (`explore/04_ac1.py`, rapport `explore/reports/ac1.txt`, source dans DATA.md) : le générateur de la servitude AC1 est la géométrie du monument ; son nom contient l'identifiant agrégé Mérimée. **9 générateurs sur 9 monuments**, tous surfaciques, numérisés depuis le RGE (source datée 2018-01-01) :
+- oppidum Saint-Blaise : 26,4 ha — tout le plateau, bien plus que les 5,5 ha d'habitat du dépliant 2012 ;
+- enceinte de Saint-Mitre : 3 morceaux, 382 m² (~320 m de mur) ; remparts de l'Hauture : 887 m² ;
+- chapelles, églises, maison des consuls : 83 à 392 m².
+
+→ La couche de protection part de ces emprises, plus de « point + rayon ». Service sans édition datée : exception à la règle « édition après le vol », sans conséquence pour des monuments.
 
 **Répartition proposée** (à valider au contrôle QGIS) :
 
 | Couche BD TOPO | Exclusion (moderne) | Protection (ancien) | À trancher |
 |---|---|---|---|
-| `batiment` | Indifférenciée, Industriel/agricole/commercial, Serre, Tribune, Arène ou théâtre antique (arènes de Fos) | Chapelle, Eglise, Tour/donjon | Fort/blockhaus : exclusion proposée (ouvrages du XXe s. probables, hors cible v1) |
+| `batiment` | Indifférenciée, Industriel/agricole/commercial, Serre, Tribune, Arène ou théâtre antique (arènes de Fos), Fort/blockhaus (XXe s. probable, postérieurs à 1800) | Chapelle, Eglise, Tour/donjon | — |
 | `construction_lineaire` | — | Ruines, Mur/Rempart (lignes + tampon) | Mur de pierres sèches, Mur de soutènement |
 | `terrain_de_sport`, `cimetiere`, `reservoir` | tout | — | cimetière de Fos dans l'enceinte du château : la protection l'emporte sur les remparts |
 | objets ponctuels fictifs | — | point + rayon, puis emprise de la table `sites` | rayon |
-| points Mérimée (9 dans l'emprise) | — | point + rayon, puis emprise de la table `sites` (enceinte de Saint-Mitre : à numériser) | rayon |
+| Monuments historiques (9 dans l'emprise) | — | emprises AC1 (9/9), puis table `sites` | tampon autour de l'emprise (précision de la numérisation) |
 | `troncon_de_route`, voie ferrée | à décider (largeur de chaussée) | — | — |
 
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première publiée après la fin du vol LiDAR (2022-09-01, voir DATA.md). Révise le « pas de donnée externe » de la décision « Zones urbaines ».
 - **Deux couches** :
   - exclusion = bâti moderne (classes LiDAR bâtiment + objets BD TOPO modernes : natures à fixer après inventaire) ;
-  - protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », Monuments historiques — base Mérimée, table `sites`).
+  - protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », Monuments historiques — emprises AC1 rattachées aux notices Mérimée, table `sites`).
   - `masque_final = exclusion ET NON protection` : la protection l'emporte toujours.
 - **Tampon calibré par la mesure**, pas fixé a priori : rugosité du MNT (ex. écart-type du TPI) en fonction de la distance au bâti ; tampon = distance où elle rejoint le niveau du terrain rural. Méthode propre au projet (pas d'équivalent publié trouvé).
-- **Ordre** : 1) inventaire BD TOPO sur l'emprise (`explore/02_bdtopo_inventaire.py`) et liste des Monuments historiques des communes couvertes ; 2) contrôle QGIS (oppidum, chapelle Saint-Blaise, château de l'Hauture, remparts de Saint-Mitre) ; 3) natures retenues consignées ici ; 4) seulement ensuite, code du masque.
+- **Ordre** : 1) inventaire BD TOPO sur l'emprise (`explore/02_bdtopo_inventaire.py`) et liste des Monuments historiques des communes couvertes ; 2) contrôle QGIS (checklist `explore/controle_qgis.md`) ; 3) natures retenues consignées ici ; 4) seulement ensuite, code du masque.
 
 **Références** :
 - IGN, *LiDAR HD – Descriptif de contenu* : https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf
@@ -293,7 +311,7 @@ mais la classe 65 ("Points aberrants") est bien présente dans les données.
 **Décision** : Conserver la classification telle quelle — les données sont valides, simplement classifiées
 selon l'ancienne spec. Le dictionnaire `CLASSIFICATIONS` du projet reflète cette version.
 
-**Référence spec actuelle** : `data/reference/saint_blaise/DC_LiDAR_HD_1-0.pdf`
+**Référence spec actuelle** : `data/reference/lidar/DC_LiDAR_HD_1-0.pdf`
 
 ---
 

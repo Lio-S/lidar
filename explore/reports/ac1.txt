@@ -1,0 +1,14 @@
+Générateurs AC1 (API Carto IGN, module GPU), extraits le 2026-11-29
+Notices Mérimée de l'emprise : data/external/merimee/merimee_emprise_l93.gpkg
+
+0857_6262  Chapelle Notre-Dame de la Mer       IUDV1P  surface 1 partie(s)       134 m²  Digitalisation / RGE 20180101  « Chapelle Notre-Dame de la Mer (ancienne) »
+0857_6262  Église Saint-Sauveur                IE9LGS  surface 1 partie(s)       332 m²  Digitalisation / RGE 20180101  « Eglise paroissiale Saint-Sauveur »
+0857_6262  Remparts                            IER350  surface 1 partie(s)       887 m²  Digitalisation / RGE 20180101  « Enceinte urbaine »
+0860_6265  Chapelle Saint-Blaise               IBVO5T  surface 1 partie(s)       125 m²  Digitalisation / RGE 20180101  « Chapelle Saint-Blaise »
+0860_6265  Oppidum Saint-Blaise                IJL6T8  surface 1 partie(s)    263835 m²  Digitalisation / RGE 20180101  « Oppidum Saint-Blaise »
+0862_6264  Église Saint-Blaise                 IMOGQX  surface 1 partie(s)       392 m²  Digitalisation / RGE 20180101  « Eglise paroissiale Saint-Blaise »
+0862_6264  Ancienne maison des consuls         IOFW10  surface 1 partie(s)        83 m²  Digitalisation / RGE 20180101  « Maison des Consuls (ancienne) »
+0862_6264  Enceinte de la ville                I0XDOM  surface 3 partie(s)       382 m²  Digitalisation / RGE 20180101  « Enceinte urbaine »
+0863_6264  Chapelle Saint-Michel (ruines)      IW6RXU  surface 1 partie(s)       101 m²  Digitalisation / RGE 20180101  « Chapelle Saint-Michel (ruines) »
+
+9 générateur(s) → data/external/ac1/ac1_generateurs_emprise.geojson
