@@ -15,7 +15,7 @@
 - Coordonnées en Lambert 93 (km)
 
 ### Zone Saint-Blaise
-Coordonnées réelles (Lambert 93) — 54 dalles téléchargées, 5.23 Go :
+Coordonnées réelles (Lambert 93) — 55 dalles (54 d'origine + `0857_6263`, ajoutée en 2026-11), 5.31 Go :
 - X : 857 000 - 866 000
 - Y : 6 262 000 - 6 267 000
 
@@ -25,12 +25,18 @@ Dalles couvrant le site archéologique principal :
 → Emprise estimée ~800m N-S × ~400m E-W (à affiner QGIS Phase 1)
 
 ### Dates
-- Période de vol (heure GPS des points, 54 dalles) : **2021-06-13 → 2022-09-01**
-- Création des fichiers COPC (en-tête LAS) : 2023-07-21
+- Période de vol (heure GPS des points, 54 dalles d'origine) : **2021-06-13 → 2022-09-01** ; `0857_6263` : 2021-06-13 → 2021-07-10 (métadonnées IGN, même mission `21LHD7OQ`)
+- Création des fichiers COPC (en-tête LAS) : 2023-07-21 (54 dalles d'origine) ; 2025-07-28 (`0857_6263`)
 - 15 mois d'écart → probablement plusieurs missions : la date de vol diffère selon les dalles
 
+### Éditions
+- 54 dalles d'origine : nom `…_PTS_C_…`, fichiers créés par PDAL 2.5.2, classification pré-2024-09 (voir DECISIONS.md). L'ancien stockage OVH (`download.py`) répond 401 depuis 2026-11 → seule source : `dvc pull`
+- `0857_6263` (oubliée dans la liste d'origine, ajoutée le 2026-11-29) : édition Géoplateforme **2025-03-12**, seule encore diffusée — nom `…_PTS_…` (sans `C`), fichier créé par PDAL 2.8.2, classification `IGN_AUTO_V5` ; 15 267 225 points, 79 199 757 octets, MD5 `995ccaa82edd2d5b5ce2b0be744b71bb`. Lien dans `download.py` (`GEOPF_EDITIONS`), trouvé par le WFS de la Géoplateforme (couche `IGNF_LIDAR-HD_METADONNEE:metadata`, champ `url_npl`)
+- Même format pour toutes : LAS 1.4, format de point 6, précision 1 cm, COPC, Lambert 93 (RGF93 v1)
+- Les 5 trous du coin nord-est de la grille (`0863_6267`, `0864_6267`, `0865_6267`, `0866_6266`, `0866_6267`) ne sont pas téléchargés : dalles presque vides (80 000 à 140 000 points chacune, contre 15 à 24 millions sur terre), sur l'étang de Berre
+
 ### Espace disque estimé
-- 54 dalles .laz compressées : 5.23 Go (téléchargées)
+- 55 dalles .laz compressées : 5.31 Go (téléchargées)
 - Après décompression + MNT multi-résolution : ~30 Go (local uniquement)
 
 ### Stratégie DVC remote (Google Drive 15 Go gratuit)
@@ -38,7 +44,7 @@ Seules les données **non-reproductibles** sont pushées sur Drive :
 
 | Données | DVC remote | Raison |
 |---|---|---|
-| `data/raw/lidar/` (5.23 Go) | ✅ pushé | Non reproductible sans re-télécharger IGN |
+| `data/raw/lidar/` (5.31 Go) | ✅ pushé | Non reproductible sans re-télécharger IGN |
 | `data/annotations/` (labels ML) | ✅ pushé | Travail manuel, non reproductible |
 | `data/processed/` (MNT, features) | ❌ local | Régénérable via `dvc repro` depuis raw (étapes dans `dvc.yaml`) |
 | `data/processed/patches/` (CNN) | ❌ local | Régénérable depuis processed |
@@ -51,7 +57,17 @@ Seules les données **non-reproductibles** sont pushées sur Drive :
 |---|---|---|
 | Exécuter / tester (lecture seule) | Dossier public "lecture" | `dvc pull` sans auth |
 | Contributeur (push données) | Invitation Drive "Éditeur" | OAuth personnel + credentials DVC |
-| Propriétaire | Accès complet | OAuth + `gdrive_client_id/secret` dans `.dvc/config.local` |
+| Propriétaire | Accès complet | OAuth + `gdrive_client_id/secret` dans `.dvc/config.local` (voir ci-dessous) |
+
+**Configurer l'accès propriétaire** (dans le container) — sans ces réglages, DVC utilise son application OAuth par défaut, que Google bloque (« Cette application est bloquée ») :
+```bash
+dvc remote modify --local gdrive gdrive_client_id 'ID_CLIENT'
+dvc remote modify --local gdrive gdrive_client_secret 'CODE_SECRET'
+dvc remote modify --local gdrive gdrive_user_credentials_file .dvc/tmp/gdrive-user-credentials.json
+```
+- ID client et code secret : console Google Cloud → API et services → Identifiants → client OAuth « Application de bureau »
+- `--local` écrit dans `.dvc/config.local` et le jeton va dans `.dvc/tmp/` : tous deux ignorés par Git, dans le dossier monté depuis WSL → conservés quand le container est reconstruit (le home du container, lui, est perdu)
+- Application en mode « Test » : le jeton expire au bout de 7 jours, `dvc push` rouvre alors la connexion dans le navigateur
 
 **Rendre le dossier public (lecture)** : Drive → dossier `lidar/` → Partager → "Tout le monde avec le lien" → Lecteur.
 

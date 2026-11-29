@@ -228,7 +228,7 @@ def write_geotiff(
     """Écrit le MNT en GeoTIFF Lambert 93 compressé (NaN → nodata) avec aperçus internes.
 
     Les aperçus (÷2 … ÷16, moyenne hors nodata) évitent à QGIS de lire la pleine
-    résolution des 54 dalles en vue d'ensemble ; le .vrt les utilise automatiquement.
+    résolution de toutes les dalles en vue d'ensemble ; le .vrt les utilise automatiquement.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     profile = {

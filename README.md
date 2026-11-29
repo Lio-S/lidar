@@ -48,7 +48,7 @@ Grafana (http://localhost:3000) et Prometheus (http://localhost:9090) sont lanc�
 > Dev Container créé avant le passage en non-root : suivre la **migration** décrite dans
 > [`meta/DECISIONS.md`](meta/DECISIONS.md) (« Dev Container non-root »).
 
-**Récupérer les données LiDAR (5.23 Go, dossier Drive public en lecture) :**
+**Récupérer les données LiDAR (5.31 Go, dossier Drive public en lecture) :**
 ```bash
 dvc pull          # dans le terminal du container
 ```
