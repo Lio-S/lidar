@@ -89,6 +89,19 @@ dvc remote modify --local gdrive gdrive_user_credentials_file .dvc/tmp/gdrive-us
 - Bibliographie citée : Bouloumié 1984 (*Histoire et Archéologie, Les dossiers* n° 84) ; Trément 1999, *Archéologie d'un paysage. Les étangs de Saint-Blaise* (DAF n° 74) ; Chausserie-Laprée 2005, *Martigues, terre gauloise* (Errance)
 - Rôle : points et attributs (nom, période) pour la table `sites`, structures hors enceinte ; chiffres de contrôle du géoréférencement
 
+### Saint-Blaise — Gallia 2026 (S. Duval, tour méridionale)
+- Référence : Duval S., « La tour méridionale de la fortification hellénistique de Saint-Blaise à Saint-Mitre-les-Remparts (Bouches-du-Rhône) », *Gallia* 83, 2026, p. 127-163 — https://doi.org/10.4000/16rey (article : https://journals.openedition.org/gallia/10024)
+- Droits, tels qu'affichés : « Le texte seul est utilisable sous licence CC BY-SA 4.0. Les autres éléments (illustrations, fichiers annexes importés) sont susceptibles d'être soumis à des autorisations d'usage spécifiques. » → fichiers ignorés par Git (sauf nos `.points`)
+- Fichiers (`data/reference/saint_blaise/`), originaux à télécharger depuis un navigateur (le site filtre les robots) :
+  - `La tour méridionale de Saint-Blaise.pdf` : impression de la page web (figures en vignettes de 480 px de large)
+  - `gallia_2026_duval_fig1_plan_site.jpg` — **Fig. 1, plan du site** (topographie OPSIA ; DAO S. Duval, ville de Martigues), 1082 × 1389 px : https://journals.openedition.org/gallia/docannexe/image/10024/img-1.jpg
+  - `gallia_2026_duval_tour_meridionale.jpg` — **Fig. 2, plan de la tour méridionale** (« tour sud » sur la Fig. 1 ; topographie V. Canut, relevé et DAO S. Duval), 1105 × 1264 px : https://journals.openedition.org/gallia/docannexe/image/10024/img-2.jpg
+- Fig. 1 : nord en haut, barre d'échelle 50 m, courbes de niveau, **pas de grille de coordonnées** ; remparts par période (primitif, hellénistique, tardo-antique), tours I et II, tour méridionale, porte principale, poternes, voie à ornières, zones d'extraction de blocs, carrière, fronts de taille, nécropole rupestre tardo-antique, village médiéval de Castelveyre, bergerie, sources → **plan principal à géoréférencer** (plus récent et plus complet que le plan du BCH)
+- Fig. 2 : échelle 5 m ; longueurs des faces de la tour méridionale : C 14,90 m, D 10,65 m, E 10,35 m, F 10,50 m
+- Chiffres de contrôle (texte) : enceinte de « près de 5 ha » (dépliant 2012 : 5,5 ha) ; muraille hellénistique « longue de plus de 450 m » (dépliant et résumé anglais : plus de 400 m)
+- Chronologie (texte) : première muraille dès la fin du VIIe s. av. J.-C. ; réfection hellénistique (rempart « de type grec ») ; castrum de Castelveyre du XIe au XIVe s., à l'extrémité nord du relief (Chausserie-Laprée *et al.* dir. 2024)
+- Rôle : géoréférencement du site (Fig. 1), contrôle fin (Fig. 2), emprises et périodes pour la table `sites`
+
 ### Patriarche (Ministère Culture)
 Base nationale des sites archéologiques — accès chercheurs.
 Alternative publique : https://data.culture.gouv.fr
@@ -113,7 +126,7 @@ data/
 │       └── saint_blaise/    ← dalles .laz originales (DVC)
 ├── reference/
 │   ├── lidar/               ← spécifications IGN LiDAR HD (Git)
-│   └── saint_blaise/        ← plan du BCH + points de calage (Git) ; dépliant 2012 (ignoré, droits)
+│   └── saint_blaise/        ← plan du BCH + points de calage (Git) ; dépliant 2012, Gallia 2026 (ignorés, droits)
 ├── external/
 │   ├── ac1/                 ← emprises des Monuments historiques (servitudes AC1), extraites le 2026-11-29 (non versionné)
 │   ├── bdtopo/              ← BD TOPO 2023-03-15, D013 (non versionné, voir « Données externes »)

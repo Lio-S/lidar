@@ -48,3 +48,11 @@ data/external/
 data/reference/saint_blaise/depliant_visite_2012.pdf
 # Plan du BCH géoréférencé — régénérable depuis plan_archeologique.jpg.points (versionné)
 data/reference/saint_blaise/plan_archeologique_l93.tif*
+# Gallia 2026 (S. Duval) : illustrations sous droits, seul le texte est en CC BY-SA 4.0 — voir meta/DATA.md
+data/reference/saint_blaise/gallia_*
+data/reference/saint_blaise/La tour méridionale de Saint-Blaise.pdf
+# … sauf les points de calage du géoréférencement (notre travail)
+!data/reference/saint_blaise/gallia_*.points
+
+# Marques « téléchargé d'Internet » créées par Windows lors d'une copie vers WSL
+*:Zone.Identifier
