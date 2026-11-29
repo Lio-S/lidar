@@ -58,7 +58,7 @@ Mise à jour au fil de l'eau — versionné dans Git.
   - [x] Monuments historiques (base Mérimée, export 2026-11-26) des 5 communes couvertes (`explore/03_merimee.py`) : 23 notices, 9 dans l'emprise ; enceinte de Saint-Mitre absente de la BD TOPO
   - [x] Vérifier la présence de la classe 67 (« divers – bâtis ») : 154 701 points sur les 54 dalles, aucun autour du château de l'Hauture
   - [x] Emprises des 9 Monuments historiques : servitudes AC1 (`explore/04_ac1.py`, 9/9 polygones, dont l'enceinte de Saint-Mitre) ; périmètre chronologique v1 : avant 1800
-  - [ ] Contrôle QGIS — checklist `explore/controle_qgis.md`
+  - [x] Contrôle QGIS — checklist `explore/controle_qgis.md` : protection limitée à ce que le MNT montre ; répartition retenue dans DECISIONS.md
   - [ ] Couche de protection (monuments, vestiges) prioritaire sur l'exclusion
   - [ ] Calibrer le tampon (rugosité du MNT en fonction de la distance au bâti)
 - [x] Stocker métadonnées dalles dans DuckDB (table `dalles`) — `python -m lidar_arch.db.dalles` : 55 dalles (emprise, points par classe, densité sol, % nodata MNT)
@@ -227,3 +227,4 @@ Mise à jour au fil de l'eau — versionné dans Git.
 | 2026-11 | 1 | Périmètre chronologique v1 : structures antérieures à 1800 (blockhaus et arènes exclus) ; emprises des 9 Monuments historiques par les servitudes AC1 (fin du « point + rayon ») ; checklist QGIS `explore/controle_qgis.md` ; dalle `0857_6263` manquante repérée (voir DECISIONS.md) |
 | 2026-11 | 1 | Dalle `0857_6263` ajoutée (édition IGN 2025-03-12, Géoplateforme ; classes compatibles, classe 65 absente) : 55 dalles, 5.31 Go, MNT recalculé (27 min), table `dalles` à 55 ; ancien stockage OVH en 401 → `dvc pull` seule source des 54 dalles d'origine |
 | 2026-11 | 1 | Référence *Gallia* 2026 (S. Duval, tour méridionale) : Fig. 1 (plan du site, topographie OPSIA) retenue comme plan principal à géoréférencer, chiffres de contrôle (5 ha, rempart > 450 m, faces de la tour) ; illustrations sous droits, ignorées par Git |
+| 2026-11 | 1 | Contrôle QGIS du masque : protection limitée à ce que le MNT peut montrer (bande du mur à l'Hauture, oppidum entier, ressaut à Saint-Mitre ; monuments couverts traités comme le bâti) ; murs non datés, routes et voie ferrée laissés de côté en v1 (voir DECISIONS.md) |
