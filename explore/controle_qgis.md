@@ -44,6 +44,7 @@ Aller à un point : taper `x,y` dans la case « Coordonnée » de la barre d'ét
   - polygone AC1 de l'oppidum (26,4 ha) : couvre-t-il tout ce qui est lisible sur l'ombrage ?
   - les 30 « Ruines » BD TOPO couvrent-elles les structures visibles ?
   - « Mur de pierres sèches » de 100 m à `860431,6264634` et « Mur » à `860493,6264649` : rempart antique ou clôture moderne ?
+  - Castelveyre (castrum des XIe–XIVe s., extrémité nord du relief, Fig. 1 Gallia) : dans le polygone AC1 ? (la chapelle y est ; le polygone va ~230 m plus au nord)
 - Constat :
 - Choix (pierres sèches de l'oppidum) :
 
@@ -83,38 +84,59 @@ Aller à un point : taper `x,y` dans la case « Coordonnée » de la barre d'ét
 - Choix (exclusion + largeur, ou aucune) :
 
 ### Déjà décidé (pas de contrôle nécessaire)
-- Blockhaus `0858_6263` (`858250,6262928`, `858281,6262910`) : **exclusion** (XXe s., hors période)
+- Blockhaus `0858_6263` (`858250,6262928`, `858281,6262910`) : **exclusion** (XXe s. probable, hors période)
 - Arène `0857_6262` (`857785,6261088`) : **exclusion** (arènes modernes)
 
 ---
 
-## 2. Géoréférencer le plan du BCH
+## 2. Géoréférencer les plans du site
 
-Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, barre d'échelle 50 m).
+Méthode commune : Raster → Géoréférenceur ; transformation Polynomiale 1 ; SCR cible EPSG:2154 ;
+sortie GeoTIFF LZW à côté de l'image (`…_l93.tif`, régénérable, ignoré par Git) ;
+« Enregistrer les points GCP » coché (`….points`, **versionné**). 6 à 10 points répartis sur
+tout le plan, non alignés, sur des repères nets (pas de courbes de niveau, pas de bords de
+feuille). Pour chaque point : clic sur le plan, puis « Depuis le canevas de la carte » → clic
+sur l'ombrage. Relever les résidus, refaire les points aberrants.
 
-- [ ] Raster → Géoréférenceur → ouvrir le plan
-- [ ] Paramètres : Polynomiale 1 ; SCR cible EPSG:2154 ; sortie `data\reference\saint_blaise\plan_archeologique_l93.tif` (LZW) ; « Enregistrer les points GCP » coché
-- [ ] 6 à 10 points répartis sur tout le plan, non alignés : angles de tours, saillants du rempart, chapelle Saint-Blaise, bords nets de falaise (pas de courbes de niveau, pas de bords de feuille). Pour chaque point : clic sur le plan, puis « Depuis le canevas de la carte » → clic sur l'ombrage
-- [ ] Résidus relevés, points aberrants refaits
+### 2.1 Plan du site — Gallia 2026, Fig. 1 (plan principal)
+
+Fichier : `data\reference\saint_blaise\gallia_2026_duval_fig1_plan_site.jpg` (nord en haut, barre d'échelle 50 m, pas de grille de coordonnées).
+
+- [ ] Points de calage, par exemple : chapelle Saint-Blaise (près de « village médiéval de Castelveyre » ; emprise AC1 vers `860497,6264685`), tour II, tour I, tour méridionale (« tour sud » sur la figure), saillant Ψ au nord-est, bâtiment de la bergerie, rebord de la falaise ouest
 - [ ] Barre d'échelle mesurée sur le plan géoréférencé : doit faire 50 m
-- [ ] Points enregistrés : `data\reference\saint_blaise\plan_archeologique.jpg.points` (versionné ; le `.tif` se régénère)
+- [ ] Rempart hellénistique et enceinte numérisés dans une couche temporaire, mesurés (`$length`, `$area`)
+- [ ] Face C de la tour méridionale mesurée sur le plan géoréférencé (Fig. 2 : 14,90 m)
 
 - Nombre de points :
 - Erreur moyenne (m) :
 - Barre d'échelle mesurée (m) :
+- Longueur du rempart hellénistique (attendu > 450 m ; dépliant : > 400 m) :
+- Surface enclose (attendu près de 5 ha ; dépliant : 5,5 ha) :
+- Face C de la tour méridionale (attendu 14,90 m) :
+- Remarques :
+
+### 2.2 Plan du BCH (complément : remparts par période)
+
+Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, barre d'échelle 50 m).
+
+- [ ] Calé sur l'ombrage, ou sur la Fig. 1 géoréférencée (mêmes tours et saillants)
+- [ ] Barre d'échelle mesurée : doit faire 50 m
+- [ ] Écart avec la Fig. 1 sur les remparts : quelques mètres au plus ?
+
+- Nombre de points :
+- Erreur moyenne (m) :
+- Écart avec la Fig. 1 (m) :
 - Remarques :
 
 ---
 
-## 3. Plan de visite 2012 (après le plan du BCH)
+## 3. Plan de visite 2012 (après la Fig. 1)
 
 - [x] Dépliant dans `data\reference\saint_blaise\depliant_visite_2012.pdf` (ignoré par Git : droits)
 - [ ] Exporter la page 3 (plan) en image
-- [ ] Géoréférencer sur le plan du BCH géoréférencé (**nord vers la gauche**)
-- [ ] Numériser l'habitat et le rempart grec dans une couche temporaire, mesurer (`$area`, `$length`)
+- [ ] Géoréférencer sur la Fig. 1 géoréférencée (**nord vers la gauche**)
+- [ ] Repérer les 20 points numérotés absents de la Fig. 1 (tombes rupestres, silos, puits-citerne, mur d'enceinte de Castelveyre de 1231…)
 
-- Surface de l'habitat (attendu ≈ 5,5 ha) :
-- Longueur du rempart grec (attendu > 400 m) :
 - Remarques :
 
 ---

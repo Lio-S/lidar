@@ -66,9 +66,10 @@ Mise à jour au fil de l'eau — versionné dans Git.
 - [ ] Migrer CI : exécuter `pytest` dans le container Docker (pas sur le runner) — voir DECISIONS.md
 - [x] Visualiser MNT Saint-Blaise dans QGIS — vérification visuelle (raccords, rive de l'étang, oppidum lisible avec RVT)
 - [ ] Identifier zones archéologiques connues → table `sites` DuckDB
-  - [ ] Géoréférencer le plan archéologique (QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT ombré, `.points` conservé) → remparts par période, emprises ville haute / ville basse / Castelveyre
-  - [ ] Géoréférencer le plan de visite 2012 (nord vers la gauche) sur le précédent → 20 points numérotés, voie à ornières, carrières, tombes
-  - [ ] Contrôle : emprise de l'habitat ≈ 5,5 ha, rempart grec > 400 m (chiffres du dépliant)
+  - [ ] Géoréférencer le plan du site *Gallia* 2026, Fig. 1 (QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT ombré, `.points` versionné) — plan principal
+  - [ ] Géoréférencer le plan du BCH (complément) (QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT ombré, `.points` conservé) → remparts par période, emprises ville haute / ville basse / Castelveyre
+  - [ ] Géoréférencer le plan de visite 2012 (nord vers la gauche) sur la Fig. 1 → 20 points numérotés, voie à ornières, carrières, tombes
+  - [ ] Contrôle : enceinte près de 5 ha, rempart hellénistique > 450 m (*Gallia* 2026 ; dépliant : 5,5 ha, > 400 m), face C de la tour méridionale 14,90 m — checklist `explore/controle_qgis.md`, section 2
 
 ### Critère de sortie
 > MNT de référence 0.5m Saint-Blaise généré, visualisé et validé visuellement. Dalles sur Google Drive (DVC), métadonnées dans DuckDB.
@@ -225,3 +226,4 @@ Mise à jour au fil de l'eau — versionné dans Git.
 | 2026-11 | 1 | Masque bâti revu : classe 6 seule inadaptée (château de l'Hauture masqué, courts de tennis non masqués) ; BD TOPO 2023-03-15 (première édition après le vol) + couche de protection des monuments ; inventaire avant code (voir DECISIONS.md) |
 | 2026-11 | 1 | Périmètre chronologique v1 : structures antérieures à 1800 (blockhaus et arènes exclus) ; emprises des 9 Monuments historiques par les servitudes AC1 (fin du « point + rayon ») ; checklist QGIS `explore/controle_qgis.md` ; dalle `0857_6263` manquante repérée (voir DECISIONS.md) |
 | 2026-11 | 1 | Dalle `0857_6263` ajoutée (édition IGN 2025-03-12, Géoplateforme ; classes compatibles, classe 65 absente) : 55 dalles, 5.31 Go, MNT recalculé (27 min), table `dalles` à 55 ; ancien stockage OVH en 401 → `dvc pull` seule source des 54 dalles d'origine |
+| 2026-11 | 1 | Référence *Gallia* 2026 (S. Duval, tour méridionale) : Fig. 1 (plan du site, topographie OPSIA) retenue comme plan principal à géoréférencer, chiffres de contrôle (5 ha, rempart > 450 m, faces de la tour) ; illustrations sous droits, ignorées par Git |
