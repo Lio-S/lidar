@@ -34,8 +34,17 @@ def _coupure(url: str, path: Path) -> None:
 
 
 def test_liste_dalles_coherente() -> None:
-    assert len(DALLES) == len(set(DALLES)) == 54
+    assert len(DALLES) == len(set(DALLES)) == 55
     assert all(fnmatch(nom, TILE_GLOB) for nom in DALLES)
+    assert set(download.GEOPF_EDITIONS) <= set(DALLES)
+
+
+def test_url_dalle_geoplateforme() -> None:
+    nom = "LHD_FXX_0857_6263_PTS_LAMB93_IGN69.copc.laz"
+    assert download.url_dalle(nom) == (
+        "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/"
+        "NUALHD_1-0__LAZ_LAMB93_OQ_2025-03-12/" + nom
+    )
 
 
 def test_download_dalle_ok(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

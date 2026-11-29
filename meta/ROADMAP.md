@@ -47,11 +47,11 @@ Mise à jour au fil de l'eau — versionné dans Git.
 
 ### Tâches
 - [x] Télécharger les dalles IGN LiDAR HD zone Saint-Blaise (**54 dalles, 5.23 Go**)
-- [ ] Ajouter la dalle `0857_6263` (oubliée dans la liste, au nord du château de l'Hauture) — seule l'édition IGN 2025-03-12 est encore diffusée : classes à vérifier, écart d'édition à documenter
+- [x] Ajouter la dalle `0857_6263` (oubliée dans la liste, au nord du château de l'Hauture) — édition IGN 2025-03-12, seule encore diffusée : classes vérifiées, écart d'édition documenté (DECISIONS.md) ; `dvc push` fait
 - [x] Pousser les dalles vers Google Drive via DVC (`dvc push`)
 - [x] Écrire `src/lidar_arch/data/download.py` — téléchargement automatisé IGN
 - [x] Tester re-classification CSF → abandonné (résultat similaire à IGN, trous inland, classification IGN conservée)
-- [x] Générer MNT de référence 0.5m depuis classification IGN (Sol classe 2 + classe 65) — pleine étendue (`src/lidar_arch/data/dtm.py`, TIN, `dvc repro` : 54 dalles, 26 min)
+- [x] Générer MNT de référence 0.5m depuis classification IGN (Sol classe 2 + classe 65) — pleine étendue (`src/lidar_arch/data/dtm.py`, TIN, `dvc repro` : 55 dalles, 27 min)
 - [ ] Masque d'exclusion bâti — appliqué au dataset (Phase 3), pas au MNT (voir DECISIONS.md) :
   - [x] Période de vol des dalles (heure GPS des points) : 2021-06-13 → 2022-09-01
   - [x] Inventaire BD TOPO 2023-03-15 sur l'emprise (`explore/02_bdtopo_inventaire.py`) — résultats et répartition proposée dans DECISIONS.md
@@ -61,7 +61,7 @@ Mise à jour au fil de l'eau — versionné dans Git.
   - [ ] Contrôle QGIS — checklist `explore/controle_qgis.md`
   - [ ] Couche de protection (monuments, vestiges) prioritaire sur l'exclusion
   - [ ] Calibrer le tampon (rugosité du MNT en fonction de la distance au bâti)
-- [x] Stocker métadonnées dalles dans DuckDB (table `dalles`) — `python -m lidar_arch.db.dalles` : 54 dalles (emprise, points par classe, densité sol, % nodata MNT)
+- [x] Stocker métadonnées dalles dans DuckDB (table `dalles`) — `python -m lidar_arch.db.dalles` : 55 dalles (emprise, points par classe, densité sol, % nodata MNT)
 - [x] Écrire tests unitaires Phase 1 — `test_data.py` (MNT), `test_dalles.py` (table dalles), `test_download.py` (réseau simulé)
 - [ ] Migrer CI : exécuter `pytest` dans le container Docker (pas sur le runner) — voir DECISIONS.md
 - [x] Visualiser MNT Saint-Blaise dans QGIS — vérification visuelle (raccords, rive de l'étang, oppidum lisible avec RVT)
@@ -224,3 +224,4 @@ Mise à jour au fil de l'eau — versionné dans Git.
 | 2026-11 | 1 | `download.py` : logger, dossier `RAW_LIDAR_DIR`, écriture `.part` puis renommage (reprise sûre), code de sortie 1 si échec ; tests réseau simulé |
 | 2026-11 | 1 | Masque bâti revu : classe 6 seule inadaptée (château de l'Hauture masqué, courts de tennis non masqués) ; BD TOPO 2023-03-15 (première édition après le vol) + couche de protection des monuments ; inventaire avant code (voir DECISIONS.md) |
 | 2026-11 | 1 | Périmètre chronologique v1 : structures antérieures à 1800 (blockhaus et arènes exclus) ; emprises des 9 Monuments historiques par les servitudes AC1 (fin du « point + rayon ») ; checklist QGIS `explore/controle_qgis.md` ; dalle `0857_6263` manquante repérée (voir DECISIONS.md) |
+| 2026-11 | 1 | Dalle `0857_6263` ajoutée (édition IGN 2025-03-12, Géoplateforme ; classes compatibles, classe 65 absente) : 55 dalles, 5.31 Go, MNT recalculé (27 min), table `dalles` à 55 ; ancien stockage OVH en 401 → `dvc pull` seule source des 54 dalles d'origine |

@@ -20,7 +20,8 @@ MERIMEE_DIR = EXTERNAL_DIR / "merimee"
 MERIMEE_CSV = MERIMEE_DIR / "merimee_2026-11-26.csv"
 
 # --- Dalles IGN LiDAR HD ---------------------------------------------------
-# Nom : LHD_FXX_<xmin km>_<ymax km>_PTS_C_LAMB93_IGN69.copc.laz (coin haut-gauche)
+# Nom : LHD_FXX_<xmin km>_<ymax km>_PTS_C_LAMB93_IGN69.copc.laz (coin haut-gauche) ;
+# PTS_LAMB93 (sans C) pour l'édition 2025 de la Géoplateforme (0857_6263, voir DECISIONS.md)
 TILE_GLOB = "LHD_FXX_*.copc.laz"
 TILE_SIZE_M = 1000.0
 KM_TO_M = 1000.0

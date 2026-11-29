@@ -1,7 +1,13 @@
 """Téléchargement des dalles IGN LiDAR HD de la zone Saint-Blaise.
 
-Source : OVH Cloud Storage (hébergement officiel des dalles IGN LiDAR HD).
-Les dalles sont ensuite versionnées par DVC : en usage normal, ``dvc pull`` suffit.
+Sources :
+
+- 54 dalles d'origine (édition 2023, nom ``…_PTS_C_…``) : OVH Cloud Storage, qui répond
+  401 depuis 2026-11 → ``dvc pull`` est désormais la seule source de ces dalles ;
+- dalles ajoutées ensuite (``0857_6263``) : Géoplateforme IGN, où seule l'édition
+  2025-03-12 est encore diffusée (nom ``…_PTS_…``, voir DECISIONS.md).
+
+Les dalles sont versionnées par DVC : en usage normal, ``dvc pull`` suffit.
 
 Reprise sûre : chaque dalle est écrite dans un fichier ``.part`` puis renommée,
 une interruption ne laisse donc jamais une dalle tronquée prise pour complète.
@@ -26,10 +32,20 @@ BASE_URL = (
     "AUTH_63234f509d6048bca3c9fd7928720ca1/ppk-lidar/{bloc}/{nom}"
 )
 
+# Géoplateforme IGN : dalles absentes de l'édition d'origine, édition dans le chemin
+GEOPF_URL = (
+    "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/"
+    "NUALHD_1-0__LAZ_LAMB93_{bloc}_{edition}/{nom}"
+)
+GEOPF_EDITIONS: dict[str, str] = {
+    "LHD_FXX_0857_6263_PTS_LAMB93_IGN69.copc.laz": "2025-03-12",
+}
+
 PART_SUFFIX = ".part"
 
 DALLES = [
     "LHD_FXX_0857_6262_PTS_C_LAMB93_IGN69.copc.laz",
+    "LHD_FXX_0857_6263_PTS_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0857_6264_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0857_6265_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0857_6266_PTS_C_LAMB93_IGN69.copc.laz",
@@ -86,6 +102,14 @@ DALLES = [
 ]
 
 
+def url_dalle(nom: str, bloc: str = IGN_BLOC) -> str:
+    """URL d'une dalle : Géoplateforme si son édition y est notée, sinon OVH (dalles d'origine)."""
+    edition = GEOPF_EDITIONS.get(nom)
+    if edition is None:
+        return BASE_URL.format(bloc=bloc, nom=nom)
+    return GEOPF_URL.format(bloc=bloc, edition=edition, nom=nom)
+
+
 def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
     """Télécharge une dalle si elle n'est pas déjà présente.
 
@@ -101,7 +125,7 @@ def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
 
     partiel = chemin.with_name(chemin.name + PART_SUFFIX)
     try:
-        urlretrieve(BASE_URL.format(bloc=bloc, nom=nom), partiel)
+        urlretrieve(url_dalle(nom, bloc), partiel)
     except (HTTPError, URLError) as err:
         logger.error("Échec : %s (%s)", nom, err)
         partiel.unlink(missing_ok=True)

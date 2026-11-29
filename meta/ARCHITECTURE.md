@@ -83,7 +83,7 @@ Note Phase 1 : migrer pytest vers docker run (fidélité env GDAL/laspy)
 IGN OVH (source publique)
     │  urllib / requests
     ▼
-data/raw/lidar/*.copc.laz   ← 54 dalles, 5.23 Go, bloc OQ LAMB93
+data/raw/lidar/*.copc.laz   ← 55 dalles, 5.31 Go, bloc OQ LAMB93
     │  dvc add + dvc push
     ▼
 Google Drive lidar-dvc/     ← versioning DVC (hash content-addressable)

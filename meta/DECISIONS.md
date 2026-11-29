@@ -1,5 +1,26 @@
 # Décisions techniques
 
+## 2026-11 — Dalle `0857_6263` ajoutée dans l'édition IGN 2025-03-12 (55 dalles)
+
+**Constat** : la dalle au nord du château de l'Hauture manquait à la grille (oubliée dans la liste de `download.py`) ; terrestre (15,3 M points), même mission `21LHD7OQ` que ses voisines. L'IGN ne diffuse plus que l'**édition 2025-03-12** (Géoplateforme, classification `IGN_AUTO_V5`), alors que les 54 autres viennent de l'édition d'origine (2023, ancienne spécification) ; l'ancien stockage OVH répond 401.
+
+**Vérification avant intégration** (points par classe, dalle et trois voisines) :
+
+| Dalle | Édition | Sol (2) | Classes présentes | Classe 65 |
+|---|---|---|---|---|
+| `0857_6263` | 2025 | 61 % | 1, 2, 3, 4, 5, 6, 9, 67 | absente |
+| `0857_6262` | 2023 | 56 % | 1, 2, 3, 4, 5, 6, 9, 17, 64, 65, 67 | 5 101 points (0,02 %) |
+| `0857_6264` | 2023 | 54 % | 1, 2, 3, 4, 5, 6, 9, 65, 67 | 2 708 points (0,02 %) |
+| `0858_6263` | 2023 | 57 % | 1, 2, 3, 4, 5, 6, 9, 65 | 1 034 points (0,01 %) |
+
+En-tête identique (LAS 1.4, format de point 6, précision 1 cm, COPC, Lambert 93) ; aucune classe nouvelle ; la classe 65 disparaît comme le prévoit la nouvelle spécification.
+
+**Décision** : dalle intégrée telle quelle, sous son nom IGN (`…_PTS_LAMB93…`, sans `C`), plutôt qu'un trou dans la grille. `GROUND_CLASSES = (2, 65)` reste valable : la classe 65 pèse moins de 0,03 % des points des voisines, son absence ne change pas le MNT de façon mesurable. MNT recalculé (55 dalles, 27 min) : `0857_6263` a 33,6 % de nodata, dû à l'étang de l'Estomac et à des marais (pas de point sol sur l'eau), comme sa voisine `0857_6264` (33,1 %). À contrôler visuellement : raccords du MNT avec les voisines (`explore/controle_qgis.md`, section 4).
+
+**Conséquence** : `dvc pull` est la seule source des 54 dalles d'origine (édition 2023 introuvable ailleurs). Un téléchargement complet depuis l'IGN donnerait aujourd'hui l'édition 2025 de toutes les dalles — un autre jeu de données, à ne pas mélanger sans nouvelle vérification.
+
+---
+
 ## 2026-11 — Périmètre chronologique v1 : structures antérieures à 1800
 
 **Constat** : la répartition du masque bâti (exclusion / protection) bute sur des ouvrages construits, mais récents : deux blockhaus (`0858_6263`), les arènes de Fos (`0857_6262`). Aucun critère de date n'était fixé.
