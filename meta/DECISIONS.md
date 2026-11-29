@@ -1,5 +1,23 @@
 # Décisions techniques
 
+## 2026-11 — Sécurité : vulnérabilité `diskcache` (CVE-2025-69872) acceptée, sans correctif disponible
+
+**Constat** : alerte Dependabot n° 1 (modérée) — GHSA-w8v5-vhqr-4h9v / [CVE-2025-69872](https://nvd.nist.gov/vuln/detail/CVE-2025-69872) : `diskcache` sérialise en pickle ; qui peut écrire dans le dossier du cache obtient l'exécution de code au moment où l'application le relit (CVSS 4.0 : accès local, compte local requis).
+- Toutes les versions sont touchées ; la 5.6.3 (2023-08-31) est la dernière publiée : **aucun correctif**.
+- Dépendance transitive, pas directe : `dvc[gdrive]` 3.67.1 → `dvc-data` 3.18.3 (dernière version, requiert `diskcache>=5.2.1`).
+- Usage par DVC : cache des empreintes (`state`) et index des données, dans `site_cache_dir` = `/var/tmp/dvc/` sous Linux — dossier partagé entre utilisateurs (DVC le signale lui-même dans `dvc/dirs.py`).
+
+**Décision** : risque accepté, alerte fermée sur GitHub (motif *tolerable risk*). L'exploitation suppose un autre compte local capable d'écrire dans `/var/tmp/dvc/` ; aucun des contextes d'exécution du projet n'en a :
+- Dev Container : un seul utilisateur (`ubuntu`), `/var/tmp` propre au container ;
+- CI : runner GitHub éphémère, un job par machine virtuelle ;
+- WSL2 : DVC non installé.
+
+**Quand réexaminer** : la correction ne peut venir que des mainteneurs — une version de `diskcache` postérieure à 5.6.3 qui corrige la faille, ou une version de `dvc-data` qui n'utilise plus `diskcache`. L'alerte étant fermée, ne pas compter sur GitHub pour le rappel : vérifier sur PyPI à chaque mise à jour de `dvc[gdrive]` dans `pyproject.toml` (épinglé à 3.67.1).
+
+**Si le projet tourne un jour sur une machine à plusieurs comptes** (serveur de calcul partagé) : le risque devient réel, un autre utilisateur pouvant écrire dans `/var/tmp/dvc/`. Faire alors écrire le cache DVC dans un dossier personnel, inaccessible aux autres comptes : `export DVC_SITE_CACHE_DIR="$HOME/.cache/dvc-site"`.
+
+---
+
 ## 2026-11 — Masque bâti : sources externes datées et couche de protection des monuments (en cours)
 
 **Constat** (contrôle QGIS de la dalle `0857_6262`, puis mesure sur les points) : le masque « classe 6 + tampon 10 m » **efface un monument ancien et laisse passer du bâti moderne** :
