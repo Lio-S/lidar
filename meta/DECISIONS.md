@@ -27,8 +27,8 @@ En-tête identique (LAS 1.4, format de point 6, précision 1 cm, COPC, Lambert 9
 
 **Décision** : la cible v1 est l'ensemble des structures **antérieures à 1800**. Conséquences :
 - ouvrages postérieurs (blockhaus, XXe s. probable ; arènes modernes) → **exclusion**, comme le bâti moderne ;
-- monuments protégés antérieurs (oppidum, enceintes de l'Hauture et de Saint-Mitre, chapelles, églises) → **protection** ;
-- murs non datés (pierres sèches, soutènements) : ni protégés ni exclus par défaut, sauf constat contraire au contrôle QGIS (`explore/controle_qgis.md`).
+- monuments antérieurs → **protection** là où le MNT les montre (oppidum, enceinte de l'Hauture, ressaut de l'enceinte de Saint-Mitre, ruines) ; monuments couverts d'un toit → exclusion comme le bâti, et table `sites` (voir « Masque bâti », contrôle QGIS) ;
+- murs non datés (pierres sèches, soutènements) : ni protégés ni exclus en v1.
 
 ---
 
@@ -88,25 +88,34 @@ Les paramètres du masque (fermeture 1 m, emprise minimale 10 m², tampon 10 m) 
 
 → La couche de protection part de ces emprises, plus de « point + rayon ». Service sans édition datée : exception à la règle « édition après le vol », sans conséquence pour des monuments.
 
-**Répartition proposée** (à valider au contrôle QGIS) :
+**Contrôle QGIS** (2026-11-29, checklist `explore/controle_qgis.md`) :
+- **Principe précisé** : le MNT ne contient que le sol. Un monument couvert d'un toit, ou un mur pris dans des maisons, n'y laisse qu'une interpolation : le protéger garderait du bruit, pas un signal. → La protection se limite à ce que le MNT peut montrer (remparts libres, ruines sans toit, ressauts, terrasses, oppidum) ; le reste est traité comme le bâti et inscrit dans la table `sites`.
+- **Château de l'Hauture** : AC1 « Remparts » et lignes BD TOPO « Rempart » se superposent et suivent le mur lisible sur l'ombrage ; AC1 n'est qu'une bande le long du mur. Protection = bande + tampon ; pas l'intérieur, occupé par un cimetière moderne (48 × 54 m, tombes visibles, non classées bâtiment).
+- **Oppidum** : le polygone AC1 couvre le plateau, la falaise ouest, Castelveyre (butte au nord-ouest de la chapelle), la ville basse et le rempart jusqu'à la tour méridionale. Protection = polygone entier. Bord est (voie à ornières, nécropole rupestre) : à vérifier avec la Fig. 1 *Gallia* géoréférencée.
+- **Enceinte de Saint-Mitre** : remparts devenus façades de maisons, absents du MNT ; seul un ressaut du terrain au pied du rempart se lit côté sud-est. Protection de ce ressaut seulement ; exclusion ailleurs ; l'enceinte entière dans la table `sites`.
+- **Monuments couverts ou en ruine** : mesuré sur les points LiDAR (classe 6 dans l'emprise AC1) par le code du masque, pas à l'œil.
+- **Murs non datés, routes, voie ferrée** : ni exclus ni protégés en v1 ; revus seulement si l'analyse des erreurs du modèle le demande. Les « Mur de soutènement » proches de Saint-Mitre sont des soutènements de voirie.
+- **Fos** : la ville moderne est presque entièrement couverte par le masque provisoire, mais des trouées restent (rues, places, jardins à plus de 10 m du bâti) → à traiter par la calibration du tampon d'exclusion.
 
-| Couche BD TOPO | Exclusion (moderne) | Protection (ancien) | À trancher |
-|---|---|---|---|
-| `batiment` | Indifférenciée, Industriel/agricole/commercial, Serre, Tribune, Arène ou théâtre antique (arènes de Fos), Fort/blockhaus (XXe s. probable, postérieurs à 1800) | Chapelle, Eglise, Tour/donjon | — |
-| `construction_lineaire` | — | Ruines, Mur/Rempart (lignes + tampon) | Mur de pierres sèches, Mur de soutènement |
-| `terrain_de_sport`, `cimetiere`, `reservoir` | tout | — | cimetière de Fos dans l'enceinte du château : la protection l'emporte sur les remparts |
-| objets ponctuels fictifs | — | point + rayon, puis emprise de la table `sites` | rayon |
-| Monuments historiques (9 dans l'emprise) | — | emprises AC1 (9/9), puis table `sites` | tampon autour de l'emprise (précision de la numérisation) |
-| `troncon_de_route`, voie ferrée | à décider (largeur de chaussée) | — | — |
+**Répartition retenue** :
+
+| Couche ou source | Exclusion | Protection | Ni l'un ni l'autre (v1) | Reste à régler |
+|---|---|---|---|---|
+| `batiment` (BD TOPO + classe LiDAR 6) | Indifférenciée, Industriel/agricole/commercial, Serre, Tribune, Arène ou théâtre antique (arènes de Fos), Fort/blockhaus (XXe s. probable), Chapelle/Eglise **couvertes** | Chapelle/Eglise **en ruine**, Tour/donjon de l'enceinte de l'Hauture | — | couvert ou en ruine : points classe 6 dans l'emprise |
+| `construction_lineaire` | — | Ruines, Mur/Rempart (lignes + tampon) | Mur de pierres sèches, Mur de soutènement | revus d'après les erreurs du modèle |
+| `terrain_de_sport`, `cimetiere`, `reservoir` | tout, dont le cimetière dans l'enceinte de l'Hauture | — | — | — |
+| objets ponctuels fictifs | — | point + rayon, puis emprise de la table `sites` | — | rayon |
+| Monuments historiques (AC1, 9/9) | couverts, comme le bâti : églises Saint-Sauveur et Saint-Blaise, Notre-Dame de la Mer, maison des consuls (à confirmer par la classe 6) | oppidum : polygone entier ; Hauture : bande du mur ; Saint-Mitre : ressaut côté sud-est ; chapelle Saint-Michel (ruines) | — | tampon calibré sur le MNT (pied du mur repéré par la pente) |
+| `troncon_de_route`, voie ferrée | — | — | tout | revus d'après les erreurs du modèle |
 
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première publiée après la fin du vol LiDAR (2022-09-01, voir DATA.md). Révise le « pas de donnée externe » de la décision « Zones urbaines ».
 - **Deux couches** :
   - exclusion = bâti moderne (classes LiDAR bâtiment + objets BD TOPO modernes : natures à fixer après inventaire) ;
-  - protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », Monuments historiques — emprises AC1 rattachées aux notices Mérimée, table `sites`).
+  - protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », Monuments historiques — emprises AC1 rattachées aux notices Mérimée, table `sites`), **limitée à ce que le MNT peut montrer** (voir « Contrôle QGIS »).
   - `masque_final = exclusion ET NON protection` : la protection l'emporte toujours.
-- **Tampon calibré par la mesure**, pas fixé a priori : rugosité du MNT (ex. écart-type du TPI) en fonction de la distance au bâti ; tampon = distance où elle rejoint le niveau du terrain rural. Méthode propre au projet (pas d'équivalent publié trouvé).
-- **Ordre** : 1) inventaire BD TOPO sur l'emprise (`explore/02_bdtopo_inventaire.py`) et liste des Monuments historiques des communes couvertes ; 2) contrôle QGIS (checklist `explore/controle_qgis.md`) ; 3) natures retenues consignées ici ; 4) seulement ensuite, code du masque.
+- **Tampon calibré par la mesure**, pas fixé a priori : rugosité du MNT (ex. écart-type du TPI) en fonction de la distance au bâti ; tampon = distance où elle rejoint le niveau du terrain rural. Méthode propre au projet (pas d'équivalent publié trouvé). Même principe pour le tampon de protection : pied des murs repéré par la pente.
+- **Ordre** : 1) inventaire BD TOPO sur l'emprise (`explore/02_bdtopo_inventaire.py`) et liste des Monuments historiques des communes couvertes ; 2) contrôle QGIS (checklist `explore/controle_qgis.md`) — fait ; 3) natures retenues consignées ici — fait ; 4) code du masque.
 
 **Références** :
 - IGN, *LiDAR HD – Descriptif de contenu* : https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf

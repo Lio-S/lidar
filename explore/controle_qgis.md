@@ -14,14 +14,22 @@ recouvre une exclusion. Périmètre chronologique v1 : structures **antérieures
 
 Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lidar\`.
 
-- [ ] SCR du projet : EPSG:2154
-- [ ] MNT `data\processed\dtm\mnt_saint_blaise.vrt` — Symbologie → « Ombrage », « Multidirectionnel » coché (ou RVT)
-- [ ] Masque provisoire `data\processed\masque_bati\masque_bati_saint_blaise.vrt` — dalle `0857_6262` seulement ; 1 = rouge 50 %, 0 = transparent
-- [ ] AC1 (emprises des Monuments historiques) `data\external\ac1\ac1_generateurs_emprise.geojson` — contour épais, étiquette `titre`
-- [ ] Mérimée (points) `data\external\merimee\merimee_emprise_l93.gpkg` — étiquette `titre`
-- [ ] BD TOPO `data\external\bdtopo\1_DONNEES_LIVRAISON_2023-03-00245\BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15\BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15.gpkg` :
-  - [ ] `batiment`, filtre : `"nature" IN ('Chapelle','Eglise','Tour, donjon','Fort, blockhaus, casemate','Arène ou théâtre antique')`
-  - [ ] `construction_lineaire`, filtre : `"nature" IN ('Mur','Ruines','Mur de soutènement')` — style Catégorisé sur `coalesce("nature_detaillee", "nature")`
+- [x] SCR du projet : EPSG:2154
+- [x] MNT `data\processed\dtm\mnt_saint_blaise.vrt` — Symbologie → « Ombrage », « Multidirectionnel » coché (ou RVT)
+- [x] Masque provisoire `data\processed\masque_bati\masque_bati_saint_blaise.vrt` — dalle `0857_6262` seulement ; 1 = rouge 50 %, 0 = transparent
+- [x] AC1 (emprises des Monuments historiques) `data\external\ac1\ac1_generateurs_emprise.geojson` — contour épais, étiquette `titre`
+- [x] Couches vecteur extraites en FlatGeobuf (QGIS sous Windows n'ouvre pas les `.gpkg` à travers `\\wsl.localhost` : SQLite y verrouille mal ses fichiers) — dans le container :
+  ```bash
+  mkdir -p data/external/qgis
+  ogr2ogr -f FlatGeobuf data/external/qgis/merimee_emprise_l93.fgb data/external/merimee/merimee_emprise_l93.gpkg
+  B=data/external/bdtopo/1_DONNEES_LIVRAISON_2023-03-00245/BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15/BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15.gpkg
+  ogr2ogr -f FlatGeobuf -spat 857000 6261000 867000 6267000 -where "nature IN ('Chapelle','Eglise','Tour, donjon','Fort, blockhaus, casemate','Arène ou théâtre antique')" data/external/qgis/bdtopo_batiment_anciens.fgb "$B" batiment
+  ogr2ogr -f FlatGeobuf -spat 857000 6261000 867000 6267000 -where "nature IN ('Mur','Ruines','Mur de soutènement')" data/external/qgis/bdtopo_construction_lineaire.fgb "$B" construction_lineaire
+  ```
+- [x] Mérimée (points) `data\external\qgis\merimee_emprise_l93.fgb` — étiquette `titre` (étiquettes en double avec AC1 : n'en garder qu'une)
+- [x] BD TOPO `data\external\qgis\bdtopo_batiment_anciens.fgb` (déjà filtré : chapelles, églises, tours, blockhaus, arène — 14 objets)
+- [x] BD TOPO `data\external\qgis\bdtopo_construction_lineaire.fgb` (déjà filtré : murs, ruines, soutènements)
+  - [ ] style Catégorisé sur `coalesce("nature_detaillee", "nature")` — utile pour 1.5 et 1.6
 - [ ] Projet enregistré hors du dépôt
 
 Aller à un point : taper `x,y` dans la case « Coordonnée » de la barre d'état → Entrée, échelle ~1:2000.
@@ -31,57 +39,65 @@ Aller à un point : taper `x,y` dans la case « Coordonnée » de la barre d'ét
 ## 1. Contrôles
 
 ### 1.1 Château de l'Hauture — `0857_6262`
-- [ ] Fait
+- [x] Fait
 - Aller à : `857547,6261894`
 - Regarder : le polygone AC1 « Remparts » et les 3 lignes BD TOPO « Rempart » suivent-ils le mur visible sur l'ombrage ? Que couvre le masque rouge (château, enceinte, cimetière) ?
 - Constat :
-- Choix :
+  - AC1 « Remparts » et lignes BD TOPO « Rempart » se superposent et suivent le mur lisible sur l'ombrage sur tout le tour. AC1 = bande étroite le long du mur (un polygone, 887 m²), sans l'intérieur
+  - intérieur nord : cimetière (BD TOPO, 48 × 54 m entre les tours et l'église Saint-Sauveur) — les petits rectangles sont des tombes, non masquées (pas en classe 6)
+  - masque provisoire : couvre une grande partie du rempart (est, sud, ouest), les tours, l'église et la moitié sud de l'intérieur
+  - vue d'ensemble de Fos : ville moderne presque entièrement masquée ; chapelle Notre-Dame de la Mer (AC1) dans une zone masquée ; arène masquée avec son tampon ; trouées non masquées dans la ville (rues, places, jardins à plus de 10 m du bâti) → à traiter par la calibration du tampon
+  - bâtiment en L au centre-ouest de l'intérieur : non identifié
+- Choix : protection = **bande du mur** (AC1 « Remparts » + lignes « Rempart ») + petit tampon, calibré au moment du code sur le MNT (pied du mur repéré par la pente sur tout le tour, comme le tampon d'exclusion) plutôt que mesuré à la main ; pas tout l'intérieur (cimetière moderne). Tours et église : protégées par leurs propres objets (BD TOPO « Tour, donjon », AC1 Saint-Sauveur)
 
 ### 1.2 Oppidum Saint-Blaise — `0860_6265`
-- [ ] Fait
+- [x] Fait
 - Aller à : `860469,6264488` (point Mérimée) ; chapelle `860497,6264685`
 - Regarder :
   - polygone AC1 de l'oppidum (26,4 ha) : couvre-t-il tout ce qui est lisible sur l'ombrage ?
   - les 30 « Ruines » BD TOPO couvrent-elles les structures visibles ?
   - « Mur de pierres sèches » de 100 m à `860431,6264634` et « Mur » à `860493,6264649` : rempart antique ou clôture moderne ?
   - Castelveyre (castrum des XIe–XIVe s., extrémité nord du relief, Fig. 1 Gallia) : dans le polygone AC1 ? (la chapelle y est ; le polygone va ~230 m plus au nord)
-- Constat :
-- Choix (pierres sèches de l'oppidum) :
+- Constat (captures QGIS, vue d'ensemble à 1:5872 et zoom sur le nord) :
+  - polygone AC1 (~420 × 840 m) : plateau entier, falaise ouest, extrémité nord (chapelle incluse) ; « Ruines » BD TOPO toutes à l'intérieur
+  - au nord-est de la chapelle, la limite part en diagonale vers le sud-est sans atteindre l'étang : reste dehors une bande de pente avec des lignes parallèles (terrasses ? ancien canal ?) et un petit relief rond près de la limite
+  - large bande à bords parallèles au nord de la chapelle : probablement la piste en tirets doubles de la Fig. 1, en partie dans le polygone
+  - Castelveyre : butte au relief concentrique au nord-ouest de la chapelle, même position que sur la Fig. 1 → **dans le polygone**
+  - « Mur de pierres sèches » (100 m) : ligne est-ouest juste au sud de la butte et de la chapelle, dans le polygone → protégé de toute façon ; la Fig. 1 montre un mur au même endroit → peut-être le mur d'enceinte de Castelveyre (1231, dépliant 2012), à vérifier sur la Fig. 1 géoréférencée
+  - ville basse et rempart (« Ruines » vertes) dans le polygone jusqu'au relief arrondi au sud = position de la tour méridionale sur la Fig. 1
+  - à l'est et au sud-est du rempart (Fig. 1) : nécropole rupestre tardo-antique, voie à ornières, carrières, fronts de taille → près du bord est du polygone, peut-être en partie dedans ; à vérifier avec la Fig. 1 géoréférencée, puis table `sites`
+- Choix : protection = **polygone AC1 entier** (ici le polygone est le site, pas une bande) ; pierres sèches de l'oppidum couvertes par ce polygone
 
 ### 1.3 Enceinte de Saint-Mitre — `0862_6264`
-- [ ] Fait
+- [x] Fait
 - Aller à : `862996,6263569` ; l'enceinte AC1 (3 morceaux, ~320 m de mur) est au nord du point
 - Regarder : les morceaux AC1 se lisent-ils sur l'ombrage ? Le reste du tracé (rue du Tour de Ville, rue du Barri) est-il visible ? Portes protégées : porte d'Istres (nord), porte des Esperettes, poterne sud, portail de Martigues. Ne pas confondre avec l'église Saint-Blaise (`862980,6263586`)
-- Constat :
-- Choix (AC1 seul, ou compléter le tracé à la main) :
+- Constat (capture QGIS) :
+  - AC1 : anneau d'environ 130 × 90 m autour du vieux village (église Saint-Blaise et maison des consuls à l'intérieur), bande d'environ 1 m de large
+  - sur l'ombrage, le mur lui-même ne se lit pas : remparts devenus murs extérieurs des maisons → classés bâtiment, absents du MNT (sol seul, interpolé sous les toits)
+  - zoom au sud-est de l'église : bande sombre parallèle à la bande AC1, juste à l'extérieur (quelques mètres) = **ressaut du terrain au pied du rempart** (village perché, rempart en soutènement) → l'enceinte est visible sur ce côté ; ailleurs (nord, autour des maisons) rien de distinct
+  - « Mur de soutènement » BD TOPO alentour : le long de la grande route et des terrasses, loin de l'enceinte → soutènements de voirie (confirmé)
+  - taches blanches : grands toits sans point sol
+- Choix : protéger seulement les portions où l'enceinte se lit sur le MNT (ressaut du côté sud-est) + tampon calibré sur le MNT comme à l'Hauture ; ailleurs, l'exclusion du bâti s'applique (une bande protégée au milieu des maisons ne garderait que de l'interpolation) ; l'enceinte entière entre dans la table `sites`
 
-### 1.4 Chapelles, églises, maison des consuls — emprises AC1
-- [ ] Fait
-- Aller à : Saint-Sauveur `857611,6261896` ; Notre-Dame de la Mer `857593,6261228` ; chapelle Saint-Michel `863049,6263280` ; église Saint-Blaise `862980,6263586` ; maison des consuls `862983,6263644`
-- Regarder : le polygone AC1 coïncide-t-il avec le bâtiment BD TOPO et avec le relief ?
-- Constat :
-- Choix :
+### 1.4 Chapelles, églises, maison des consuls — couvert ou en ruine ?
 
-### 1.5 Murs de pierres sèches hors oppidum
-- [ ] Fait
-- Aller à : `865386,6261834` ; `864598,6262167` ; `861036,6266270`
-- Regarder : enclos, terrasses agricoles, limites de parcelles ? Datation possible (avant / après 1800) ?
-- Constat :
-- Choix (exclusion / aucune) :
+Règle : le MNT ne contient que le sol. Un monument **couvert d'un toit**
+y est invisible (interpolation sous le toit, comme une maison) → traité comme le bâti
+(**exclusion**) et inscrit dans la table `sites`. La **protection** est réservée à ce que le
+MNT peut montrer : remparts, ruines sans toit, terrasses, oppidum.
 
-### 1.6 Murs de soutènement (97 sur l'emprise)
-- [ ] Fait
-- Aller à : `863637,6261735` ; `864538,6263599` ; `860876,6266206`
-- Regarder : talus de route, terrasse, aménagement de rive ?
-- Constat :
-- Choix (exclusion / aucune) :
+- [x] Fait — règle automatique, sans contrôle visuel
+- Constat : couvert ou en ruine se mesure sur les points LiDAR : un monument couvert a beaucoup de points classe 6 (bâtiment) dans son emprise AC1, une ruine presque aucun → calculé par le code du masque. Monuments concernés : chapelle Saint-Michel (« ruines » dans son nom), église Saint-Blaise, maison des consuls, église Saint-Sauveur, chapelle Notre-Dame de la Mer ; la chapelle Saint-Blaise de l'oppidum est protégée avec le polygone de l'oppidum (1.2)
+- Choix : couverts → exclusion + table `sites` ; en ruine → protection (emprise AC1 + tampon calibré sur le MNT)
 
-### 1.7 Routes et voie ferrée
-- [ ] Fait
-- Aller à : une route en remblai ou déblai au choix, puis la voie ferrée
-- Regarder : signature sur l'ombrage (talus, fossés) ; largeur affectée de part et d'autre
-- Constat :
-- Choix (exclusion + largeur, ou aucune) :
+### 1.5 à 1.7 Pierres sèches hors oppidum, murs de soutènement, routes et voie ferrée
+- [x] Fait — règle par défaut, sans contrôle visuel
+- Choix : **aucune** (ni protégés ni exclus), règle par défaut de DECISIONS.md pour les murs non datés ; à revoir seulement si le modèle se trompe dessus (analyse des erreurs après le premier entraînement)
+- Pour mémoire, points de départ si on y revient :
+  - pierres sèches : `865386,6261834` ; `864598,6262167` ; `861036,6266270`
+  - soutènements (97 sur l'emprise) : `863637,6261735` ; `864538,6263599` ; `860876,6266206` — à Saint-Mitre, soutènements de voirie (constat 1.3)
+  - routes et voie ferrée : signature des talus et fossés, largeur affectée
 
 ### Déjà décidé (pas de contrôle nécessaire)
 - Blockhaus `0858_6263` (`858250,6262928`, `858281,6262910`) : **exclusion** (XXe s. probable, hors période)
@@ -114,8 +130,9 @@ Fichier : `data\reference\saint_blaise\gallia_2026_duval_fig1_plan_site.jpg` (no
 - Surface enclose (attendu près de 5 ha ; dépliant : 5,5 ha) :
 - Face C de la tour méridionale (attendu 14,90 m) :
 - Remarques :
+  - estimation grossière sur l'image avant géoréférencement (échelle lue sur la barre, ~0,35 m par pixel) : rempart de Ψ à la tour méridionale ≈ 320 m, nettement moins que « plus de 450 m » → vérifier la mesure après géoréférencement (tracé complet ? segments au nord de Ψ ?)
 
-### 2.2 Plan du BCH (complément : remparts par période)
+### 2.2 Plan du BCH (complément : remparts par période) — reporté, pas un prérequis v1
 
 Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, barre d'échelle 50 m).
 
@@ -130,7 +147,7 @@ Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, ba
 
 ---
 
-## 3. Plan de visite 2012 (après la Fig. 1)
+## 3. Plan de visite 2012 (après la Fig. 1) — reporté, pas un prérequis v1
 
 - [x] Dépliant dans `data\reference\saint_blaise\depliant_visite_2012.pdf` (ignoré par Git : droits)
 - [ ] Exporter la page 3 (plan) en image
@@ -143,5 +160,5 @@ Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, ba
 
 ## 4. Après l'ajout de la dalle `0857_6263`
 
-- [ ] Raccords du MNT avec `0857_6262`, `0858_6262`, `0858_6263`, `0858_6264`, `0857_6264` : pas de marche ni de couture visible
-- Constat :
+- [x] Raccords du MNT avec `0857_6262`, `0858_6262`, `0858_6263`, `0858_6264`, `0857_6264` : pas de marche ni de couture visible
+- Constat : raccords corrects, pas de différence visible entre l'édition 2025 et ses voisines de 2023
