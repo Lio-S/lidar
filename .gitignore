@@ -43,3 +43,8 @@ data/processed/lidar/
 
 # Données externes publiques (BD TOPO…) — retéléchargeables, édition notée dans meta/DATA.md
 data/external/
+
+# Dépliant de visite 2012 (photos et maquette sous droits) — source notée dans meta/DATA.md
+data/reference/saint_blaise/depliant_visite_2012.pdf
+# Plan du BCH géoréférencé — régénérable depuis plan_archeologique.jpg.points (versionné)
+data/reference/saint_blaise/plan_archeologique_l93.tif*

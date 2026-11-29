@@ -67,7 +67,7 @@ Seules les données **non-reproductibles** sont pushées sur Drive :
 - Géométrie : orienté au nord, barre d'échelle 50 m, courbes de niveau cotées ; **non géoréférencé** (le `.aux.xml` ne contient que des métadonnées EXIF/XMP)
 
 ### Saint-Blaise — Plan de visite (dépliant 2012)
-- Fichier : `data/external/saint_blaise/depliant_visite_2012.pdf` (non versionné : photos et maquette sous droits — Communauté d'Agglomération du Pays de Martigues, conception ville de Martigues)
+- Fichier : `data/reference/saint_blaise/depliant_visite_2012.pdf` (ignoré par Git : photos et maquette sous droits — Communauté d'Agglomération du Pays de Martigues, conception ville de Martigues)
 - Contenu : plan de visite (p. 3) avec 20 points numérotés et légendés (p. 4 : portes, poternes, église paléochrétienne, puits-citerne, tombes rupestres, voie à ornières, carrières, silos, mur d'enceinte de Castelveyre daté de 1231), courbes de niveau, repères modernes (D51, piste DFCI, bergerie Graille, ancien canal de Martigues, clôture) ; **nord vers la gauche**
 - Chiffres de contrôle (texte) : habitat dans un triangle de 5,5 ha ; rempart grec en ligne brisée de plus de 400 m (3 tours, 3 saillants, 11 courtines larges de 2 à 3 m) ; habitat dégagé sur ~7 000 m² ; classé Monument historique depuis 1943
 - Bibliographie citée : Bouloumié 1984 (*Histoire et Archéologie, Les dossiers* n° 84) ; Trément 1999, *Archéologie d'un paysage. Les étangs de Saint-Blaise* (DAF n° 74) ; Chausserie-Laprée 2005, *Martigues, terre gauloise* (Errance)
@@ -87,17 +87,21 @@ Tag `historic=archaeological_site` — données contributives.
 
 ## Conventions stockage local
 
+- `data/reference/` : **documents** de référence (spécifications IGN, plans du site) et notre travail dessus (points de calage `.points`) — versionnés dans Git, sauf documents sous droits (ignorés un par un dans `.gitignore`)
+- `data/external/` : **jeux de données** publics retéléchargeables par une commande (édition ou date d'extraction notée ci-dessous) — ignorés par Git
+
 ```
 data/
 ├── raw/
 │   └── lidar/
 │       └── saint_blaise/    ← dalles .laz originales (DVC)
 ├── reference/
-│   └── saint_blaise/        ← plans, cartes, références scientifiques (Git)
+│   ├── lidar/               ← spécifications IGN LiDAR HD (Git)
+│   └── saint_blaise/        ← plan du BCH + points de calage (Git) ; dépliant 2012 (ignoré, droits)
 ├── external/
+│   ├── ac1/                 ← emprises des Monuments historiques (servitudes AC1), extraites le 2026-11-29 (non versionné)
 │   ├── bdtopo/              ← BD TOPO 2023-03-15, D013 (non versionné, voir « Données externes »)
-│   ├── merimee/             ← export Mérimée 2026-11-26 + points Lambert 93 dérivés (non versionné)
-│   └── saint_blaise/        ← dépliant de visite 2012 (non versionné, droits)
+│   └── merimee/             ← export Mérimée 2026-11-26 + points Lambert 93 dérivés (non versionné)
 ├── processed/
 │   ├── dtm/                 ← MNT .tif 0.5m par dalle + mosaïque .vrt (non versionné)
 │   ├── masque_bati/         ← masque d'exclusion bâti .tif (uint8, grille du MNT) + .vrt (non versionné)
@@ -135,6 +139,14 @@ Règle : prendre l'édition **la plus proche après la fin du vol LiDAR** (cohé
   MD5 `ff4de08728cf18f125619f694787d02c`, 100 222 717 octets, Licence Ouverte 2.0. Le fichier est **remplacé à chaque mise à jour** de la base : un nouveau téléchargement donnera un autre MD5 (date de l'export dans le nom, constante `MERIMEE_CSV`)
 - Format : séparateur `|`, 78 colonnes, 46 785 notices (2 278 sans coordonnées) ; coordonnées `lat,lon` WGS84 dans `coordonnees_au_format_WGS84`, code INSEE dans `COG_Insee_lors_de_la_protection` (plusieurs codes séparés par `;` pour les monuments à cheval sur des communes)
 - Analyse : `explore/03_merimee.py` (rapport `explore/reports/merimee.txt`, points Lambert 93 pour QGIS dans `data/external/merimee/merimee_emprise_l93.gpkg`)
+
+### Emprises des Monuments historiques (servitudes AC1, Géoportail de l'urbanisme)
+- Servitude d'utilité publique AC1 = protection d'un Monument historique. Son **générateur** est la géométrie du monument lui-même (l'assiette, périmètre de 500 m, n'est pas utilisée)
+- Accès : API Carto IGN, module GPU — `https://apicarto.ign.fr/api/gpu/generateur-sup-s` (surfaces ; `-l` lignes, `-p` points), paramètre `geom` (GeoJSON WGS84)
+- Lien avec Mérimée : le nom du générateur contient l'identifiant agrégé de la notice (`Identifiant_Agregee`, ex. `I0XDOM` pour l'enceinte de Saint-Mitre)
+- Extraction : `PYTHONPATH=src python3 explore/04_ac1.py > explore/reports/ac1.txt` (ou `uv run python …` dans le container) → `data/external/ac1/ac1_generateurs_emprise.geojson` (WGS84), date d'extraction dans chaque objet (`extrait_le`)
+- Service consulté en direct, sans édition datée : les 9 générateurs de l'emprise sont numérisés depuis le RGE, source datée 2018-01-01 (`datesrcgen`) — antérieure au vol, sans conséquence pour des monuments
+- Conditions de réutilisation : non vérifiées
 
 ## Système de coordonnées
 - **Stockage** : Lambert 93 (EPSG:2154) — système natif IGN

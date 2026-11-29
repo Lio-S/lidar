@@ -47,6 +47,7 @@ Mise à jour au fil de l'eau — versionné dans Git.
 
 ### Tâches
 - [x] Télécharger les dalles IGN LiDAR HD zone Saint-Blaise (**54 dalles, 5.23 Go**)
+- [ ] Ajouter la dalle `0857_6263` (oubliée dans la liste, au nord du château de l'Hauture) — seule l'édition IGN 2025-03-12 est encore diffusée : classes à vérifier, écart d'édition à documenter
 - [x] Pousser les dalles vers Google Drive via DVC (`dvc push`)
 - [x] Écrire `src/lidar_arch/data/download.py` — téléchargement automatisé IGN
 - [x] Tester re-classification CSF → abandonné (résultat similaire à IGN, trous inland, classification IGN conservée)
@@ -56,7 +57,8 @@ Mise à jour au fil de l'eau — versionné dans Git.
   - [x] Inventaire BD TOPO 2023-03-15 sur l'emprise (`explore/02_bdtopo_inventaire.py`) — résultats et répartition proposée dans DECISIONS.md
   - [x] Monuments historiques (base Mérimée, export 2026-11-26) des 5 communes couvertes (`explore/03_merimee.py`) : 23 notices, 9 dans l'emprise ; enceinte de Saint-Mitre absente de la BD TOPO
   - [x] Vérifier la présence de la classe 67 (« divers – bâtis ») : 154 701 points sur les 54 dalles, aucun autour du château de l'Hauture
-  - [ ] Contrôle QGIS : oppidum, chapelle Saint-Blaise, château de l'Hauture, remparts de Saint-Mitre (points Mérimée : `data/external/merimee/merimee_emprise_l93.gpkg`)
+  - [x] Emprises des 9 Monuments historiques : servitudes AC1 (`explore/04_ac1.py`, 9/9 polygones, dont l'enceinte de Saint-Mitre) ; périmètre chronologique v1 : avant 1800
+  - [ ] Contrôle QGIS — checklist `explore/controle_qgis.md`
   - [ ] Couche de protection (monuments, vestiges) prioritaire sur l'exclusion
   - [ ] Calibrer le tampon (rugosité du MNT en fonction de la distance au bâti)
 - [x] Stocker métadonnées dalles dans DuckDB (table `dalles`) — `python -m lidar_arch.db.dalles` : 54 dalles (emprise, points par classe, densité sol, % nodata MNT)
@@ -221,3 +223,4 @@ Mise à jour au fil de l'eau — versionné dans Git.
 | 2026-11 | 1 | Table `dalles` remplie (54 dalles) : schéma révisé, id stable `XXXX×10⁴+YYYY`, upsert idempotent, hors pipeline DVC (voir DECISIONS.md) |
 | 2026-11 | 1 | `download.py` : logger, dossier `RAW_LIDAR_DIR`, écriture `.part` puis renommage (reprise sûre), code de sortie 1 si échec ; tests réseau simulé |
 | 2026-11 | 1 | Masque bâti revu : classe 6 seule inadaptée (château de l'Hauture masqué, courts de tennis non masqués) ; BD TOPO 2023-03-15 (première édition après le vol) + couche de protection des monuments ; inventaire avant code (voir DECISIONS.md) |
+| 2026-11 | 1 | Périmètre chronologique v1 : structures antérieures à 1800 (blockhaus et arènes exclus) ; emprises des 9 Monuments historiques par les servitudes AC1 (fin du « point + rayon ») ; checklist QGIS `explore/controle_qgis.md` ; dalle `0857_6263` manquante repérée (voir DECISIONS.md) |
