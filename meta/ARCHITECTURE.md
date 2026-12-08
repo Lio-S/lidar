@@ -1,223 +1,131 @@
-# Architecture — LiDAR Archéologie PACA
+# Architecture — LiDAR Archéologie
 
-Vue d'ensemble de l'architecture technique du projet, à jour après les décisions Phase 0.
-Justifications des choix → `DECISIONS.md`.
-
----
+Vue d'ensemble technique. Justifications : `DECISIONS.md` ; planning : `ROADMAP.md`.
 
 ## Vue globale
 
-```
-╔══════════════════════════════════════════════════════════════════════╗
-║  DEV LOCAL (WSL2 Ubuntu 24.04 — Legion Pro 7)                        ║
-║                                                                      ║
-║  ┌────────────────────────────────────────────────────────────────┐  ║
-║  │  DevContainer (Docker — stage "dev")                          │  ║
-║  │  Python 3.12 · uv · ruff · mypy · pytest                      │  ║
-║  │  laspy · DVC · DuckDB · MLflow client · Prefect               │  ║
-║  └───────────────────────────┬────────────────────────────────────┘  ║
-║                              │ kubectl / minikube service             ║
-║  ┌───────────────────────────▼────────────────────────────────────┐  ║
-║  │  minikube (K8s local)                                         │  ║
-║  │                                                                │  ║
-║  │  namespace: mlflow              namespace: monitoring          │  ║
-║  │  ├─ pod: mlflow-server :5000    ├─ pod: prometheus :9090      │  ║
-║  │  └─ pod: postgres      :5432    └─ pod: grafana    :3000      │  ║
-║  └────────────────────────────────────────────────────────────────┘  ║
-╚══════════════════════════════════════════════════════════════════════╝
-         │ git push                        │ dvc push
-         ▼                                 ▼
-╔══════════════════════╗    ╔══════════════════════════════════════════╗
-║  GitHub              ║    ║  Google Drive (15 Go gratuit)            ║
-║  repo: lidar         ║    ║  dossier: lidar-dvc/                     ║
-║  branch: main        ║    ║  contenu: dalles .laz · rasters MNT      ║
-║                      ║    ║           features GeoTIFF               ║
-║  ┌────────────────┐  ║    ╚══════════════════════════════════════════╝
-║  │  GitHub Actions║  ║
-║  │  CI pipeline   │  ║    ╔══════════════════════════════════════════╗
-║  └────────────────┘  ║    ║  Terraform (IaC — sans GCP)              ║
-╚══════════════════════╝    ║  ├─ GitHub branch protection (main)      ║
-                            ║  ├─ GitHub Actions secret: GDRIVE_CREDS  ║
-                            ║  └─ GCS bucket (optionnel, dossier gcs/) ║
-                            ╚══════════════════════════════════════════╝
-
-                              Phase 6 uniquement ↓
-
-                            ╔══════════════════════════════════════════╗
-                            ║  Hugging Face Spaces (gratuit, permanent)║
-                            ║  app Gradio : raster → détections carte  ║
-                            ║  modèle BentoML exporté sur HF Hub       ║
-                            ╚══════════════════════════════════════════╝
+```mermaid
+flowchart LR
+  subgraph LOCAL["Poste local — WSL2 + Dev Container"]
+    CHAINE["Chaîne de détection<br/>dvc repro"]
+    DB[("DuckDB<br/>dalles · sites · detections · chunks")]
+    MCP["Serveur MCP<br/>outils de l'agent"]
+    AGENT["Agent LangGraph"]
+    subgraph K8S["minikube"]
+      MLF["MLflow 3 + PostgreSQL"]
+      PROM["Prometheus"] --> GRAF["Grafana"]
+    end
+  end
+  IGN["IGN : LiDAR HD, BD TOPO,<br/>photos historiques (WMTS)"] --> CHAINE
+  CULT["Culture : Mérimée,<br/>AC1 (API Carto GPU)"] --> DB
+  DOCS["Sources documentaires<br/>licence ouverte, ArkeOpen (attributs)"] --> DB
+  CHAINE --> DB
+  DB --> MCP --> AGENT
+  AGENT <--> MISTRAL["API Mistral"]
+  AGENT -. traces .-> MLF
+  AGENT -. métriques .-> PROM
+  CHAINE <--> DRIVEPUB[("Drive DVC public<br/>LiDAR brut")]
+  CHAINE <--> DRIVEPRIV[("Drive DVC privé<br/>annotations, détections, modèles")]
+  LOCAL -- git push --> GH["GitHub : code, CI,<br/>Terraform (protection de main)"]
+  GH --> ST["Streamlit Community Cloud<br/>vitrine publique"]
+  ST <--> MISTRAL
 ```
 
----
+Ce qui est public : code, docs, LiDAR brut, sites connus et protégés. Ce qui reste privé
+(modèle de menace, `DECISIONS.md`) : détections, cartes de score, labels, poids, artefacts MLflow.
 
-## Pipeline CI/CD (GitHub Actions)
-
-```
-git push
-    │
-    ▼
-┌─────────────────────────────────────────────────────┐
-│  Job: ci  (ubuntu-24.04)                            │
-│                                                     │
-│  1. Checkout                                        │
-│  2. Install uv                                      │
-│  3. uv sync --extra dev --frozen  (via uv.lock)     │
-│  4. ruff check .          ← lint                    │
-│  5. ruff format --check . ← format                  │
-│  6. mypy src/             ← types                   │
-│  7. pytest                ← tests                   │
-│  8. docker build --target dev  ← vérifie l'image    │
-└─────────────────────────────────────────────────────┘
-
-Note Phase 1 : migrer pytest vers docker run (fidélité env GDAL/laspy)
-→ voir DECISIONS.md
-```
-
----
-
-## Flux de données
+## Chaîne de détection
 
 ```
-IGN OVH (source publique)
-    │  urllib / requests
-    ▼
-data/raw/lidar/*.copc.laz   ← 55 dalles, 5.31 Go, bloc OQ LAMB93
-    │  dvc add + dvc push
-    ▼
-Google Drive lidar-dvc/     ← versioning DVC (hash content-addressable)
-    │
-    ├─ Phase 1 → MNT de référence 0.5m + masque bâti  (laspy + scipy, dvc repro)
-    ├─ Phase 2 → Features morpho (slope, TPI, TRI, SVF…)
-    ├─ Phase 3 → Dataset tabulaire ML + labels sites
-    └─ Phase 4 → Patches 64×64 CNN
-
-DuckDB (data/lidar_arch.duckdb)
-    ├─ table dalles     : métadonnées dalles IGN + MNT (emprise, points par classe, % nodata) — python -m lidar_arch.db.dalles
-    ├─ table sites      : ground truth archéologique (WKT, époque, source)
-    └─ table detections : prédictions ML (score, run_id MLflow, géométrie)
+data/raw/lidar/*.copc.laz (55 dalles, DVC public)
+  → MNT 0,5 m (TIN des points sol)                          src/lidar_arch/data/dtm.py      ✅
+  → masque bâti (exclusion ET NON protection)               src/lidar_arch/data/building_mask.py
+  → couches rvt-py multi-échelle 0,5 / 1 / 2 / 4 m          SVF, openness, relief local, pente
+                                                            (jamais d'ombrage en entrée)
+  → score par patch 64 × 64 : hasard | relief local | Isolation Forest ou autoencodeur
+  → courbe de gain sur les sites connus                     src/lidar_arch/evaluation/       ✅
+  → table detections + tri : connue (sites, Mérimée, AC1) | cartographiée IGN
+                              (BD TOPO construction_lineaire) | moderne | inconnue
+  → sorties privées : data/processed/scores/, models/, DVC privé
 ```
 
----
+Orchestration : `dvc repro` (`dvc.yaml`), une étape par produit ; suivi des essais dans MLflow.
 
-## Stack ML
+## Agent
 
-```
-Données (DVC + Google Drive)
-    │
-    ▼
-Prefect (orchestration pipeline)
-    ├─ Flow 1: download → preprocess → store
-    ├─ Flow 2: features → train → evaluate
-    └─ Flow 3: (Phase 6) predict → export
-
-MLflow (tracking — minikube local)
-    ├─ backend-store : PostgreSQL (pod K8s)
-    ├─ artifact-store: /mlflow/artifacts (PVC local)
-    └─ UI             : http://localhost:30500
-
-Modèles (Phase 3 → 4)
-    ├─ RandomForest / XGBoost / LightGBM  (sklearn/xgboost)
-    ├─ ResNet18 / EfficientNet-B0          (PyTorch + torchvision)
-    └─ Explicabilité SHAP
-         ├─ TreeExplainer  (Phase 3 — features morpho)
-         └─ DeepExplainer  (Phase 4 — pixels CNN)
-
-Reports (commitées dans Git)
-    ├─ reports/phase3/ : metrics.json · comparison.png · shap_summary.png
-    └─ reports/phase4/ : metrics.json · comparison.png · shap_pixels.png
+```mermaid
+flowchart LR
+  Q["Question libre<br/>ou clic (point + rayon)"] --> R["Récupération"]
+  R -- outils MCP --> T1["sites : requête spatiale"]
+  R -- outils MCP --> T2["Mérimée / AC1"]
+  R -- outils MCP --> T3["BD TOPO"]
+  R --> RAG["Recherche RAG<br/>fts + vss dans chunks"]
+  T1 & T2 & T3 & RAG --> G["Rédaction<br/>LLM Mistral"]
+  G --> V{"Sources citées et<br/>aucune anomalie inconnue ?"}
+  V -- oui --> A["Réponse sourcée"]
+  V -- non --> REF["Refus ou « rien de connu ici »"]
 ```
 
----
+- **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : chaque outil est défini une
+  fois, testable seul, consommé par LangGraph via `langchain-mcp-adapters`.
+- Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
+- LLM : API Mistral ; Ollama en option pour comparaison.
 
-## Infrastructure Kubernetes (minikube)
+## Indexation RAG
 
-```
-Namespace: mlflow
-┌─────────────────────────────────────────────────────┐
-│  Deployment: postgres                               │
-│  Image: postgres:16                                 │
-│  PVC: 1 Gi  (données PostgreSQL)                    │
-│  Service: ClusterIP :5432                           │
-│  → DNS interne: postgres.mlflow.svc.cluster.local   │
-├─────────────────────────────────────────────────────┤
-│  Deployment: mlflow                                 │
-│  Image: ghcr.io/mlflow/mlflow:v2.22.0               │
-│  PVC: 5 Gi  (artifacts modèles)                     │
-│  Service: NodePort 30500                            │
-│  Cmd: mlflow server --backend-store-uri postgresql  │
-│       --default-artifact-root /mlflow/artifacts     │
-└─────────────────────────────────────────────────────┘
+Documents sous licence ouverte (notices Mérimée, Wikipédia, articles en libre accès), licence
+notée par document → découpage en passages → table `chunks` (texte, source, licence, embedding)
+→ index plein texte (`fts`) et vectoriel (`vss`) → extraction des lieux (`mentions_lieu`,
+rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOLS en intervalles
+[début, fin], chaque borne avec sa source).
 
-Namespace: monitoring
-┌─────────────────────────────────────────────────────┐
-│  Deployment: prometheus                             │
-│  Image: prom/prometheus:v3.4.1                      │
-│  PVC: 5 Gi  (séries temporelles, 30j rétention)     │
-│  Service: NodePort 30900                            │
-│  Scrape: pods annotés + mlflow.mlflow:5000          │
-├─────────────────────────────────────────────────────┤
-│  Deployment: grafana                                │
-│  Image: grafana/grafana:12.0.1                      │
-│  PVC: 1 Gi                                          │
-│  Service: NodePort 30300                            │
-│  Datasource: Prometheus (préconfigurée via ENV)     │
-└─────────────────────────────────────────────────────┘
+## Schéma DuckDB
 
-Accès local :
-  minikube service mlflow     -n mlflow     → http://...30500
-  minikube service grafana    -n monitoring → http://...30300
-  minikube service prometheus -n monitoring → http://...30900
-```
+| Table | Colonnes principales | État |
+|-------|---------------------|------|
+| `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (55) |
+| `sites` | nom, type, géométrie Lambert 93, `visible_mnt`, période `debut` / `fin` + sources, source, confiance | S1 minimale, S4 complète |
+| `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
+| `chunks` | document, passage, licence, embedding | S1 |
+| `mentions_lieu` | chunk → site | S1–S2 |
+| `mentions_periode` | chunk → intervalle PACTOLS | S1–S2 |
 
----
+Extensions : `spatial`, `fts`, `vss`. Base locale, régénérable, ignorée par Git
+(`src/lidar_arch/db/schema.py`).
 
-## Terraform
+## Interfaces
 
-```
-terraform/
-├── versions.tf   — provider: github ~6.0 (Terraform >= 1.9)
-├── variables.tf  — github_token (sensitive), github_owner, github_repo
-│                   gdrive_credentials_data (sensitive)
-├── main.tf       — provider github
-│                   github_branch_protection.main (CI doit passer)
-│                   github_actions_secret.gdrive_credentials
-├── outputs.tf    — github_repo
-└── gcs/          — config séparée, non appliquée par défaut
-    ├── versions.tf   — provider: google ~6.0
-    ├── variables.tf  — project_id, region (europe-west9), zone
-    ├── main.tf       — google_storage_bucket.dvc_remote (versioning, 3 versions)
-    └── outputs.tf    — dvc_bucket_url
+- **v1 — vitrine publique** (Streamlit Community Cloud) : carte du relief cliquable (ombrage
+  multidirectionnel tiré du MNT, emprise des 55 dalles, fichiers allégés) + agent. Sites connus
+  uniquement ; clé Mistral dans les secrets Streamlit.
+- **v2 — interface pro de relecture** : vignettes pré-calculées, touches 1–5, labels privés.
 
-Usage sans GCP :
-  echo 'github_token = "ghp_..."'      > terraform.tfvars
-  echo 'github_owner = "ton-login"'   >> terraform.tfvars
-  echo 'gdrive_credentials_data = ""' >> terraform.tfvars
-  terraform init && terraform apply
+## Supervision
 
-Usage avec GCP (bucket GCS optionnel) :
-  cd terraform/gcs
-  terraform init && terraform apply -var 'project_id=...'
-```
+- **MLflow 3** : traçage de l'agent (`mlflow.langchain.autolog()`), évaluation
+  (`mlflow.genai.evaluate()`), métriques système par exécution.
+- **Prometheus + Grafana** : en v1, job de scrape du processus agent (latence, tokens,
+  erreurs ; `prometheus_client`) via `host.minikube.internal`, si le scrape marche sous WSL2.
+- v2 : cAdvisor, `nvidia_gpu_exporter`, source PostgreSQL Grafana en lecture seule.
 
----
+## CI, Kubernetes, Terraform
+
+| Élément | Contenu |
+|---------|---------|
+| GitHub Actions (`.github/workflows/ci.yml`) | `uv sync --frozen` → ruff → ruff format → mypy → pytest → build Docker (cache GHA) ; check `ci` requis sur `main` |
+| `k8s/mlflow/` | PostgreSQL 16 (PVC 1 Gi) ; MLflow `v3.18.0` (`mlflow db upgrade` au démarrage, `--allowed-hosts`, `--expose-prometheus`, PVC 5 Gi, NodePort 30500) |
+| `k8s/monitoring/` | Prometheus v3.4.1 (rétention 30 j, scrape des pods annotés + MLflow) ; Grafana 12.0.1 (source Prometheus provisionnée) |
+| `.devcontainer/post-start.sh` | démarre minikube, applique les manifests, port-forwards 5000 / 3000 / 9090 |
+| `terraform/` | provider GitHub : protection de `main` (PR + check `ci`, admins inclus), secret `GDRIVE_CREDENTIALS_DATA` ; état et `*.tfvars` ignorés par Git |
+| `Dockerfile` | `base` → `dev` (utilisateur `ubuntu`, entrypoint socket Docker) |
 
 ## Fichiers clés
 
 | Fichier | Rôle |
 |---|---|
-| `pyproject.toml` | Dépendances uv + config ruff/mypy/pytest |
-| `uv.lock` | Lockfile déterministe (214 packages) |
-| `Dockerfile` | Multi-stage : base → dev (devcontainer, utilisateur non-root `ubuntu`) → prod (Phase 6) |
-| `docker/dev-entrypoint.sh` | Entrypoint dev (root) : donne à `ubuntu` l'accès au socket Docker de l'hôte |
-| `.devcontainer/devcontainer.json` | Config VS Code Dev Container (`remoteUser: ubuntu`, réseau host, socket Docker) |
-| `.devcontainer/post-start.sh` | Au démarrage : minikube + `kubectl apply` + port-forwards (containers `lidar-pf-*`) |
-| `.github/workflows/ci.yml` | CI : lint → types → tests → docker build |
-| `.dvc/config` | Remote DVC → Google Drive (GDRIVE_FOLDER_ID à renseigner) |
-| `src/lidar_arch/db/schema.py` | Création tables DuckDB |
-| `terraform/` | IaC GitHub (GCS optionnel dans `terraform/gcs/`) |
-| `k8s/mlflow/` | Manifests MLflow + PostgreSQL (minikube) |
-| `k8s/monitoring/` | Manifests Prometheus + Grafana (minikube) |
-| `meta/DECISIONS.md` | Justifications de tous les choix techniques |
-| `meta/ROADMAP.md` | Tâches par phase avec statut |
+| `pyproject.toml`, `uv.lock` | dépendances (uv), config ruff / mypy / pytest |
+| `dvc.yaml`, `dvc.lock` | étapes `dtm` et `masque_bati` |
+| `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
+| `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
+| `data/reference/saint_blaise/arkeopen_correspondance.csv` | ArkeOpen → `sites` ou exclusion motivée |
+| `explore/` | scripts d'inventaire, rapports, checklist QGIS |

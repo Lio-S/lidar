@@ -1,106 +1,95 @@
-# LiDAR Archéologie PACA
+# LiDAR Archéologie — Saint-Blaise
 
-Détection automatique de structures archéologiques sur données IGN LiDAR HD
-par apprentissage automatique — zone d'étude : Bouches-du-Rhône (PACA, France).
+Révéler les traces anciennes du relief (jusqu'au XIXe siècle inclus) à partir du LiDAR HD de
+l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 
-## Objectif
+- **Grand public** : une carte du relief cliquable ; au clic, un agent explique ce qui est connu
+  autour du point (nature, période), sources citées. S'il n'y a rien de connu, il le dit.
+- **Professionnels** : détection d'anomalies du relief, tri connu / cartographié IGN / moderne /
+  inconnu. Probabilité d'être historique et relecture : v2.
+- **v1** : les 55 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027.
+  Aucune anomalie inconnue n'est publiée.
 
-Développer un pipeline ML capable de détecter des anomalies de relief
-caractéristiques de structures archéologiques (fossés, remparts, tumuli, villae)
-à partir des nuages de points LiDAR haute densité de l'IGN.
+**Démo** : en ligne fin S3, début janvier 2027 (Streamlit Community Cloud).
 
-## Zone d'étude
+**Existant** : [Archistoire](https://www.culture.gouv.fr/thematiques/architecture/actualites-de-l-architecture/archistoire-une-appli-et-bientot-12-parcours-architecture-contemporaine-remarquable-acr)
+(CAUE, parcours pour visiteurs), [POP](https://pop.culture.gouv.fr) / Mérimée (patrimoine
+protégé) et [ArkeOpen](https://arkeopen.org) (chercheurs, requêtes par filtres). Ce projet ajoute
+les questions libres, les sources citées et la lecture du relief sous la végétation.
 
-- **Site v1** : Saint-Blaise (Saint-Mitre-les-Remparts, 13) — remparts massifs, ground truth solide
-- **Données** : IGN LiDAR HD, résolution 10 pts/m², open data
-
-## Pipeline
-
+```mermaid
+flowchart LR
+  L[LiDAR HD IGN] --> M[MNT 0,5 m] --> R[Couches RVT] --> D[Détection non supervisée] --> T[Tri : connu / IGN / moderne / inconnu]
+  M --> O[Ombrage multidirectionnel] --> V[Vitrine Streamlit]
+  S[Mérimée, AC1, BD TOPO, sites, corpus ouvert] --> P[Serveur MCP] --> A[Agent LangGraph + Mistral] --> V
+  T -. privé .-> X[(DVC privé)]
 ```
-Dalles .laz IGN → Filtrage végétation → MNT → Indicateurs morphologiques → ML → Détection
-```
 
-## Stack
+## Résultats
 
-Python 3.12 · uv · laspy · rasterio · scikit-learn · XGBoost · PyTorch · MLflow · DVC · Prefect · BentoML
+À venir : rapport d'évaluation de l'agent (S3), courbes de gain des méthodes de détection (S5).
 
-→ Architecture complète (diagrammes, K8s, Terraform, flux données) : [`meta/ARCHITECTURE.md`](meta/ARCHITECTURE.md)
-
-## Données
-
-Les données LiDAR sont téléchargeables gratuitement sur :
-https://geoservices.ign.fr/lidarhd
-
-Non incluses dans ce dépôt (trop volumineuses) — voir `DATA.md` pour les instructions.
-
-## Démarrage rapide
+## Démarrage
 
 ```bash
-git clone https://github.com/Lio-S/lidar
-cd lidar
+git clone https://github.com/Lio-S/lidar && cd lidar
 ```
 
-Ouvrir dans VS Code → **Reopen in Container** (Dev Container requis).
-Le container tourne en utilisateur non-root `ubuntu` (uid 1000) : les fichiers créés dedans
-appartiennent à l'utilisateur de l'hôte. Au démarrage, minikube, MLflow (http://localhost:5000),
-Grafana (http://localhost:3000) et Prometheus (http://localhost:9090) sont lancés automatiquement.
+Ouvrir dans VS Code → **Reopen in Container**. Le container tourne en utilisateur `ubuntu`
+(uid 1000) ; au démarrage, minikube, MLflow (http://localhost:5000), Grafana
+(http://localhost:3000) et Prometheus (http://localhost:9090) sont lancés. Container créé avant
+le passage en non-root : voir `meta/DECISIONS.md`, « Dev Container non-root ».
 
-> Dev Container créé avant le passage en non-root : suivre la **migration** décrite dans
-> [`meta/DECISIONS.md`](meta/DECISIONS.md) (« Dev Container non-root »).
-
-**Récupérer les données LiDAR (5.31 Go, dossier Drive public en lecture) :**
 ```bash
-dvc pull          # dans le terminal du container
-```
-
-**Lancer le pipeline :**
-```bash
-dvc repro         # génère le MNT de référence 0.5 m et le masque bâti depuis les données brutes (dvc.yaml)
+dvc pull          # dalles LiDAR (5,31 Go, Drive public en lecture)
+dvc repro         # MNT de référence 0,5 m et masque bâti (dvc.yaml)
 uv run pytest     # vérifie l'installation
 ```
 
-> Contributeur (push de données) : demander l'accès Éditeur au dossier Drive,
-> puis configurer ses propres credentials OAuth — voir [`meta/DATA.md`](meta/DATA.md).
-
 ## Contribuer
 
-La branche `main` est protégée : toute modification passe par une Pull Request,
-fusionnable uniquement si la CI (`ruff → mypy → pytest → build`) est verte.
+`main` est protégée : toute modification passe par une Pull Request, fusionnable si la CI
+(`ruff → mypy → pytest → build`) est verte.
 
 ```bash
-git switch main && git pull                  # 1. partir de la dernière version
-git switch -c <type>/<sujet>                 # 2. créer une branche (ex. docs/roadmap, ci/declencheurs)
-# … modifier les fichiers …
+git switch main && git pull
+git switch -c <type>/<sujet>                 # ex. docs/roadmap, feat/agent
 uv run ruff check . && uv run ruff format --check . && uv run mypy src/ && uv run pytest
-                                             # 3. vérifier en local (mêmes étapes que la CI)
-git add <fichiers>                           # 4. sélectionner les fichiers modifiés
-git commit -m "Description courte"           # 5. commiter
-git push -u origin <type>/<sujet>            # 6. envoyer la branche
-gh pr create --fill                          # 7. ouvrir la Pull Request
-gh pr merge --squash --delete-branch         # 8. fusionner une fois la CI verte
+git add <fichiers> && git commit -m "Description courte"
+git push -u origin <type>/<sujet> && gh pr create --fill
+gh pr merge --squash --delete-branch         # une fois la CI verte
 ```
 
-Les données ne passent pas par Git : après modification de `data/`, utiliser `dvc add` puis
-`dvc push`, et commiter le fichier `.dvc` mis à jour.
+**Données** : jamais par Git. Après modification de `data/` : `dvc add`, `dvc push`, puis
+commiter le `.dvc` mis à jour. Ce qui ne va jamais sur GitHub : `meta/DATA.md`.
+
+**Accès en écriture au Drive DVC** (contributeur : accès Éditeur au dossier ; propriétaire :
+client OAuth « Application de bureau » de la console Google Cloud). Sans ces réglages, DVC
+utilise son application OAuth par défaut, que Google bloque :
+```bash
+dvc remote modify --local gdrive gdrive_client_id 'ID_CLIENT'
+dvc remote modify --local gdrive gdrive_client_secret 'CODE_SECRET'
+dvc remote modify --local gdrive gdrive_user_credentials_file .dvc/tmp/gdrive-user-credentials.json
+```
+`--local` écrit dans `.dvc/config.local`, et le jeton va dans `.dvc/tmp/` : ignorés par Git,
+conservés quand le container est reconstruit. Application en mode « Test » : le jeton expire
+au bout de 7 jours, `dvc push` rouvre alors la connexion dans le navigateur.
 
 ## Structure
 
 ```
-├── data/           # Données (non versionnées, gérées par DVC → Google Drive)
-├── meta/           # Documentation (ARCHITECTURE.md, ROADMAP.md, DECISIONS.md)
-├── notebooks/      # Exploration et prototypage
-├── src/            # Code source
-├── k8s/            # Manifests Kubernetes (MLflow, Prometheus, Grafana)
-├── terraform/      # Infrastructure as Code (GitHub ; GCS optionnel dans gcs/)
-├── configs/        # Hyperparamètres
-└── reports/        # Résultats et figures (commitées dans Git)
+├── meta/        # ROADMAP, ARCHITECTURE, DATA (sources), DECISIONS (historique des choix), THEORY, GLOSSARY
+├── src/         # code (lidar_arch : data, db, evaluation)
+├── tests/       # pytest
+├── explore/     # exploration, rapports, checklist QGIS
+├── data/        # raw (DVC), reference (Git), external et processed (non versionnés)
+├── k8s/         # MLflow, Prometheus, Grafana (minikube)
+└── terraform/   # GitHub (protection de main, secret CI)
 ```
 
-## Références
-
-- [IGN LiDAR HD](https://geoservices.ign.fr/lidarhd)
-- [open-archaeo.info](https://open-archaeo.info)
-- [Computer Applications in Archaeology (CAA)](https://caa-international.org)
+Historique : le projet visait d'abord une classification supervisée ; il est passé en décembre
+2026 à une détection non supervisée et à un agent sur les sites connus (`meta/DECISIONS.md`).
+Sources et licences : `meta/DATA.md`.
 
 ## Licence
 

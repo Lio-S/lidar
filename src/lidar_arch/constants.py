@@ -18,6 +18,8 @@ BDTOPO_EDITION = "BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15"
 MERIMEE_DIR = EXTERNAL_DIR / "merimee"
 # Export Mérimée (data.gouv.fr), base mise à jour en continu : date d'export dans le nom, voir DATA.md
 MERIMEE_CSV = MERIMEE_DIR / "merimee_2026-11-26.csv"
+# ArkeOpen → table `sites` : rattachement ou exclusion motivée (attributs seulement, voir DATA.md)
+ARKEOPEN_CORRESPONDANCE = Path("data/reference/saint_blaise/arkeopen_correspondance.csv")
 
 # --- Dalles IGN LiDAR HD ---------------------------------------------------
 # Nom : LHD_FXX_<xmin km>_<ymax km>_PTS_C_LAMB93_IGN69.copc.laz (coin haut-gauche) ;
@@ -68,3 +70,11 @@ BUILDING_BUFFER_M = 10.0
 MASK_EXCLUDED = 1  # valeur des pixels exclus (0 = conservé)
 # Classes LiDAR lues comme bâti — classe 67 à ajouter si présente dans les dalles (voir DECISIONS.md)
 BUILDING_CLASSES = (CLASS_BATIMENT,)
+
+# --- Évaluation (définitions : meta/THEORY.md §5) ---------------------------------
+# Structure connue « retrouvée » si au moins cette part de son emprise est dans la surface retenue
+SEUIL_EMPRISE = 0.3
+# Budget de surface par défaut du gain de Kvamme : 5 % de la surface utile (hors masque bâti)
+BUDGET_SURFACE = 0.05
+# Kappa de Cohen minimal avant d'utiliser des labels de relecture (v2)
+KAPPA_MIN = 0.6

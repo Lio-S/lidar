@@ -1,78 +1,65 @@
-# Projet LiDAR Archéologie - Contexte Claude Code
+# Projet LiDAR Archéologie — contexte Claude Code
 
 ## Objectif
-Détection automatique de structures archéologiques sur données IGN LiDAR HD via ML.
+Révéler les traces anciennes du relief (jusqu'au XIXe siècle inclus) à partir du LiDAR HD de
+l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
+- **Grand public** : carte du relief cliquable + agent (LangGraph + RAG) qui explique les sites
+  connus — nature, période, sources citées. Aucune anomalie inconnue publiée.
+- **Professionnels** : détection d'anomalies, tri connu / cartographié IGN / moderne / inconnu.
+  P(historique) calibré et relecture : v2.
+- **v1** : les 55 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027,
+  sans coût d'infrastructure. Ordre : agent sur sites connus (S1–S3), puis détection (S4–S5).
 
-**Périmètre v1** : Saint-Blaise (Saint-Mitre-les-Remparts, 13).
-Élargissements possibles en v2 : Miouvin, Abri Cornille.
+→ Planning : `meta/ROADMAP.md` · Choix : `meta/DECISIONS.md` (« 2026-12 — Recentrage »).
 
-→ Justifications dans `meta/DECISIONS.md`.
+## Règles impératives
+- **Aucune coordonnée d'anomalie inconnue dans un fichier versionné, un log ou un rapport** ;
+  aucune image d'anomalie inconnue, même sans coordonnées (modèle de menace, `DECISIONS.md`).
+- Détections, cartes de score, labels, poids, artefacts MLflow : remote DVC privé, jamais Git.
+- Secrets (`.env`, `.streamlit/secrets.toml`, `.dvc/config.local`) jamais commités.
+- Corpus RAG public : textes sous licence ouverte uniquement, licence notée par document.
+- Lien externe écrit seulement après vérification (HTTP 200), sinon marqué « à vérifier ».
+- Paquets installés dans le Dev Container (`uv`), jamais sur WSL2.
 
-## Stack technique
+## Stack
+- **Environnement** : Windows 11 + WSL2 Ubuntu 24.04, Dev Container (utilisateur `ubuntu`),
+  GPU RTX 5070 Ti 12 Go (CUDA), Python 3.12, uv
+- **Qualité** : ruff (lint + format), mypy strict, pytest + pytest-cov
+- **Données** : laspy, scipy, rasterio, geopandas ; `rvt-py` (SVF, openness, relief local, pente)
+- **Détection** : relief local, puis Isolation Forest (scikit-learn) **ou** autoencodeur (PyTorch)
+- **Agent** : LangGraph ; outils exposés par un serveur **MCP** (SDK Python `mcp`, consommé via
+  `langchain-mcp-adapters`) ; LLM API Mistral ; Ollama (optionnel, comparaison)
+- **Vitrine** : Streamlit Community Cloud
+- **Base** : DuckDB (`dalles`, `sites`, `detections`, `chunks`, `mentions_lieu`,
+  `mentions_periode` ; extensions `spatial`, `fts`, `vss`)
+- **MLOps** : DVC (`dvc repro` ; Google Drive public + privé), MLflow 3 (traçage, évaluation de
+  l'agent ; PostgreSQL sur minikube)
+- **Infrastructure** : Docker, Kubernetes (minikube local : MLflow, Prometheus, Grafana),
+  Terraform (GitHub : protection de `main`, secret CI), GitHub Actions
+- **Retirés** : Prefect, BentoML, Evidently (v2), Hugging Face Spaces, bucket GCS
 
-### Environnement
-- **OS** : Windows 11 + WSL2 Ubuntu 24.04
-- **GPU** : NVIDIA RTX 5070 Ti 12Go (CUDA)
-- **Python** : 3.12
-- **Dépendances** : uv (pas de conda/venv)
+→ Architecture : `meta/ARCHITECTURE.md` · Sources : `meta/DATA.md` · Concepts : `meta/THEORY.md`
+· Termes : `meta/GLOSSARY.md`.
 
-### Qualité code
-- **ruff** : lint + format
-- **mypy** : vérification types
-- **pytest + pytest-cov** : tests
-
-### MLOps
-- **DVC** : versioning données (remote Google Drive, migration GCS possible)
-- **MLflow** : tracking expériences
-- **Evidently** : métriques qualité, drift
-- **BentoML** : serving modèle
-- **Prefect** : orchestration pipeline
-
-### Base de données
-- **DuckDB** : métadonnées (toutes phases, pas de migration PostGIS)
-
-Tables : `dalles`, `sites`, `detections`. Backend MLflow : PostgreSQL (minikube local).
-
-### Infrastructure
-- **Docker** + **Kubernetes** (minikube local uniquement — pas de GKE)
-- **Terraform** : IaC GitHub (branch protection, secrets CI) + GCS conditionnel
-- **GitHub Actions** : CI/CD
-- **Cloud** : Google Drive (DVC) + Hugging Face Spaces (démo Phase 6)
-- **Monitoring** : Prometheus + Grafana (local minikube)
-
-→ Architecture complète (diagrammes, flux données, K8s, Terraform) : `meta/ARCHITECTURE.md`.
-→ Détails librairies : `meta/GLOSSARY.md`.
-→ Justifications choix : `meta/DECISIONS.md`.
-
-## Structure du projet
+## Structure
 ```
-lidar-archeologie/
-├── CLAUDE.md               ← contexte Claude Code (racine obligatoire)
-├── README.md               ← documentation publique (racine obligatoire)
-├── pyproject.toml          ← uv + ruff + mypy + pytest
-├── meta/
-│   ├── ROADMAP.md          ← feuille de route par phases
-│   ├── THEORY.md           ← concepts scientifiques
-│   ├── DATA.md             ← sources et conventions données
-│   ├── DECISIONS.md        ← choix techniques justifiés
-│   └── GLOSSARY.md         ← définitions courtes
-├── .github/workflows/      ← GitHub Actions CI/CD
-├── docker/                 ← Dockerfile + Dockerfile.serve
-├── terraform/              ← infrastructure GCP
-├── k8s/                    ← manifests Kubernetes
-├── data/                   ← raw / processed / annotations (DVC)
-├── notebooks/              ← exploration uniquement
-├── src/lidar_arch/         ← data / features / models / visualization
-├── tests/                  ← pytest
-├── configs/                ← hyperparamètres YAML
-└── reports/                ← figures, résultats MLflow
+lidar/
+├── CLAUDE.md, README.md        ← racine obligatoire
+├── pyproject.toml, uv.lock     ← uv + ruff + mypy + pytest
+├── dvc.yaml, dvc.lock          ← chaîne de données
+├── Dockerfile, docker/, .devcontainer/, .github/workflows/
+├── meta/                       ← ROADMAP, ARCHITECTURE, DATA, DECISIONS, THEORY, GLOSSARY
+├── src/lidar_arch/             ← data/ (MNT, masque), db/ (DuckDB), evaluation/ (métriques)
+├── tests/                      ← pytest
+├── explore/                    ← scripts d'exploration, rapports, checklist QGIS
+├── data/                       ← raw (DVC), reference (Git), external, processed (non versionnés)
+├── k8s/                        ← MLflow, Prometheus, Grafana (minikube)
+└── terraform/                  ← GitHub
 ```
 
 ## Conventions de code
-- PEP8 strict (ruff)
-- Type hints sur fonctions publiques (mypy)
-- Docstrings NumPy style
+- PEP8 strict (ruff), type hints (mypy strict), docstrings NumPy
 - Opérations vectorielles numpy/pandas (pas de boucles Python)
 - Fonctions courtes, nommage explicite
-- Pas de magic numbers → `src/lidar_arch/constants.py`
-- Notebooks : exploration uniquement → convertir en `.py` dès validation
+- Pas de nombres magiques → `src/lidar_arch/constants.py`
+- `explore/` et notebooks : exploration uniquement → `.py` dans `src/` dès validation

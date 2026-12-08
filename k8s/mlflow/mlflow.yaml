@@ -27,17 +27,24 @@ spec:
     spec:
       containers:
         - name: mlflow
-          image: ghcr.io/mlflow/mlflow:v2.22.0
+          image: ghcr.io/mlflow/mlflow:v3.18.0
           # L'image officielle n'embarque ni le driver PostgreSQL ni l'exporteur Prometheus
-          # → installés au démarrage (local uniquement ; image dédiée si besoin en Phase 6)
+          # → installés au démarrage (local uniquement).
+          # `mlflow db upgrade` : MLflow 3 refuse de démarrer sur un schéma plus ancien
+          # (base créée en 2.22) ; sur une base vide, il crée les tables.
+          # `--allowed-hosts` : depuis 3.5, seuls localhost et les IP privées sont acceptés
+          # par défaut ; Prometheus interroge le nom DNS du service.
+          # `postgresql+psycopg2://` : SQLAlchemy 2.1 (dans l'image) prend psycopg 3 par défaut.
           command: ["sh", "-c"]
           args:
             - >-
               pip install --no-cache-dir psycopg2-binary==2.9.13 prometheus-flask-exporter==0.23.2
+              && mlflow db upgrade postgresql+psycopg2://mlflow:mlflow@postgres:5432/mlflow
               && exec mlflow server
-              --backend-store-uri postgresql://mlflow:mlflow@postgres:5432/mlflow
+              --backend-store-uri postgresql+psycopg2://mlflow:mlflow@postgres:5432/mlflow
               --default-artifact-root /mlflow/artifacts
               --expose-prometheus /tmp/prometheus
+              --allowed-hosts "mlflow.mlflow.svc.cluster.local:5000,localhost:*,127.0.0.1:*"
               --host 0.0.0.0
               --port 5000
           ports:
