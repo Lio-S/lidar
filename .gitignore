@@ -25,6 +25,14 @@ client_secret_*.json
 *-key.json
 *.iam.gserviceaccount.com*.json
 
+# Clés API (Mistral…) : local et secrets Streamlit — ne jamais commiter
+.env
+.streamlit/secrets.toml
+
+# Sorties privées de la détection (modèle de menace, meta/DECISIONS.md) → remote DVC privé
+models/
+data/processed/scores/
+
 # Base DuckDB locale — régénérée par python -m lidar_arch.db.schema (versionnée via DVC si besoin)
 data/*.duckdb
 data/*.duckdb.wal

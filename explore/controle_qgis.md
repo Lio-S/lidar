@@ -6,7 +6,8 @@ Les décisions qui en sortent sont reportées dans `meta/DECISIONS.md`
 
 Rappel : `masque_final = exclusion ET NON protection`. Un objet qui n'est ni exclu ni
 protégé reste du terrain normal dans le dataset ; la protection n'agit que là où elle
-recouvre une exclusion. Périmètre chronologique v1 : structures **antérieures à 1800**.
+recouvre une exclusion. Périmètre chronologique : **jusqu'au XIXe siècle inclus** (remplace
+« avant 1800 », sans effet sur les choix ci-dessous).
 
 ---
 
