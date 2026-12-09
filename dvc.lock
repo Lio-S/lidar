@@ -10,8 +10,8 @@ stages:
       nfiles: 55
     - path: src/lidar_arch/constants.py
       hash: md5
-      md5: 65563418d0646a96798ef68d45783923
-      size: 3835
+      md5: 7ad7c1466d4273bf64d33ccaa13f852f
+      size: 4429
     - path: src/lidar_arch/data/dtm.py
       hash: md5
       md5: caaa67f2a51ac30063a0a6c8231308c9

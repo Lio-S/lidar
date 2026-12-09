@@ -34,12 +34,13 @@ code, faite par le porteur du projet.
 
 - [x] Docs mises à jour pour le recentrage
 - [ ] Compte Mistral (plan Experiment, entraînement désactivé), clé dans `.env` — *manuel*
-- [ ] Schéma `sites` révisé : id stable, nom, type, géométrie Lambert 93, période `debut` /
+- [x] Schéma `sites` révisé : id stable, nom, type, géométrie Lambert 93, période `debut` /
   `fin` + source, source, confiance ; `visible_mnt` vide jusqu'en S4
-- [ ] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
+- [x] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
   remplissage idempotent comme `dalles`
-- [ ] Rempart principal de l'oppidum : géométrie Lambert 93 et source
-- [ ] Requête spatiale `sites` (point + rayon → sites connus), testée
+- [x] Rempart principal de l'oppidum : géométrie Lambert 93 et source (rempart hellénistique,
+  `sites_manuels.csv` ; contrôle QGIS : `explore/controle_qgis.md`, 1.8)
+- [x] Requête spatiale `sites` (point + rayon → sites connus), testée
 - [ ] Corpus RAG **sous licence ouverte uniquement** (notices Mérimée, Wikipédia, articles en
   libre accès) : liste versionnée, lien vérifié et licence par document
 - [ ] Table `chunks` : découpage en passages, embeddings, index `fts` + `vss`

@@ -31,7 +31,7 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
   `langchain-mcp-adapters`) ; LLM API Mistral ; Ollama (optionnel, comparaison)
 - **Vitrine** : Streamlit Community Cloud
 - **Base** : DuckDB (`dalles`, `sites`, `detections`, `chunks`, `mentions_lieu`,
-  `mentions_periode` ; extensions `spatial`, `fts`, `vss`)
+  `mentions_periode` ; extensions `fts`, `vss`, `spatial` si besoin)
 - **MLOps** : DVC (`dvc repro` ; Google Drive public + privé), MLflow 3 (traçage, évaluation de
   l'agent ; PostgreSQL sur minikube)
 - **Infrastructure** : Docker, Kubernetes (minikube local : MLflow, Prometheus, Grafana),

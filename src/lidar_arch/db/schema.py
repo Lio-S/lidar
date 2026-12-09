@@ -36,14 +36,21 @@ _TABLES = [
     """,
     """
     CREATE TABLE IF NOT EXISTS sites (
-        id             INTEGER PRIMARY KEY,               -- identifiant interne
-        nom            VARCHAR NOT NULL,                  -- nom du site, ex : 'Saint-Blaise — rempart hellénistique'
-        type           VARCHAR,                           -- catégorie archéologique : rempart, habitat, fossé, nécropole…
-        epoque         VARCHAR,                           -- période : protohistoire, antiquite, medieval, moderne
-        geometrie_wkt  VARCHAR,                           -- emprise en WKT POLYGON, coordonnées LAMB93 (→ Spatial en Phase 2)
-        source         VARCHAR,                           -- référence bibliographique ou cartographique (ex : BCH 2003)
-        confiance      VARCHAR DEFAULT 'haute',           -- fiabilité du ground truth : haute | moyenne | faible
-        notes          VARCHAR                            -- observations libres (fouilles, état de conservation…)
+        id               VARCHAR PRIMARY KEY,  -- référence Mérimée (PA…) ou SB-… (sites_manuels.csv)
+        nom              VARCHAR NOT NULL,
+        type             VARCHAR,              -- dénomination de la source : chapelle, oppidum, rempart…
+        debut            INTEGER,              -- année, négative avant J.-C. ; null si non datée
+        fin              INTEGER,
+        periode_texte    VARCHAR,              -- datation telle que donnée par la source
+        periode_source   VARCHAR,
+        geometrie_wkt    VARCHAR NOT NULL,     -- emprise ou tracé en WKT, Lambert 93
+        geometrie_source VARCHAR,
+        source           VARCHAR NOT NULL,     -- notice ou document de référence du site
+        confiance        VARCHAR NOT NULL DEFAULT 'haute',
+        visible_mnt      BOOLEAN,              -- lisible sur le MNT : null tant que non contrôlé (S4)
+        notes            VARCHAR,
+        CHECK (debut IS NULL OR fin IS NULL OR debut <= fin),
+        CHECK (confiance IN ('haute', 'moyenne', 'faible'))
     )
     """,
     """
@@ -51,7 +58,7 @@ _TABLES = [
         id             INTEGER PRIMARY KEY,               -- identifiant interne
         run_id         VARCHAR,                           -- UUID du run MLflow associé (métriques + hyperparamètres)
         dalle_id       INTEGER REFERENCES dalles(id),     -- dalle sur laquelle la structure a été détectée
-        site_id        INTEGER REFERENCES sites(id),      -- site archéologique correspondant, null si non validé
+        site_id        VARCHAR REFERENCES sites(id),      -- site archéologique correspondant, null si non validé
         x_centroid     DOUBLE,                            -- centroïde X du polygone détecté, en LAMB93
         y_centroid     DOUBLE,                            -- centroïde Y du polygone détecté, en LAMB93
         geometrie_wkt  VARCHAR,                           -- contour de la détection en WKT POLYGON LAMB93

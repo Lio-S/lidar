@@ -23,7 +23,7 @@ Liens vérifiés le 2026-12-08 (réponse HTTP 200), sauf mention « à vérifier
 | Nakala (Huma-Num) | https://nakala.fr ; API : https://api.nakala.fr/doc | propre à chaque dépôt | — | corpus RAG | v2 |
 | Wikipédia | — | CC BY-SA 4.0 | date de consultation par page | corpus RAG | prévue (S1) |
 | *Gallia* 2026 (S. Duval, tour méridionale) | https://doi.org/10.4000/16rey | texte CC BY-SA 4.0 ; illustrations sous droits | 2026 | `sites`, corpus RAG (texte) | utilisée |
-| Plan du BCH | https://journals.openedition.org/bch/822 | **à vérifier** (page derrière un filtre anti-robots) | — | `sites` (complément) | utilisée |
+| Plan du BCH | https://journals.openedition.org/bch/822 | **à vérifier** (page derrière un filtre anti-robots) | — | `sites` : identification et datation des remparts | utilisée |
 | Dépliant de visite 2012 | — | sous droits (CA du Pays de Martigues) | 2012 | `sites`, chiffres de contrôle | utilisée, hors Git |
 | Aire funéraire d'Ugium (PUP, OpenEdition Books) | https://books.openedition.org/pup/68643 (à vérifier : filtre anti-robots) | à vérifier | 2023 | corpus RAG | candidate |
 | Revue Piermattei et al. 2026 (photos aériennes historiques) | https://doi.org/10.1109/MGRS.2025.3645144 (à vérifier : IEEE répond 202 aux scripts) | données GPL-3.0 | 2026 | référence | référence |
@@ -78,8 +78,11 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
 
 ## Références de Saint-Blaise (`data/reference/saint_blaise/`)
 
-- **Plan du BCH** (`plan_archeologique.jpg`) : remparts par période, ville haute / basse ; nord
-  en haut, échelle 50 m, **non géoréférencé**. Licence à vérifier (voir tableau).
+- **Plan du BCH** (`plan_archeologique.jpg`) : remparts par période (archaïque VIIe–Ve s. av.
+  J.-C., hellénistique IIe s. av. J.-C., tardo-antique Ve–VIIe s., médiéval IXe–XIVe s.), ville
+  haute / basse ; nord en haut, barre de 50 m = 165 pixels (0,303 m par pixel), **non
+  géoréférencé**. Licence à vérifier (voir tableau). Sert à identifier et dater le rempart de
+  `sites_manuels.csv` ; la géométrie, elle, est lue sur le MNT.
 - **Dépliant 2012** (ignoré par Git) : plan de visite, nord vers la gauche, 20 points légendés ;
   habitat de 5,5 ha, rempart grec de plus de 400 m, classé MH depuis 1943. Bibliographie
   citée : Bouloumié 1984 ; Trément 1999 (DAF n° 74) ; Chausserie-Laprée 2005 (Errance).
@@ -92,8 +95,12 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   https://journals.openedition.org/gallia/docannexe/image/10024/img-2.jpg. Contrôles : enceinte
   de près de 5 ha, muraille hellénistique de plus de 450 m. Chronologie : première muraille fin
   VIIe s. av. J.-C., réfection hellénistique, castrum de Castelveyre XIe–XIVe s.
-- **`arkeopen_correspondance.csv`** : identifiant ArkeOpen → identifiant `sites`, ou exclusion
-  avec motif (`tests/test_arkeopen_correspondance.py`).
+- **`sites_manuels.csv`** : sites absents de Mérimée, une ligne par site (colonnes de la table
+  `sites`, géométrie en WKT Lambert 93, sources de la période et de la géométrie) ; contrôlé par
+  `tests/test_sites.py`. Aujourd'hui : rempart hellénistique (`DECISIONS.md`, « Table `sites`
+  minimale »).
+- **`arkeopen_correspondance.csv`** : identifiant ArkeOpen → identifiant `sites` (référence
+  Mérimée ou `SB-…`), ou exclusion avec motif (`tests/test_arkeopen_correspondance.py`).
 
 ## ArkeOpen — source d'attributs
 

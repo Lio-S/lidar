@@ -18,6 +18,11 @@ BDTOPO_EDITION = "BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15"
 MERIMEE_DIR = EXTERNAL_DIR / "merimee"
 # Export Mérimée (data.gouv.fr), base mise à jour en continu : date d'export dans le nom, voir DATA.md
 MERIMEE_CSV = MERIMEE_DIR / "merimee_2026-11-26.csv"
+MERIMEE_SEP = "|"
+# Emprises des Monuments historiques de l'emprise : générateurs AC1 (explore/04_ac1.py, WGS84)
+AC1_GEOJSON = EXTERNAL_DIR / "ac1" / "ac1_generateurs_emprise.geojson"
+# Sites hors Mérimée (géométrie Lambert 93 en WKT, période et sources), versionnés
+SITES_MANUELS = Path("data/reference/saint_blaise/sites_manuels.csv")
 # ArkeOpen → table `sites` : rattachement ou exclusion motivée (attributs seulement, voir DATA.md)
 ARKEOPEN_CORRESPONDANCE = Path("data/reference/saint_blaise/arkeopen_correspondance.csv")
 
@@ -28,6 +33,7 @@ TILE_GLOB = "LHD_FXX_*.copc.laz"
 TILE_SIZE_M = 1000.0
 KM_TO_M = 1000.0
 CRS_EPSG = 2154  # Lambert 93
+WGS84_EPSG = 4326
 
 # Classes sol retenues : 2 = Sol, 65 = points des salins (voir DECISIONS.md, 2026-06)
 GROUND_CLASSES = (2, 65)
@@ -46,6 +52,10 @@ LAS_CHUNK_POINTS = 5_000_000  # lecture par blocs : mémoire bornée sur les dal
 IGN_BLOC = "OQ"
 # id stable d'une dalle : XXXX_YYYY → XXXX × 10⁴ + YYYY (ex. 0860_6265 → 8606265)
 TILE_ID_FACTOR = 10_000
+# Période d'un site en années (négatives avant J.-C., sans année 0) : Ne siècle → [100(N−1)+1, 100N]
+ANNEES_PAR_SIECLE = 100
+# Coordonnées Lambert 93 des géométries de `sites` arrondies au centimètre
+WKT_DECIMALES = 2
 
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5

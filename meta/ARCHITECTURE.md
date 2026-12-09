@@ -84,14 +84,15 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 | Table | Colonnes principales | État |
 |-------|---------------------|------|
 | `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (55) |
-| `sites` | nom, type, géométrie Lambert 93, `visible_mnt`, période `debut` / `fin` + sources, source, confiance | S1 minimale, S4 complète |
+| `sites` | id (référence Mérimée ou `SB-…`), nom, type, période `debut` / `fin` (années) + texte et source, géométrie Lambert 93 (WKT) + source, source, confiance, `visible_mnt` | ✅ minimale (9 MH + rempart hellénistique) ; S4 complète |
 | `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
 | `chunks` | document, passage, licence, embedding | S1 |
 | `mentions_lieu` | chunk → site | S1–S2 |
 | `mentions_periode` | chunk → intervalle PACTOLS | S1–S2 |
 
-Extensions : `spatial`, `fts`, `vss`. Base locale, régénérable, ignorée par Git
-(`src/lidar_arch/db/schema.py`).
+Extensions : `fts`, `vss` ; `spatial` seulement si le volume l'exige (`sites` : WKT + shapely).
+Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `dalles.py`,
+`sites.py`).
 
 ## Interfaces
 
@@ -127,5 +128,7 @@ Extensions : `spatial`, `fts`, `vss`. Base locale, régénérable, ignorée par 
 | `dvc.yaml`, `dvc.lock` | étapes `dtm` et `masque_bati` |
 | `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
+| `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
+| `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart hellénistique) |
 | `data/reference/saint_blaise/arkeopen_correspondance.csv` | ArkeOpen → `sites` ou exclusion motivée |
 | `explore/` | scripts d'inventaire, rapports, checklist QGIS |
