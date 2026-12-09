@@ -10,7 +10,7 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 - **v1** : les 55 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027.
   Aucune anomalie inconnue n'est publiée.
 
-**Démo** : en ligne fin S3, début janvier 2027 (Streamlit Community Cloud).
+**Démo** : en ligne fin S3, le 10 janvier 2027 (Streamlit Community Cloud).
 
 **Existant** : [Archistoire](https://www.culture.gouv.fr/thematiques/architecture/actualites-de-l-architecture/archistoire-une-appli-et-bientot-12-parcours-architecture-contemporaine-remarquable-acr)
 (CAUE, parcours pour visiteurs), [POP](https://pop.culture.gouv.fr) / Mérimée (patrimoine

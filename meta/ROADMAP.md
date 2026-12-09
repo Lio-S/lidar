@@ -22,17 +22,17 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
 |------|-------|-------|-------------------|
 | S1 🔄 | 7–13 déc. | Sites connus, corpus RAG | requête `sites` et recherche RAG testées (`pytest`) ; chaque enregistrement ArkeOpen rattaché ou exclu avec motif |
 | S2 ⬜ | 14–20 déc. | Serveur MCP, agent | l'agent répond avec sources sur 10 sites connus |
-| S3 ⬜ | 21 déc.–3 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée |
-| S4 ⬜ | 4–10 janv. | Sites complets, couches RVT, référence | gain de la référence mesuré |
-| S5 ⬜ | 11–17 janv. | Détection et tri | courbes de gain comparées ; une figure |
-| S6 ⬜ | 18–24 janv. | Finitions, gel | projet figé |
+| S3 ⬜ | 4–10 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée |
+| S4 ⬜ | 11–17 janv. | Sites complets, couches RVT, référence | gain de la référence mesuré |
+| S5 ⬜ | 18–24 janv. | Détection et tri | courbes de gain comparées ; une figure |
+| S6 ⬜ | 25–31 janv. | Finitions, gel | projet figé |
 
 Chaque tâche a un livrable vérifiable (fichier, table, test ou mesure). *Manuel* : action hors
 code, faite par le porteur du projet.
 
 ### S1 — Sites connus, corpus RAG 🔄
 
-- [x] Docs mises à jour pour le recentrage (½ journée au plus)
+- [x] Docs mises à jour pour le recentrage
 - [ ] Compte Mistral (plan Experiment, entraînement désactivé), clé dans `.env` — *manuel*
 - [ ] Schéma `sites` révisé : id stable, nom, type, géométrie Lambert 93, période `debut` /
   `fin` + source, source, confiance ; `visible_mnt` vide jusqu'en S4
