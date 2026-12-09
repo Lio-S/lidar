@@ -18,28 +18,102 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
 
 ## Planning v1
 
-| Sem. | Dates | Contenu | Critère de sortie |
-|------|-------|---------|-------------------|
-| S1 🔄 | 7–13 déc. | Mise à jour des docs (½ journée au plus). Table `sites` minimale : 9 MH (Mérimée), emprises AC1, rempart principal. Corpus RAG **sous licence ouverte uniquement** (notices Mérimée, Wikipédia, articles en libre accès), licence notée par document. Indexation DuckDB (`fts` + `vss`). ArkeOpen (2 h max, sinon S4) : export CSV de Saint-Blaise ; périodes, types et bibliographie rattachés aux entités `sites` par une table de correspondance versionnée ; **coordonnées ArkeOpen jamais utilisées** comme géométrie ni comme positifs | requête `sites` et recherche RAG testées (`pytest`) ; chaque enregistrement ArkeOpen rattaché ou exclu avec motif |
-| S2 ⬜ | 14–20 déc. | Serveur MCP, 3 outils : `sites` (requête spatiale), Mérimée / AC1, BD TOPO. Agent LangGraph + API Mistral, réponses avec sources. Traçage MLflow 3 | l'agent répond avec sources sur 10 sites connus |
-| S3 ⬜ | 21 déc.–3 janv. | Jeu d'évaluation (~30 questions) : fidélité des citations, période, refus hors sujet, **refus de toute localisation d'anomalie inconnue**. Métriques agent (latence, tokens, erreurs) vers Prometheus si le scrape depuis minikube marche sous WSL2 (sinon traces MLflow seules). Vitrine Streamlit en ligne : carte du relief (ombrage multidirectionnel tiré du MNT, emprise des 55 dalles, fichiers allégés pour Streamlit Cloud), clic → agent (outils interrogés par point + rayon). Optionnel, premier à sauter si S3 déborde : Mistral vs Ollama sur le même jeu | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée |
-| S4 ⬜ | 4–10 janv. | Table `sites` complète depuis *Gallia* 2026 Fig. 1 (géoréférencée), avec `visible_mnt`. Masque bâti BD TOPO + AC1, tampon fixe documenté (surface utile du gain). Couches `rvt-py` multi-échelle ; test des visualisations sur 5 structures connues. Référence « relief local » | gain de la référence mesuré |
-| S5 ⬜ | 11–17 janv. | Une méthode (Isolation Forest **ou** autoencodeur) ; tri connu / IGN / moderne / inconnu. Outil MCP « contexte d'une détection », **local uniquement** | courbes de gain comparées ; une figure |
-| S6 ⬜ | 18–24 janv. | README final (résultats, figure, lien démo, section « Au-delà de l'archéologie »). Courte vidéo filtrée sur les sites connus. Gel | projet figé |
+| Sem. | Dates | Thème | Critère de sortie |
+|------|-------|-------|-------------------|
+| S1 🔄 | 7–13 déc. | Sites connus, corpus RAG | requête `sites` et recherche RAG testées (`pytest`) ; chaque enregistrement ArkeOpen rattaché ou exclu avec motif |
+| S2 ⬜ | 14–20 déc. | Serveur MCP, agent | l'agent répond avec sources sur 10 sites connus |
+| S3 ⬜ | 21 déc.–3 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée |
+| S4 ⬜ | 4–10 janv. | Sites complets, couches RVT, référence | gain de la référence mesuré |
+| S5 ⬜ | 11–17 janv. | Détection et tri | courbes de gain comparées ; une figure |
+| S6 ⬜ | 18–24 janv. | Finitions, gel | projet figé |
 
-Détail S4 (géoréférencement, QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT
-ombré, `.points` versionnés) : Fig. 1 *Gallia* 2026 (plan principal), plan du BCH (remparts
-par période), plan de visite 2012 (nord vers la gauche ; 20 points numérotés). Contrôles :
-enceinte près de 5 ha, rempart hellénistique > 450 m, face C de la tour méridionale 14,90 m
-(`explore/controle_qgis.md`, section 2).
+Chaque tâche a un livrable vérifiable (fichier, table, test ou mesure). *Manuel* : action hors
+code, faite par le porteur du projet.
 
-## Actions manuelles
+### S1 — Sites connus, corpus RAG 🔄
 
-- **S1** : compte Mistral (plan Experiment, entraînement désactivé), clé dans `.env`.
-- **S3** : Streamlit Community Cloud relié à GitHub, clé Mistral dans les secrets Streamlit.
-- **S4** : dossier Drive privé du second remote DVC (avant la première sortie de détection).
-- **Hors planning** : Remonter le temps (missions couvrant Saint-Mitre : dates, échelles,
-  clichés antérieurs à 1935 ?) ; contacts LidArchéo (Rémi Landois, ARTEHIS) / SRA PACA.
+- [x] Docs mises à jour pour le recentrage (½ journée au plus)
+- [ ] Compte Mistral (plan Experiment, entraînement désactivé), clé dans `.env` — *manuel*
+- [ ] Schéma `sites` révisé : id stable, nom, type, géométrie Lambert 93, période `debut` /
+  `fin` + source, source, confiance ; `visible_mnt` vide jusqu'en S4
+- [ ] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
+  remplissage idempotent comme `dalles`
+- [ ] Rempart principal de l'oppidum : géométrie Lambert 93 et source
+- [ ] Requête spatiale `sites` (point + rayon → sites connus), testée
+- [ ] Corpus RAG **sous licence ouverte uniquement** (notices Mérimée, Wikipédia, articles en
+  libre accès) : liste versionnée, lien vérifié et licence par document
+- [ ] Table `chunks` : découpage en passages, embeddings, index `fts` + `vss`
+- [ ] Recherche RAG (plein texte + vectorielle), testée
+- [ ] ArkeOpen (2 h max, sinon S4) : export CSV de Saint-Blaise ; périodes, types et
+  bibliographie rattachés à `sites` dans `arkeopen_correspondance.csv`, ou exclus avec motif ;
+  **coordonnées ArkeOpen jamais utilisées** comme géométrie ni comme positifs
+
+### S2 — Serveur MCP, agent ⬜
+
+- [ ] `mentions_lieu` (passage → site) et `mentions_periode` (passage → intervalle PACTOLS,
+  chaque borne avec sa source)
+- [ ] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale), testé seul
+- [ ] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul
+- [ ] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul
+- [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction
+  Mistral → contrôle (sources citées, aucune anomalie inconnue) → réponse ou refus
+- [ ] Traçage MLflow 3 (`mlflow.langchain.autolog()`) vers le MLflow de minikube
+- [ ] 10 sites connus interrogés : réponses sourcées vérifiées
+
+### S3 — Évaluation de l'agent, vitrine ⬜
+
+- [ ] Jeu d'évaluation versionné (~30 questions) : fidélité des citations, période, refus hors
+  sujet, **refus de toute localisation d'anomalie inconnue**
+- [ ] Évaluation `mlflow.genai.evaluate()` et rapport d'évaluation
+- [ ] Métriques de l'agent (latence, tokens, erreurs ; `prometheus_client`) et job de scrape
+  Prometheus via `host.minikube.internal` ; si le scrape ne marche pas sous WSL2, traces MLflow
+  seules
+- [ ] Fond de carte : ombrage multidirectionnel tiré du MNT, emprise des 55 dalles, fichiers
+  allégés pour Streamlit Cloud
+- [ ] Application Streamlit : carte cliquable → agent (outils interrogés par point + rayon)
+- [ ] Streamlit Community Cloud relié à GitHub, clé Mistral dans les secrets Streamlit —
+  *manuel*
+- [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée
+- [ ] Optionnel, premier à sauter si S3 déborde : Mistral vs Ollama sur le même jeu
+
+### S4 — Sites complets, couches RVT, référence ⬜
+
+Géoréférencement : QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT ombré, `.points`
+versionnés.
+
+- [ ] Dossier Drive privé et second remote DVC, avant la première sortie de détection —
+  *manuel*
+- [ ] Fig. 1 *Gallia* 2026 géoréférencée (plan principal)
+- [ ] Plan du BCH géoréférencé (remparts par période), si sa licence le permet
+- [ ] Plan de visite 2012 géoréférencé (nord vers la gauche ; 20 points numérotés)
+- [ ] Contrôles : enceinte près de 5 ha, rempart hellénistique > 450 m, face C de la tour
+  méridionale 14,90 m (`explore/controle_qgis.md`, section 2)
+- [ ] Table `sites` complète depuis les plans géoréférencés, avec `visible_mnt`
+- [ ] Masque bâti BD TOPO + AC1, tampon fixe documenté ; surface utile du gain
+- [ ] Couches `rvt-py` 0,5 / 1 / 2 / 4 m (SVF, openness, relief local, pente) dans `dvc.yaml`
+- [ ] Visualisations testées sur 5 structures connues
+- [ ] Courbes de gain du hasard et de la référence « relief local »
+
+### S5 — Détection et tri ⬜
+
+- [ ] Choix entre Isolation Forest et autoencodeur, noté dans `DECISIONS.md`
+- [ ] Score par patch 64 × 64, exécutions suivies dans MLflow, sorties sur le remote privé
+- [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu
+- [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
+  aux sites connus
+- [ ] Outil MCP « contexte d'une détection », **local uniquement**
+
+### S6 — Finitions, gel ⬜
+
+- [ ] README final : résultats, figure, lien démo, section « Au-delà de l'archéologie »
+- [ ] Courte vidéo filtrée sur les sites connus
+- [ ] Gel de la v1
+
+## Hors planning
+
+- Remonter le temps : missions couvrant Saint-Mitre (dates, échelles, clichés antérieurs à
+  1935 ?).
+- Contacts LidArchéo (Rémi Landois, ARTEHIS) / SRA PACA.
 
 ## Points ouverts
 
