@@ -2,6 +2,17 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Table `sites` minimale : 9 Monuments historiques et rempart hellénistique
+
+**Décision** : la table `sites` est remplie par `python -m lidar_arch.db.sites` (idempotent, hors DVC comme `dalles`) depuis les emprises AC1, l'export Mérimée et un fichier versionné, `data/reference/saint_blaise/sites_manuels.csv`.
+- **id texte** : référence Mérimée (`PA00081436`) ou `SB-…` pour les sites ajoutés à la main ; `detections.site_id` suit. Remplace l'entier interne : la référence Mérimée est stable et se lit telle quelle dans les réponses de l'agent et dans `arkeopen_correspondance.csv`.
+- **Période** : `debut` / `fin` en années (négatives avant J.-C., sans année 0), `periode_texte` (texte de la source) et `periode_source`. Mérimée ne donne que des siècles de construction (`11e s.;12e s.;Moyen Age`) : seuls les siècles sont convertis, les mots de période attendent PACTOLS (S2). Pour l'oppidum, Mérimée donne « 4e s.;5e s. » (parties protégées en 1943), pas la durée d'occupation : la chronologie complète vient du corpus RAG. Remplace `epoque`.
+- **Géométrie** : WKT Lambert 93, distances calculées par shapely (`sites_proches`). Pas d'extension DuckDB `spatial` pour une dizaine de sites : rien à télécharger, CI hors ligne.
+- **Rempart hellénistique** (`SB-REMPART-HELLENISTIQUE`) : tracé sur l'ombrage multidirectionnel du MNT 0,5 m, du saillant sud à l'extrémité nord, et identifié et daté (IIe s. av. J.-C.) par la légende du plan du BCH. Le plan seul ne suffit pas : un calage global sur quatre repères (chapelle Saint-Blaise, ruine voisine, bergerie) laisse 10 à 40 m d'écart sur le rempart, qui se lit nettement sur le MNT. 444 m tracés (*Gallia* 2026 : plus de 450 m ; dépliant : plus de 400 m), décrochements et tours simplifiés ; confiance `moyenne`. Géoréférencement des plans : toujours en S4.
+- **`visible_mnt`** reste vide jusqu'au contrôle de S4.
+
+---
+
 ## 2026-12 — Recentrage : détection non supervisée, agent sur les sites connus
 
 **Constat** : le plan précédent (ML supervisé puis CNN et PointNet++, démo Gradio sur Hugging Face Spaces) reposait sur trop peu d'exemples, tous pris sur un site fouillé depuis 1935 ; les Spaces Gradio/Docker sont devenus payants ; Prefect, BentoML et Evidently n'avaient pas d'usage réel à cette échelle.

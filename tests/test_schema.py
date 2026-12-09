@@ -68,6 +68,54 @@ def test_detections_refuse_dalle_inexistante(conn: duckdb.DuckDBPyConnection) ->
         conn.execute("INSERT INTO detections (id, dalle_id, score) VALUES (1, 999, 0.9)")
 
 
+def _insert_site(
+    connection: duckdb.DuckDBPyConnection,
+    id_: str,
+    debut: int | None = None,
+    fin: int | None = None,
+    confiance: str = "haute",
+) -> None:
+    connection.execute(
+        "INSERT INTO sites (id, nom, debut, fin, geometrie_wkt, source, confiance)"
+        " VALUES (?, 'site', ?, ?, 'POINT (0 0)', 'test', ?)",
+        [id_, debut, fin, confiance],
+    )
+
+
+def test_sites_valeurs_par_defaut(conn: duckdb.DuckDBPyConnection) -> None:
+    conn.execute(
+        "INSERT INTO sites (id, nom, geometrie_wkt, source) VALUES ('PA1', 'x', 'POINT (0 0)', 't')"
+    )
+    confiance, visible_mnt = conn.execute(
+        "SELECT confiance, visible_mnt FROM sites WHERE id = 'PA1'"
+    ).fetchall()[0]
+    assert confiance == "haute"
+    assert visible_mnt is None
+
+
+def test_sites_periode_avant_jc(conn: duckdb.DuckDBPyConnection) -> None:
+    _insert_site(conn, "SB-A", debut=-200, fin=-101)
+    assert conn.execute("SELECT debut, fin FROM sites").fetchall() == [(-200, -101)]
+
+
+def test_sites_refuse_periode_inversee(conn: duckdb.DuckDBPyConnection) -> None:
+    with pytest.raises(duckdb.ConstraintException):
+        _insert_site(conn, "SB-A", debut=1200, fin=1001)
+
+
+def test_sites_refuse_confiance_inconnue(conn: duckdb.DuckDBPyConnection) -> None:
+    with pytest.raises(duckdb.ConstraintException):
+        _insert_site(conn, "SB-A", confiance="certaine")
+
+
+def test_detections_site_id_texte(conn: duckdb.DuckDBPyConnection) -> None:
+    _insert_dalle(conn, 1, "dalle_a.copc.laz")
+    _insert_site(conn, "PA00081436")
+    conn.execute("INSERT INTO detections (id, dalle_id, site_id) VALUES (1, 1, 'PA00081436')")
+    with pytest.raises(duckdb.ConstraintException):
+        conn.execute("INSERT INTO detections (id, dalle_id, site_id) VALUES (2, 1, 'SB-ABSENT')")
+
+
 def test_detections_date_par_defaut(conn: duckdb.DuckDBPyConnection) -> None:
     _insert_dalle(conn, 1, "dalle_a.copc.laz")
     conn.execute("INSERT INTO detections (id, dalle_id, score) VALUES (1, 1, 0.9)")

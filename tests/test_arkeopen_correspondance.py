@@ -6,6 +6,7 @@ utilisées : la table ne les contient pas (voir meta/DATA.md).
 """
 
 import csv
+import re
 from pathlib import Path
 
 from lidar_arch.constants import ARKEOPEN_CORRESPONDANCE
@@ -43,7 +44,8 @@ def test_rattache_ou_exclu_avec_motif() -> None:
     assert invalides == []
 
 
-def test_site_id_entier() -> None:
+def test_site_id_format() -> None:
+    """Identifiant `sites` : référence Mérimée (PA + 8 chiffres) ou site manuel (SB-…)."""
     _, lignes = _lire()
     site_ids = [ligne["site_id"].strip() for ligne in lignes if ligne["site_id"].strip()]
-    assert all(site_id.isdigit() for site_id in site_ids)
+    assert all(re.fullmatch(r"PA\d{8}|SB-[A-Z0-9-]+", site_id) for site_id in site_ids)

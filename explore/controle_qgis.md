@@ -100,6 +100,16 @@ MNT peut montrer : remparts, ruines sans toit, terrasses, oppidum.
   - soutènements (97 sur l'emprise) : `863637,6261735` ; `864538,6263599` ; `860876,6266206` — à Saint-Mitre, soutènements de voirie (constat 1.3)
   - routes et voie ferrée : signature des talus et fossés, largeur affectée
 
+### 1.8 Rempart hellénistique (table `sites`) — `0860_6265`
+- [ ] Fait
+- Charger `data\reference\saint_blaise\sites_manuels.csv` : Couche → Ajouter une couche → Texte délimité, géométrie « WKT » (champ `geometrie_wkt`), SCR EPSG:2154 ; ombrage du MNT dessous
+- Regarder :
+  - la ligne suit-elle le relief du rempart du saillant sud (`860452,6264250`) à l'extrémité nord (`860581,6264600`) ? écart de plus de 3 m quelque part ?
+  - tronçon entre la tour II et la porte de la ville basse : le plan du BCH n'y figure que le rempart tardo-antique (« point d'arrêt de la construction de la fortification en grand appareil ») ; relief continu sur l'ombrage ?
+  - « Mur » BD TOPO au sud de Castelveyre : le « Rempart médiéval » du plan du BCH tombe dessus (calage grossier) → candidat pour la table `sites` complète (S4)
+- Constat :
+- Choix :
+
 ### Déjà décidé (pas de contrôle nécessaire)
 - Blockhaus `0858_6263` (`858250,6262928`, `858281,6262910`) : **exclusion** (XXe s. probable, hors période)
 - Arène `0857_6262` (`857785,6261088`) : **exclusion** (arènes modernes)
