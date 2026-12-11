@@ -1,0 +1,11 @@
+PA00081436 : 265004 m² protégés, 3 bâtiment(s) BD TOPO laissé(s) exclu(s)
+SB-REMPART : 3098 m² protégés, 0 bâtiment(s) BD TOPO laissé(s) exclu(s)
+SB-CASTELVEYRE : 12662 m² protégés, 1 bâtiment(s) BD TOPO laissé(s) exclu(s)
+MA-THOLON : 5336 m² protégés, 0 bâtiment(s) BD TOPO laissé(s) exclu(s)
+Terrains de sport : 52, 20.0 ha (marge comprise)
+nature
+Grand terrain de sport        18
+Terrain de tennis             17
+Petit terrain multi-sports    12
+Bassin de natation             3
+Piste de sport                 2

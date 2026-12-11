@@ -2,6 +2,28 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Masque : terrains de sport exclus, sites protégés dès maintenant
+
+**Constat** (contrôle QGIS du 2026-12-11) : le masque, tiré des seuls points « bâtiment », laissait le stade
+au nord de Tholon et couvrait 231 m² du rempart de l'oppidum, que l'IGN classe « bâtiment » comme les autres
+murs hauts. La répartition décidée en novembre prévoyait les deux cas, mais pas avant S4.
+
+**Décision** : deux parties de cette répartition sont avancées.
+
+- **Exclusion** : les 52 terrains de sport de la BD TOPO sur les dalles (20 ha), élargis de 4,5 m : précision
+  de la BD TOPO (2,5 m) et tampon du masque (2 m).
+- **Protection** : oppidum (emprise AC1), rempart, Castelveyre et Tholon, **moins les bâtiments de la
+  BD TOPO**. La chapelle Saint-Blaise et une petite construction, couvertes, restent donc exclues. La
+  nécropole n'est pas protégée : zone large et peu sûre, où rien n'est masqué aujourd'hui.
+- **Règle** : `masque = (bâti + tampon, hors protection) OU terrains de sport`.
+- **Zones versionnées** dans `data/reference/saint_blaise/masque_zones.csv`, produites par
+  `explore/08_zones_masque.py` : `dvc repro` et la CI n'ont pas besoin de la BD TOPO.
+
+**Contrôle** : stade exclu, rempart libre, chapelle exclue ; testé dans `tests/test_building_mask.py`.
+
+**Reste en S4** : bâtiments, cimetières et réservoirs de la BD TOPO ; Hauture, ressaut de Saint-Mitre,
+chapelle Saint-Michel ; terrains de sport absents de la BD TOPO (une pelouse à l'ouest du stade).
+
 ## 2026-12 — Voies à ornières et nécropole : tracés publiés depuis des sources libres
 
 **Constat** : les voies et les 137 tombes avaient été lues sur la Fig. 1 de *Gallia* 2026, illustration sous
@@ -9,12 +31,23 @@ droits. Les publier demandait l'accord de l'auteur.
 
 **Décision** :
 
-- **Voies** (`SB-VOIES-ORNIERES`) : relevées de nouveau au creux du sillon sur le relief LiDAR à 0,25 m
-  (`explore/07_voies_ornieres.py`), et
-  sur la photographie aérienne de l'IGN pour 110 m où le relief ne montre rien. Existence et direction :
-  Bessac 1980, Fig. 2 (« Chemin à ornières », CC BY-NC-SA 3.0). Ce plan est schématique (écart moyen de 4 m
-  au rempart, 15 m au maximum) : il identifie, il ne donne pas le tracé. Deux voies, 291 m et 54 m. Contrôle :
-  écart médian nul avec la Fig. 1, moins de 5 m sur 90 % de la longueur, 10 m au maximum.
+- **Voies** (`SB-VOIES-ORNIERES`) : relevées de nouveau au creux du sillon sur le relief LiDAR à 0,25 m, une
+  fois la pente retirée (`explore/07_voies_ornieres.py`). Existence et direction : Bessac 1980, Fig. 2
+  (« Chemin à ornières », CC BY-NC-SA 3.0). Ce plan est schématique (écart moyen de 4 m au rempart, 15 m au
+  maximum) : il identifie, il ne donne pas le tracé.
+  - Quatre tracés : voie est (320 m, dont 23 m sur la photographie aérienne de l'IGN), sa branche est (30 m),
+    voie ouest (53 m), voie de la porte principale (43 m). Chaque tronçon est plus creux que six lignes
+    témoins parallèles : nettement pour la voie est et la porte, de peu pour la voie ouest (8 cm contre 7) et
+    la branche est (4 cm contre 3).
+  - Porte principale : le relief montre le pied du talus, suivi aujourd'hui par le chemin de visite. Les
+    ornières y sont signalées par Rolland 1963, pas par le LiDAR.
+  - La Fig. 1 de *Gallia* 2026 a indiqué où chercher, jamais le tracé. Deux tronçons isolés (16 m et 8 m),
+    une seconde branche au sud-est (24 m) et la fin de la branche est ne sont pas assez nets sur le relief :
+    non tracés. Écart médian avec la figure : 0,1 m sur la voie est, 3,7 m sur la branche.
+  - Une ligne par voie : les deux ornières (8 à 25 cm de large, écartées de 1,50 à 1,70 m) ne se séparent pas
+    avec 12 points sol par m². Le double trait de QGIS (`explore/09_couches_qgis.py`) est un dessin.
+  - Premier relevé du 2026-12-11 (291 m et 54 m) remplacé : mesuré sans retirer la pente, il jugeait
+    illisibles 110 m de la voie est et la fourche.
 - **Nécropole** (`SB-NECROPOLE`) : une zone large (5,6 ha, confiance faible) remplace les tombes. Aucun plan
   libre des tombes n'a été trouvé, et elles ne se distinguent pas sur la photographie aérienne (20 cm).
 - **Tracés de la Fig. 1** : conservés en local (`data/external/gallia2026/traces_fig1.csv`, hors Git), pour
@@ -251,7 +284,7 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première après la fin du vol (2022-09-01).
-- **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`.
+- **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`. Première mise en œuvre : « Masque : terrains de sport exclus, sites protégés dès maintenant ».
 - **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2. Première mesure (2026-12-11, 56 dalles, `explore/06_marge_masque.py`) : le relief n'est pas plus perturbé près des bâtiments classés 6 qu'à 20 m (écart local moyen de 12,7 cm à 3 m, 12,5 cm à 10 m et à 20 m), et 10 m retirent 13,2 % du relief, contre 6,8 % pour 3 m et 8,9 % pour 5 m. **Valeur retenue : 2 m** (5,7 % du relief retiré, écart local moyen de 12,8 cm, soit 0,3 cm de plus qu'à 20 m). À revoir en S4 : emprises de la BD TOPO moins précises que les points, et 2 m font moins d'un pixel sur les couches à 4 m.
 
 **Références** :

@@ -115,8 +115,11 @@ ombré, `.points` versionnés.
 - [ ] Sites publiés de l'emprise à examiner : Les Soires, Les Clapières, Les Emplaniers (Trément,
   HAL ; `DATA.md`, « Publications relevées »). Sites non aménagés pour la visite : avis du SRA avant de
   les localiser dans la vitrine
-- [ ] Masque bâti BD TOPO + AC1, tampon de 2 m à revoir pour la BD TOPO et les couches à
-  4 m (`DECISIONS.md`) ; surface utile du gain
+- [x] Masque : terrains de sport exclus, oppidum, rempart, Castelveyre et Tholon protégés
+  (`explore/08_zones_masque.py`)
+- [ ] Masque : reste de la BD TOPO (bâtiments, cimetières, réservoirs), Hauture, Saint-Mitre, chapelle
+  Saint-Michel ; tampon de 2 m à revoir pour la BD TOPO et les couches à 4 m (`DECISIONS.md`) ; surface
+  utile du gain
 - [ ] Tombes lues sur la Fig. 1 de *Gallia* (`data/external/gallia2026/`) placées sur le remote DVC privé
 - [ ] Couches `rvt-py` 0,5 / 1 / 2 / 4 m (SVF, openness, relief local, pente) dans `dvc.yaml`
 - [ ] Visualisations testées sur 5 structures connues
@@ -172,8 +175,9 @@ ombré, `.points` versionnés.
 - Prévision des vestiges enfouis (Patriarche via un partenaire) ; 3D (iTowns)
 - Passage au département (MNT IGN 50 cm) :
   - à relancer tel quel : MNT et masque (`dvc repro`), table `dalles`, marge du masque
-    (`explore/06_marge_masque.py`)
-  - à adapter : liste des dalles (56 noms écrits à la main dans `download.py`, à remplacer par une requête
+    (`explore/06_marge_masque.py`), terrains de sport (`explore/08_zones_masque.py`, sur les dalles de la
+    table `dalles`)
+  - à adapter : sites à protéger (`PROTEGES` dans `explore/08_zones_masque.py`), liste des dalles (56 noms écrits à la main dans `download.py`, à remplacer par une requête
     WFS sur l'emprise), ensembles des Monuments historiques (9 références écrites à la main)
   - à ne pas refaire à la main : tracés de `sites_manuels.csv`, propres à Saint-Blaise ; ailleurs, Mérimée,
     AC1 et BD TOPO seulement

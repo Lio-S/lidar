@@ -16,7 +16,7 @@ recouvre une exclusion. Périmètre chronologique : **jusqu'au XIXe siècle incl
 Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lidar\`.
 
 - [x] SCR du projet : EPSG:2154
-- [x] MNT `data\processed\dtm\mnt_saint_blaise.vrt` — Symbologie → « Ombrage », « Multidirectionnel » coché (ou RVT)
+- [x] MNT `data\processed\dtm\mnt_saint_blaise.vrt` — Symbologie → « Ombrage », « Multidirectionnel » coché (ou RVT) ; dans la même fenêtre, Rééchantillonnage : « Cubique » en zoom avant et en zoom arrière, « Rééchantillonnage précoce » coché. Sans ce réglage, QGIS dessine des hachures qui ne sont pas dans le MNT ; en « Bilinéaire », il en reste une grille fine sur les pentes
 - [x] Masque provisoire `data\processed\masque_bati\masque_bati_saint_blaise.vrt` — dalle `0857_6262` seulement jusqu'au 2026-12-11, toutes les dalles depuis ; 1 = rouge 50 %, 0 = transparent
 - [x] AC1 (emprises des Monuments historiques) `data\external\ac1\ac1_generateurs_emprise.geojson` — contour épais, étiquette `titre`
 - [x] Couches vecteur extraites en FlatGeobuf (QGIS sous Windows n'ouvre pas les `.gpkg` à travers `\\wsl.localhost` : SQLite y verrouille mal ses fichiers) — dans le container :
@@ -31,6 +31,11 @@ Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lida
 - [x] BD TOPO `data\external\qgis\bdtopo_batiment_anciens.fgb` (déjà filtré : chapelles, églises, tours, blockhaus, arène — 14 objets)
 - [x] BD TOPO `data\external\qgis\bdtopo_construction_lineaire.fgb` (déjà filtré : murs, ruines, soutènements)
   - [ ] style Catégorisé sur `coalesce("nature_detaillee", "nature")` — utile pour 1.5 et 1.6
+- [ ] Sites : `data\external\qgis\sites_lignes.fgb` (rempart en rouge, voies à ornières en double trait bleu, route supposée en violet) et `sites_zones.fgb` (Tholon en jaune, Castelveyre en vert, nécropole en orange). Le style se charge tout seul. Dans le container, après chaque changement des CSV :
+  ```bash
+  uv run python explore/09_couches_qgis.py
+  ```
+  Ne pas charger `sites_manuels.csv` en « Texte délimité » : QGIS n'y montre que les lignes, pas les zones
 - [ ] Projet enregistré hors du dépôt
 
 Aller à un point : taper `x,y` dans la case « Coordonnée » de la barre d'état → Entrée, échelle ~1:2000.
@@ -102,7 +107,7 @@ MNT peut montrer : remparts, ruines sans toit, terrasses, oppidum.
 
 ### 1.8 Rempart de l'oppidum (table `sites`) — `0860_6265`
 - [ ] Fait — nouveau tracé à revoir dans QGIS
-- Charger `data\reference\saint_blaise\sites_manuels.csv` : Couche → Ajouter une couche → Texte délimité, géométrie « WKT » (champ `geometrie_wkt`), SCR EPSG:2154 ; ombrage du MNT dessous
+- Charger `data\external\qgis\sites_lignes.fgb` (section 0), ombrage du MNT dessous
 - Regarder :
   - la ligne suit-elle le relief du rempart du saillant sud (`860452,6264250`) à l'extrémité nord (`860581,6264600`) ? écart de plus de 3 m quelque part ?
   - tronçon entre la tour II et la porte de la ville basse : le plan du BCH n'y figure que le rempart tardo-antique (« point d'arrêt de la construction de la fortification en grand appareil ») ; relief continu sur l'ombrage ?
@@ -140,9 +145,9 @@ Fichier : `data\reference\saint_blaise\gallia_2026_duval_fig1_plan_site.jpg` (no
 - [ ] Rempart hellénistique et enceinte numérisés dans une couche temporaire, mesurés (`$length`, `$area`)
 - [x] Face C de la tour méridionale mesurée sur le plan géoréférencé (Fig. 2 : 14,90 m)
 - [x] Sites ajoutés à `sites_manuels.csv` : village médiéval de Castelveyre, voies à ornières, nécropole rupestre
-- [ ] Tracés revus dans QGIS : recharger `sites_manuels.csv` (comme au 1.8) et `data\external\qgis\fig1_rempart_phases.fgb` (rempart par phase), plan calé `gallia_2026_duval_fig1_plan_site_l93.tif` dessous
+- [ ] Tracés revus dans QGIS : recharger `sites_lignes.fgb`, `sites_zones.fgb` (section 0) et `data\external\qgis\fig1_rempart_phases.fgb` (rempart par phase), plan calé `gallia_2026_duval_fig1_plan_site_l93.tif` dessous
   - nécropole : zone large, limitée par les chemins et le rebord des falaises ; tombes une à une : fichier local `data\external\gallia2026\traces_fig1.csv`
-  - voies : `860628,6264410` (est), `860624,6264232` (ouest) ; le tracé suit-il le sillon de l'ombrage ?
+  - voies : `860628,6264430` (est), `860640,6264411` (branche est), `860624,6264232` (ouest), `860507,6264476` (porte principale) ; le tracé suit-il le sillon de l'ombrage ?
   - Castelveyre : `860430,6264700` ; le contour suit-il le rebord de la falaise ?
 
 - Nombre de points : 19 (calage par calcul, `gallia_2026_duval_fig1_plan_site.jpg.points`)
@@ -189,8 +194,11 @@ Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, ba
 
 ## 5. Après l'ajout de la dalle `0866_6261` (Tholon)
 
+Aller à : `866960,6260110` (Tholon) ; `866782,6260394` (stade)
+
 - [x] Raccord du MNT avec `0865_6262` et `0866_6262` (seules voisines) : pas de marche ni de couture visible
-- [ ] Contour de `MA-THOLON` : suit les murs de clôture au nord et à l'ouest, le rebord au-dessus du
+- [ ] Masque : le stade et les deux terrains voisins sont couverts, rien n'est masqué dans Tholon
+- [ ] Contour de `MA-THOLON` (`sites_zones.fgb`) : suit les murs de clôture au nord et à l'ouest, le rebord au-dessus du
   lavoir au sud, le rivage à l'est ; la rue 2 et les bassins sont à l'intérieur
 - Constat : raccord correct (2026-12-11). Trois pixels sans donnée sur le bord ouest (X 866 000, Y 6 260 963 –
   6 260 964,5) : pas de dalle voisine à cet endroit, donc pas de points sol au-delà du bord pour fermer les

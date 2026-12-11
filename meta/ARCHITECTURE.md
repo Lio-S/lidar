@@ -39,7 +39,7 @@ Ce qui est public : code, docs, LiDAR brut, sites connus et protégés. Ce qui r
 ```
 data/raw/lidar/*.copc.laz (56 dalles, DVC public)
   → MNT 0,5 m (TIN des points sol)                          src/lidar_arch/data/dtm.py      ✅
-  → masque bâti (exclusion ET NON protection)               src/lidar_arch/data/building_mask.py
+  → masque : (bâti hors sites protégés) OU terrains de sport src/lidar_arch/data/building_mask.py
   → couches rvt-py multi-échelle 0,5 / 1 / 2 / 4 m          SVF, openness, relief local, pente
                                                             (jamais d'ombrage en entrée)
   → score par patch 64 × 64 : hasard | relief local | Isolation Forest ou autoencodeur
@@ -133,6 +133,7 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
 | `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
 | `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon) |
+| `data/reference/saint_blaise/masque_zones.csv` | zones du masque : terrains de sport à exclure, sites à protéger |
 | `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |
 | `data/reference/saint_blaise/arkeopen_correspondance.csv` | ArkeOpen → `sites` ou exclusion motivée |
 | `explore/` | scripts d'inventaire, rapports, checklist QGIS |

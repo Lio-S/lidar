@@ -114,6 +114,10 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   `sites`, dont l'ensemble ; celui des Monuments historiques est dans `ENSEMBLES_MONUMENTS` ; géométrie en WKT Lambert 93, sources de la période et de la géométrie) ; contrôlé par
   `tests/test_sites.py`. Aujourd'hui : rempart de l'oppidum, Castelveyre, voies à ornières,
   nécropole (zone large), agglomération antique de Tholon (`DECISIONS.md`, « Table `sites` minimale »).
+- **`masque_zones.csv`** : zones ajoutées au masque, une par ligne (`role` : `exclusion` ou `protection`,
+  nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
+  (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
+  l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
 - **`sources.csv`** (table `sources`) : 46 sources, avec auteur, adresse, licence, texte admis ou non
   dans le corpus RAG (`corpus`), date de vérification. 14 sont citées par les fiches, les images et l'itinéraire ; une
   seule de celles-ci reste à vérifier, le plan du BCH (auteur, figure, licence). Les 32 autres sont des

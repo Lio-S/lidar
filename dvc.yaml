@@ -13,10 +13,11 @@ stages:
       - data/processed/dtm:
           cache: false
   masque_bati:
-    # Masque d'exclusion bâti (classes BUILDING_CLASSES + tampon, provisoire), grille du MNT
+    # Masque d'exclusion provisoire (bâti + tampon, terrains de sport, hors sites protégés), grille du MNT
     cmd: python -m lidar_arch.data.building_mask
     deps:
       - data/raw/lidar
+      - data/reference/saint_blaise/masque_zones.csv
       - src/lidar_arch/data/building_mask.py
       - src/lidar_arch/data/dtm.py
       - src/lidar_arch/constants.py

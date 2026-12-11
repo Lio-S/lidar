@@ -3,8 +3,10 @@
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import rasterio
+import shapely
 
 from lidar_arch.constants import (
     BUILDING_BUFFER_M,
@@ -12,14 +14,19 @@ from lidar_arch.constants import (
     BUILDING_MASK_VRT_NAME,
     CLASS_SOL,
     MASK_EXCLUDED,
+    MASQUE_ZONES_CSV,
+    SITES_MANUELS,
 )
 from lidar_arch.data import building_mask, dtm
 from lidar_arch.data.building_mask import (
+    Zones,
+    apply_zones,
     buffer_mask,
     building_footprint,
     compute_building_mask,
     generate_building_mask,
     rasterize_points,
+    read_zones,
     write_mask,
 )
 from lidar_arch.data.dtm import TileBounds, build_vrt
@@ -108,6 +115,40 @@ def test_write_mask_et_mosaique_uint8(tmp_path: Path) -> None:
         assert src.dtypes[0] == "uint8"
         assert src.nodata is None
         np.testing.assert_array_equal(src.read(1), [[MASK_EXCLUDED, 0, 0, 0], [0, 0, 0, 0]])
+
+
+def test_apply_zones_protection_puis_exclusion() -> None:
+    bounds = TileBounds(0.0, 0.0, 10.0, 10.0)
+    mask = np.zeros((10, 10), dtype=bool)
+    mask[:, :5] = True  # bâti sur la moitié ouest
+    zones = Zones(exclusion=shapely.box(8, 0, 10, 10), protection=shapely.box(0, 0, 3, 4))
+
+    final = apply_zones(mask, bounds, 1.0, zones)
+
+    assert not final[6:, :3].any()  # site protégé, au sud-ouest : sort du masque
+    assert final[:6, :5].all() and final[6:, 3:5].all()  # le reste du bâti ne change pas
+    assert final[:, 8:].all() and not final[:, 5:8].any()  # terrain de sport : entre dans le masque
+    loin = Zones(shapely.box(50, 50, 60, 60), shapely.box(50, 50, 60, 60))
+    np.testing.assert_array_equal(apply_zones(mask, bounds, 1.0, loin), mask)
+
+
+def test_read_zones_refuse_un_role_inconnu(tmp_path: Path) -> None:
+    csv = tmp_path / "zones.csv"
+    csv.write_text('id,role,geometrie_wkt\na,autre,"POLYGON ((0 0, 1 0, 1 1, 0 0))"\n')
+    with pytest.raises(ValueError, match="autre"):
+        read_zones(csv)
+
+
+def test_zones_versionnees() -> None:
+    """Le rempart est protégé, la chapelle (couverte) ne l'est pas, le stade de Tholon est exclu."""
+    zones = read_zones(MASQUE_ZONES_CSV)
+    sites = pd.read_csv(SITES_MANUELS).set_index("id")["geometrie_wkt"].map(shapely.from_wkt)
+
+    assert zones.protection.covers(sites["SB-REMPART"])
+    assert zones.protection.covers(sites["MA-THOLON"])
+    assert not zones.protection.intersects(shapely.Point(860_498, 6_264_684))  # chapelle
+    assert zones.exclusion.contains(shapely.Point(866_782, 6_260_394))  # stade
+    assert not zones.exclusion.intersects(zones.protection)
 
 
 # --- Chaîne complète ----------------------------------------------------------

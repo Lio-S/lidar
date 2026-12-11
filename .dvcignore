@@ -1,2 +1,6 @@
 explore/
 notebooks/
+
+# QGIS écrit des statistiques à côté des images qu'il ouvre, et dans les mosaïques .vrt (régénérables)
+*.aux.xml
+*.vrt
