@@ -57,6 +57,8 @@ toutes sur un site fouillé depuis 1935 (ruines dégagées). Un modèle supervis
   coupes aléatoires est anormal.
 - **Autoencodeur convolutif** sur patches 64 × 64 multi-échelle : score = erreur de
   reconstruction ; le terrain courant est bien reconstruit, l'inhabituel non.
+- Les patches qui touchent un site connu sont **retirés de l'apprentissage**, puis notés comme les
+  autres : un modèle qui apprend sur les vestiges les trouve normaux et ne les signale plus.
 - v1 : une seule des deux dernières. **Embeddings préentraînés** (ImageNet / DINOv2) : v2.
 
 **Tri** des anomalies : connue (`sites`, Mérimée, AC1) / cartographiée IGN (BD TOPO
@@ -65,7 +67,8 @@ toutes sur un site fouillé depuis 1935 (ruines dégagées). Un modèle supervis
 **P(historique)** (v2) : classifieur calibré sur les labels de relecture et les sites connus.
 La « distance aux sites connus » est exclue (elle mesure l'intensité des recherches passées) ;
 validation par blocs spatiaux, sinon les scores sont gonflés par l'autocorrélation entre
-pixels voisins.
+pixels voisins. Positifs : traces visibles sur le MNT seulement, pondérées par leur confiance ; test sur
+un ensemble de sites jamais vu à l'apprentissage.
 
 ---
 

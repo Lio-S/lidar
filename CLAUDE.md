@@ -7,7 +7,7 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
   connus — nature, période, sources citées. Aucune anomalie inconnue publiée.
 - **Professionnels** : détection d'anomalies, tri connu / cartographié IGN / moderne / inconnu.
   P(historique) calibré et relecture : v2.
-- **v1** : les 55 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027,
+- **v1** : les 56 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027,
   sans coût d'infrastructure. Ordre : agent sur sites connus (S1–S3), puis détection (S4–S5).
 
 → Planning : `meta/ROADMAP.md` · Choix : `meta/DECISIONS.md` (« 2026-12 — Recentrage »).
@@ -17,7 +17,8 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
   aucune image d'anomalie inconnue, même sans coordonnées (modèle de menace, `DECISIONS.md`).
 - Détections, cartes de score, labels, poids, artefacts MLflow : remote DVC privé, jamais Git.
 - Secrets (`.env`, `.streamlit/secrets.toml`, `.dvc/config.local`) jamais commités.
-- Corpus RAG public : textes sous licence ouverte uniquement, licence notée par document.
+- Corpus RAG public : textes sous licence ouverte ou Creative Commons non commerciale (CC BY-NC,
+  CC BY-NC-SA) uniquement, licence notée par document et affichée à chaque citation.
 - Lien externe écrit seulement après vérification (HTTP 200), sinon marqué « à vérifier ».
 - Paquets installés dans le Dev Container (`uv`), jamais sur WSL2.
 

@@ -7,7 +7,7 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
   autour du point (nature, période), sources citées. S'il n'y a rien de connu, il le dit.
 - **Professionnels** : détection d'anomalies du relief, tri connu / cartographié IGN / moderne /
   inconnu. Probabilité d'être historique et relecture : v2.
-- **v1** : les 55 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027.
+- **v1** : les 56 dalles de Saint-Blaise (Saint-Mitre-les-Remparts, 13), gel fin janvier 2027.
   Aucune anomalie inconnue n'est publiée.
 
 **Démo** : en ligne fin S3, le 10 janvier 2027 (Streamlit Community Cloud).
@@ -41,7 +41,7 @@ Ouvrir dans VS Code → **Reopen in Container**. Le container tourne en utilisat
 le passage en non-root : voir `meta/DECISIONS.md`, « Dev Container non-root ».
 
 ```bash
-dvc pull          # dalles LiDAR (5,31 Go, Drive public en lecture)
+dvc pull          # dalles LiDAR (5,44 Go, Drive public en lecture)
 dvc repro         # MNT de référence 0,5 m et masque bâti (dvc.yaml)
 uv run pytest     # vérifie l'installation
 ```
@@ -73,7 +73,11 @@ dvc remote modify --local gdrive gdrive_user_credentials_file .dvc/tmp/gdrive-us
 ```
 `--local` écrit dans `.dvc/config.local`, et le jeton va dans `.dvc/tmp/` : ignorés par Git,
 conservés quand le container est reconstruit. Application en mode « Test » : le jeton expire
-au bout de 7 jours, `dvc push` rouvre alors la connexion dans le navigateur.
+au bout de 7 jours et DVC répond `invalid_grant`. Supprimer alors le jeton : `dvc push` rouvre la
+connexion dans le navigateur.
+```bash
+rm .dvc/tmp/gdrive-user-credentials.json
+```
 
 ## Structure
 

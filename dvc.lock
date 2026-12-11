@@ -5,13 +5,13 @@ stages:
     deps:
     - path: data/raw/lidar
       hash: md5
-      md5: 14cfeb45c25a269dbc20f17b66801644.dir
-      size: 5701439017
-      nfiles: 55
+      md5: 99d7618cb21a281c025e0bb247505966.dir
+      size: 5837966298
+      nfiles: 56
     - path: src/lidar_arch/constants.py
       hash: md5
-      md5: 7ad7c1466d4273bf64d33ccaa13f852f
-      size: 4429
+      md5: 185ea221913b74e2dd74c5395b71a9b6
+      size: 6000
     - path: src/lidar_arch/data/dtm.py
       hash: md5
       md5: caaa67f2a51ac30063a0a6c8231308c9
@@ -19,6 +19,32 @@ stages:
     outs:
     - path: data/processed/dtm
       hash: md5
-      md5: aadab3d1ecadfdc0b1f29ab4acaa712d.dir
-      size: 552269720
+      md5: dbabcf2a6ca8495781f863ff6f16ea55.dir
+      size: 563291626
+      nfiles: 113
+  masque_bati:
+    cmd: python -m lidar_arch.data.building_mask
+    deps:
+    - path: data/raw/lidar
+      hash: md5
+      md5: 99d7618cb21a281c025e0bb247505966.dir
+      size: 5837966298
       nfiles: 56
+    - path: src/lidar_arch/constants.py
+      hash: md5
+      md5: 185ea221913b74e2dd74c5395b71a9b6
+      size: 6000
+    - path: src/lidar_arch/data/building_mask.py
+      hash: md5
+      md5: f12cd8daff3add94bafed99ffb58689f
+      size: 8166
+    - path: src/lidar_arch/data/dtm.py
+      hash: md5
+      md5: caaa67f2a51ac30063a0a6c8231308c9
+      size: 16322
+    outs:
+    - path: data/processed/masque_bati
+      hash: md5
+      md5: cbf6c84967f46a8bbe01b92fd077a2e8.dir
+      size: 1882707
+      nfiles: 57

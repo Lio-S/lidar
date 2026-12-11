@@ -23,12 +23,30 @@ MERIMEE_SEP = "|"
 AC1_GEOJSON = EXTERNAL_DIR / "ac1" / "ac1_generateurs_emprise.geojson"
 # Sites hors Mérimée (géométrie Lambert 93 en WKT, période et sources), versionnés
 SITES_MANUELS = Path("data/reference/saint_blaise/sites_manuels.csv")
+# Ensemble de chaque Monument historique : la commune ne suffit pas, l'oppidum et le village de
+# Saint-Mitre-les-Remparts ont chacun leur rempart et leur édifice « Saint-Blaise »
+ENSEMBLES_MONUMENTS = {
+    "PA00081436": "Saint-Blaise",  # oppidum
+    "PA00081434": "Saint-Blaise",  # chapelle Saint-Blaise
+    "PA00081520": "Village de Saint-Mitre",  # église Saint-Blaise
+    "PA00081435": "Village de Saint-Mitre",  # chapelle Saint-Michel, à 274 m de l'enceinte
+    "PA00125714": "Village de Saint-Mitre",  # ancienne maison des consuls
+    "PA00125715": "Village de Saint-Mitre",  # enceinte de la ville
+    "PA00081275": "Fos-sur-Mer",  # chapelle Notre-Dame de la Mer
+    "PA00081276": "Fos-sur-Mer",  # église Saint-Sauveur
+    "PA00081277": "Fos-sur-Mer",  # remparts
+}
+# Registre des sources citées, et images des sites (métadonnées, aucun fichier image) : DATA.md
+SOURCES_CSV = Path("data/reference/saint_blaise/sources.csv")
+IMAGES_CSV = Path("data/reference/saint_blaise/images.csv")
+# Routes antiques supposées (Itiner-e) : carte et agent, jamais vérité terrain
+ITINERAIRES_CSV = Path("data/reference/saint_blaise/itineraires.csv")
 # ArkeOpen → table `sites` : rattachement ou exclusion motivée (attributs seulement, voir DATA.md)
 ARKEOPEN_CORRESPONDANCE = Path("data/reference/saint_blaise/arkeopen_correspondance.csv")
 
 # --- Dalles IGN LiDAR HD ---------------------------------------------------
 # Nom : LHD_FXX_<xmin km>_<ymax km>_PTS_C_LAMB93_IGN69.copc.laz (coin haut-gauche) ;
-# PTS_LAMB93 (sans C) pour l'édition 2025 de la Géoplateforme (0857_6263, voir DECISIONS.md)
+# PTS_LAMB93 (sans C) : édition 2025 de la Géoplateforme (0857_6263, 0866_6261, voir DECISIONS.md)
 TILE_GLOB = "LHD_FXX_*.copc.laz"
 TILE_SIZE_M = 1000.0
 KM_TO_M = 1000.0
@@ -57,6 +75,14 @@ ANNEES_PAR_SIECLE = 100
 # Coordonnées Lambert 93 des géométries de `sites` arrondies au centimètre
 WKT_DECIMALES = 2
 
+# Licences qui autorisent l'affichage dans la vitrine, avec l'auteur et la source ; toute autre
+# image n'est montrée que par un lien vers sa page
+LICENCES_LIBRES = {
+    "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0",
+    "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0",
+}
+LICENCES_LIEN_SEUL = ("droits réservés", "à vérifier")
+
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5
 # Tampon lu sur les dalles voisines : évite les artefacts TIN aux raccords de dalles
@@ -75,8 +101,8 @@ DTM_OVERVIEW_FACTORS = (2, 4, 8, 16)
 BUILDING_CLOSING_M = 1.0
 # Emprise plus petite → points isolés mal classés (rochers, murets), écartés
 MIN_BUILDING_AREA_M2 = 10.0
-# Tampon autour du bâti : jardins, cours, voirie, murs de clôture
-BUILDING_BUFFER_M = 10.0
+# Tampon autour du bâti : au-delà de 2 m, le relief n'est pas plus perturbé qu'à 20 m (DECISIONS.md)
+BUILDING_BUFFER_M = 2.0
 MASK_EXCLUDED = 1  # valeur des pixels exclus (0 = conservé)
 # Classes LiDAR lues comme bâti — classe 67 à ajouter si présente dans les dalles (voir DECISIONS.md)
 BUILDING_CLASSES = (CLASS_BATIMENT,)

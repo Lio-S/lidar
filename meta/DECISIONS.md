@@ -2,14 +2,146 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
-## 2026-12 — Table `sites` minimale : 9 Monuments historiques et rempart hellénistique
+## 2026-12 — Voies à ornières et nécropole : tracés publiés depuis des sources libres
+
+**Constat** : les voies et les 137 tombes avaient été lues sur la Fig. 1 de *Gallia* 2026, illustration sous
+droits. Les publier demandait l'accord de l'auteur.
+
+**Décision** :
+
+- **Voies** (`SB-VOIES-ORNIERES`) : relevées de nouveau au creux du sillon sur le relief LiDAR à 0,25 m
+  (`explore/07_voies_ornieres.py`), et
+  sur la photographie aérienne de l'IGN pour 110 m où le relief ne montre rien. Existence et direction :
+  Bessac 1980, Fig. 2 (« Chemin à ornières », CC BY-NC-SA 3.0). Ce plan est schématique (écart moyen de 4 m
+  au rempart, 15 m au maximum) : il identifie, il ne donne pas le tracé. Deux voies, 291 m et 54 m. Contrôle :
+  écart médian nul avec la Fig. 1, moins de 5 m sur 90 % de la longueur, 10 m au maximum.
+- **Nécropole** (`SB-NECROPOLE`) : une zone large (5,6 ha, confiance faible) remplace les tombes. Aucun plan
+  libre des tombes n'a été trouvé, et elles ne se distinguent pas sur la photographie aérienne (20 cm).
+- **Tracés de la Fig. 1** : conservés en local (`data/external/gallia2026/traces_fig1.csv`, hors Git), pour
+  mesurer la détection tombe par tombe. À placer sur le remote DVC privé en S4.
+
+**Conséquence** : une détection dans la zone de la nécropole n'est pas « connue » pour autant. Le tri de S5
+compare aux tombes en local, pas à la zone.
+
+**Écarté** : OpenStreetMap (ni tombes ni voies ; un contour de l'oppidum seulement) ; thèse de Trément
+(« autorisation HAL », citation seulement) ; chapitre sur l'aire funéraire d'Ugium (licence OpenEdition Books).
+
+## 2026-12 — Itiner-e : routes antiques supposées, table à part
+
+**Décision** : la route Arles – Maritima (`Arelate-Maritima`) d'Itiner-e (CC BY 4.0) entre dans une table
+`itineraires`, pour la carte et l'agent, avec la mention « supposé ». Seule route d'Itiner-e qui traverse les
+dalles (7,7 km sur 23,4 km).
+
+**Raison** : Itiner-e la classe « Conjectured », avec environ 540 m entre deux sommets. Dans `sites`, elle
+aurait servi de vérité terrain et retiré à tort 7,7 km de terrain de l'apprentissage.
+
+## 2026-12 — Dalle `0866_6261` et site de Tholon (56 dalles)
+
+**Constat** : l'agglomération antique de Tholon (Martigues), identifiée à Maritima Avaticorum par
+Chausserie-Laprée et Rétif (2002), est juste au sud du coin sud-est de la grille. C'est un site distinct de la ville actuelle de Martigues,
+dont le centre (l'Île) est à environ 1,5 km au sud ; l'identification à Maritima reste une proposition. Une seule dalle
+suffit pour la couvrir. L'IGN ne diffuse plus que l'édition 2025-03-12, comme pour `0857_6263`.
+
+**Vérification avant intégration** (dalle et ses deux seules voisines) :
+
+| Dalle | Édition | Sol (2) | Bâtiments (6) | Points sol par m² | Nodata du MNT | Classe 65 |
+|---|---|---|---|---|---|---|
+| `0866_6261` | 2025 | 46 % | 15 % | 10,2 | 13,2 % (étang, bâtiments) | absente |
+| `0866_6262` | 2023 | 45 % | 4 % | 8,8 | 37,6 % (étang) | 0,01 % |
+| `0865_6262` | 2023 | 54 % | 7 % | 14,8 | 0,9 % | 0,01 % |
+
+- En-tête identique (LAS 1.4, format de point 6, précision 1 cm) ; vols du 2021-06-13 et du 2021-10-17,
+  les mêmes que `0866_6262`. Une classe nouvelle, 66 (points virtuels) : 264 points, hors classes de sol.
+- Notre MNT et celui de l'IGN sur cette dalle : écart médian 1 cm, moins de 9 cm sur 90 % des pixels.
+- Raccord avec `0866_6262` : écart médian de 3 cm entre les deux lignes de pixels qui se touchent, autant
+  qu'entre deux lignes voisines d'une même dalle. Contrôle visuel : `explore/controle_qgis.md`, section 5.
+
+**Décision** :
+
+- Dalle intégrée telle quelle ; `GROUND_CLASSES` inchangé. MNT recalculé (56 dalles). Masque bâti provisoire
+  calculé pour la première fois sur toutes les dalles : il n'existait que pour `0857_6262`.
+- Site `MA-THOLON`, ensemble « Martigues », confiance moyenne. Contour du **terrain fouillé** (0,5 ha) lu
+  sur notre MNT et contrôlé sur l'orthophotographie IGN, pas copié de la Fig. 6 de l'article. La figure
+  sert à identifier : reportées depuis les bassins, la rue 2, la chapelle et le lavoir tombent sur des
+  traces visibles.
+- Le site entier est plus grand (plus de 2 ha étudiés, dont près d'un hectare sous l'étang) : la fiche le dit.
+
+**Conséquence** : les creux de Tholon sont des fouilles ouvertes en ville, pas des vestiges enfouis. Avec
+`visible_mnt = TRUE`, ils apprendraient au classifieur de la v2 la forme d'un chantier de fouille : à
+décider au contrôle de S4.
+
+## 2026-12 — Place des sites connus dans l'apprentissage
+
+**Décision** :
+
+- **v1, détection non supervisée** : les patches qui touchent un site connu (table `sites`) sont retirés
+  de l'apprentissage, à chaque échelle. Le modèle examine ensuite **tout** le terrain, sites compris.
+- **v2, P(historique)** : le classifieur apprend des traces connues **visibles sur le MNT**
+  (`visible_mnt = TRUE`), avec plus de poids pour celles de confiance haute, sans jamais recevoir leur
+  position. Il est testé sur un **ensemble jamais vu** (colonne `ensemble`) qui contient lui aussi des
+  traces visibles.
+
+**Raison** : un autoencodeur signale ce qu'il reconstruit mal. S'il apprend sur les vestiges, il les
+trouve normaux et ne les signale plus ; le gain mesuré sur ces mêmes sites serait en plus faussé. En v2,
+un test sur l'ensemble d'apprentissage dirait seulement que le modèle reconnaît Saint-Blaise.
+
+**Coût** : un filtre automatique d'après les géométries de `sites`. Part des patches 64 × 64 retirés :
+0,7 % à 0,5 m, 0,8 % à 1 m, 1,3 % à 2 m, 2,4 % à 4 m (14 sites, 56 dalles).
+
+**Écarté** : donner plus de poids aux zones connues en v1 (effet inverse, voir plus haut) ; apprendre de
+sites sans trace en relief, comme Les Soires, sous 0,70 m de colluvions (Trément 1996).
+
+## 2026-12 — Corpus RAG : textes sous licence non commerciale admis
+
+**Décision** : le corpus admet les licences ouvertes **et** les Creative Commons non commerciales
+(CC BY-NC, CC BY-NC-SA). Remplace « licence ouverte uniquement ».
+
+- Chaque citation de l'agent affiche l'auteur, le titre, la licence et le lien.
+- Toujours exclus : licences « pas de modification » (ND), « autorisation HAL » (lecture et citation
+  seulement), droits réservés, licence inconnue. Contrôle : `tests/test_images.py`.
+- La liste est dans `sources.csv` (colonne `corpus`). Les fichiers restent hors de Git
+  (`data/reference/corpus/`, ignoré par Git).
+- Si le projet devient commercial, ces textes sont retirés : la licence notée par document permet de
+  les trouver en une requête.
+
+**Raison** : avec les seules licences ouvertes, un seul article de fouille était admis (*Gallia* 2026).
+Persée et *Archéologie médiévale* en apportent 31, de 1937 à 2017. La démo est gratuite et sans publicité.
+
+## 2026-12 — Images des sites : métadonnées en base, affichage selon la licence
+
+**Décision** :
+
+- Deux tables, remplies par deux fichiers versionnés : `sources` (`sources.csv`) et `images`
+  (`images.csv`). Une image a un site, un sujet, un type, une légende, une année, un auteur, une source
+  et une licence.
+- L'affichage est **déduit de la licence** (`LICENCES_LIBRES`), jamais saisi à la main : CC BY-SA →
+  image affichée avec auteur et licence ; tout le reste → lien vers la page d'origine.
+- Aucun fichier image sous droits dans Git. L'année reste vide quand la source ne la donne pas.
+- Collecte automatique sur Wikimedia Commons et POP (`explore/05_images.py`), puis relecture à la main.
+- Les images ne passent pas par le RAG : la fiche les trouve par requête SQL sur le site.
+
+**Raison** : l'article de *Gallia* autorise la réutilisation de son texte (CC BY-SA 4.0), pas de ses
+figures ; les photos de Commons sont publiées sous licence libre par leurs auteurs. Le même site
+mélange donc des images affichables et des images à lier. L'annexe de l'article, déposée sur Nakala
+sous CC BY-SA 4.0, donne six relevés affichables de la tour sud.
+
+**Écarté** : recherche d'images Google. L'API Custom Search est fermée aux nouveaux clients et s'arrête
+le 1er janvier 2027 ; une image trouvée ainsi reste de toute façon sous droits sauf licence indiquée.
+Les pages de tourisme utiles sont ajoutées à la main, en lien.
+
+## 2026-12 — Table `sites` minimale : 9 Monuments historiques et rempart de l'oppidum
 
 **Décision** : la table `sites` est remplie par `python -m lidar_arch.db.sites` (idempotent, hors DVC comme `dalles`) depuis les emprises AC1, l'export Mérimée et un fichier versionné, `data/reference/saint_blaise/sites_manuels.csv`.
-- **id texte** : référence Mérimée (`PA00081436`) ou `SB-…` pour les sites ajoutés à la main ; `detections.site_id` suit. Remplace l'entier interne : la référence Mérimée est stable et se lit telle quelle dans les réponses de l'agent et dans `arkeopen_correspondance.csv`.
+- **id texte** : référence Mérimée (`PA00081436`), ou `SB-…` (Saint-Blaise) et `MA-…` (Martigues) pour les sites ajoutés à la main ; `detections.site_id` suit. Remplace l'entier interne : la référence Mérimée est stable et se lit telle quelle dans les réponses de l'agent et dans `arkeopen_correspondance.csv`.
 - **Période** : `debut` / `fin` en années (négatives avant J.-C., sans année 0), `periode_texte` (texte de la source) et `periode_source`. Mérimée ne donne que des siècles de construction (`11e s.;12e s.;Moyen Age`) : seuls les siècles sont convertis, les mots de période attendent PACTOLS (S2). Pour l'oppidum, Mérimée donne « 4e s.;5e s. » (parties protégées en 1943), pas la durée d'occupation : la chronologie complète vient du corpus RAG. Remplace `epoque`.
 - **Géométrie** : WKT Lambert 93, distances calculées par shapely (`sites_proches`). Pas d'extension DuckDB `spatial` pour une dizaine de sites : rien à télécharger, CI hors ligne.
-- **Rempart hellénistique** (`SB-REMPART-HELLENISTIQUE`) : tracé sur l'ombrage multidirectionnel du MNT 0,5 m, du saillant sud à l'extrémité nord, et identifié et daté (IIe s. av. J.-C.) par la légende du plan du BCH. Le plan seul ne suffit pas : un calage global sur quatre repères (chapelle Saint-Blaise, ruine voisine, bergerie) laisse 10 à 40 m d'écart sur le rempart, qui se lit nettement sur le MNT. 444 m tracés (*Gallia* 2026 : plus de 450 m ; dépliant : plus de 400 m), décrochements et tours simplifiés ; confiance `moyenne`. Géoréférencement des plans : toujours en S4.
+- **Rempart de l'oppidum** (`SB-REMPART`) : un seul site pour toute l'enceinte, avec ses trois phases dans `periode_texte` (archaïque, hellénistique, tardo-antique ; légende du plan du BCH), champ transmis à l'agent, contrairement à `notes`. Un site « rempart hellénistique » aurait donné une date fausse là où les plans ne montrent que le mur tardo-antique ; ne garder que l'hellénistique aurait laissé un tracé en cinq morceaux. Géométrie lue sur le MNT 0,5 m. Le plan est calé sur le rempart lui-même (10 angles de tours et de murs visibles sur le plan et sur le MNT, similitude : 0,307 m par pixel, erreur moyenne 1,4 m, 1,9 m sur les points exclus du calcul), puis la ligne suit la face extérieure du mur, au plus raide de la pente, dans un couloir de 2,5 m autour d'un guide posé à la main d'après le plan et le MNT. Remplace un tracé à la main de 444 m, décalé de 6 à 12 m près de la porte de la ville basse, et un calage sur la chapelle et la bergerie qui laissait 10 à 40 m d'écart. 518 m tracés, tours et décrochements compris (*Gallia* 2026 : plus de 450 m ; dépliant : plus de 400 m). Quatre tronçons (58 m avant la poterne est, 91 m au sud de la porte, 14 m au massif Δ, 9 m à la tour Σ) ne montrent sur les plans que du tardo-antique ou un reste archaïque : signalés dans `notes` ; confiance `moyenne`. Géoréférencement complet des autres plans : en S4.
+- **Trois sites de la Fig. 1 avancés de S4 à S2** (`SB-CASTELVEYRE`, `SB-VOIES-ORNIERES`, `SB-NECROPOLE`) : 9 des 10 premiers sites viennent de Mérimée, qui recense surtout des monuments visibles. Un site connu garde aussi des vestiges enfouis : à Saint-Blaise, environ 7 000 m² d'habitat ont été fouillés sur près de 5 ha. Chaque réponse dit donc ce qui est visible et ce qui reste enfoui, sans classer les sites en « visibles » et « peu visibles ».
+- **Calage de la Fig. 1** de *Gallia* 2026 : similitude sur 19 points (10 angles du rempart lus sur le MNT, 9 angles de la chapelle et de la bergerie lus dans la BD TOPO), 0,424 m par pixel, erreur moyenne 1,2 m, maximum 3,7 m au saillant Ψ. Contrôle : avec les 10 points du rempart seuls, la chapelle et la bergerie tombent à 0,6–2,2 m de leur position IGN. Barre de 50 m : 50,2 m ; face C de la tour sud : 15,0 m (14,90 m publiés). Voies et tombes lues par couleur sur la figure ; Castelveyre : plateau fermé au sud par le mur d'enceinte (BD TOPO) et ailleurs par la falaise (MNT), emprise maximale.
+- **Nécropole tombe par tombe** : remplacé (« Voies à ornières et nécropole : tracés publiés depuis des sources libres »). Les tombes lues sur la Fig. 1 restent en local et servent à mesurer la détection. Une forme absente des plans publiés reste privée, même à l'intérieur du site.
 - **`visible_mnt`** reste vide jusqu'au contrôle de S4.
+- **Ensemble** (`ensemble`, obligatoire) : Saint-Blaise (6 sites), Village de Saint-Mitre (4), Fos-sur-Mer (3), Martigues (1). La commune ne suffit pas : Saint-Mitre-les-Remparts contient deux remparts (oppidum, village) et deux édifices « Saint-Blaise » (chapelle du plateau, église du village). La chapelle Saint-Michel va avec le village (274 m de l'enceinte, 2,6 km de l'oppidum). Un Monument historique sans ensemble arrête le remplissage. L'agent et la vitrine présentent un site avec les autres sites de son ensemble.
+- **Saint-Pierre-lès-Martigues : non prioritaire.** Ruines et restes y sont mêlés à un environnement récent, donc difficiles à identifier ; le site est aussi hors des dalles (environ 6,7 km au sud). Tholon, d'abord écarté pour les mêmes raisons, est ajouté depuis (« Dalle `0866_6261` et site de Tholon »).
 
 ---
 
@@ -20,7 +152,7 @@ Les entrées dépassées sont condensées et renvoient à celle qui les remplace
 **Objectif** : révéler les traces anciennes du relief (jusqu'au XIXe siècle inclus) à partir du LiDAR HD de l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 - **Professionnels** : détection d'anomalies, tri connu / cartographié IGN / moderne / inconnu, classifieur calibré P(historique), relecture qui produit des labels.
 - **Grand public** : un agent (LangGraph + RAG) explique les sites connus — nature, période, sources. Aucune anomalie inconnue publiée.
-- **v1** : les 55 dalles de Saint-Blaise, gel fin janvier 2027, sans coût d'infrastructure. Côté professionnels, la v1 livre la détection et le tri ; P(historique) et la relecture arrivent en v2.
+- **v1** : les 55 dalles de Saint-Blaise (56 depuis l'ajout de `0866_6261`), gel fin janvier 2027, sans coût d'infrastructure. Côté professionnels, la v1 livre la détection et le tri ; P(historique) et la relecture arrivent en v2.
 
 **Décisions** :
 1. **Abandon du ML supervisé mono-site** (CNN ResNet/EfficientNet, PointNet++) : trop peu d'exemples, tous sur un site fouillé depuis 1935 (ruines dégagées → biais). Remplacé par une détection non supervisée suivie de P(historique).
@@ -120,7 +252,7 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première après la fin du vol (2022-09-01).
 - **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`.
-- **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2.
+- **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2. Première mesure (2026-12-11, 56 dalles, `explore/06_marge_masque.py`) : le relief n'est pas plus perturbé près des bâtiments classés 6 qu'à 20 m (écart local moyen de 12,7 cm à 3 m, 12,5 cm à 10 m et à 20 m), et 10 m retirent 13,2 % du relief, contre 6,8 % pour 3 m et 8,9 % pour 5 m. **Valeur retenue : 2 m** (5,7 % du relief retiré, écart local moyen de 12,8 cm, soit 0,3 cm de plus qu'à 20 m). À revoir en S4 : emprises de la BD TOPO moins précises que les points, et 2 m font moins d'un pixel sur les couches à 4 m.
 
 **Références** :
 - IGN, *LiDAR HD – Descriptif de contenu* : https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf
@@ -149,7 +281,7 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 
 **Pourquoi** : le bâti moderne (murs de clôture, talus de routes, plateformes, terrasses, piscines) produit des micro-reliefs proches des structures anciennes → faux positifs massifs dans le village sans masque.
 
-**Mise en œuvre** (`src/lidar_arch/data/building_mask.py`, étape `masque_bati` de `dvc.yaml`) : GeoTIFF `uint8` par dalle sur la grille du MNT (1 = exclu), mosaïque `.vrt`, marge lue sur les dalles voisines. Paramètres provisoires : fermeture 1 m, emprise minimale 10 m², tampon 10 m.
+**Mise en œuvre** (`src/lidar_arch/data/building_mask.py`, étape `masque_bati` de `dvc.yaml`) : GeoTIFF `uint8` par dalle sur la grille du MNT (1 = exclu), mosaïque `.vrt`, marge lue sur les dalles voisines. Paramètres provisoires : fermeture 1 m, emprise minimale 10 m², tampon 2 m (10 m jusqu'au 2026-12-11, voir « Tampon » dans « Masque bâti : sources externes datées… »).
 
 ---
 
