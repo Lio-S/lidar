@@ -1,4 +1,4 @@
-"""Masque d'exclusion bâti : emprise du bâti moderne + tampon, sur la grille du MNT.
+"""Masque d'exclusion : bâti moderne + tampon et terrains de sport, sur la grille du MNT.
 
 Chaîne par dalle (1 km²) :
 
@@ -8,7 +8,9 @@ Chaîne par dalle (1 km²) :
 3. Fermeture morphologique (1 m) : relie les pixels de toit restés vides.
 4. Suppression des emprises < 10 m² : points isolés mal classés.
 5. Tampon de 2 m (bords de toit, pied des murs), puis découpe à l'emprise de la dalle.
-6. Écriture GeoTIFF ``uint8`` (1 = exclu, 0 = conservé) et mosaïque ``.vrt``.
+6. Zones de ``masque_zones.csv`` : les sites protégés (oppidum, rempart…) sortent du masque,
+   les terrains de sport y entrent.
+7. Écriture GeoTIFF ``uint8`` (1 = exclu, 0 = conservé) et mosaïque ``.vrt``.
 
 Le masque n'est **pas** appliqué au MNT : il sert à la construction du dataset
 (Phase 3). Voir `meta/DECISIONS.md` (2026-11 — Zones urbaines).
@@ -20,12 +22,16 @@ import argparse
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import numpy.typing as npt
+import pandas as pd
 import rasterio
+import shapely
 from rasterio.crs import CRS
 from rasterio.enums import Resampling
+from rasterio.features import geometry_mask
 from rasterio.transform import from_origin
 from scipy import ndimage
 from tqdm import tqdm
@@ -40,6 +46,7 @@ from lidar_arch.constants import (
     DTM_OVERVIEW_FACTORS,
     DTM_RESOLUTION_M,
     MASK_EXCLUDED,
+    MASQUE_ZONES_CSV,
     MIN_BUILDING_AREA_M2,
     RAW_LIDAR_DIR,
 )
@@ -56,6 +63,23 @@ from lidar_arch.logging_config import configure_logging, get_logger
 logger = get_logger("lidar_arch.data.building_mask")
 
 BoolArray = npt.NDArray[np.bool_]
+
+
+class Zones(NamedTuple):
+    """Zones ajoutées au masque (Lambert 93)."""
+
+    exclusion: shapely.Geometry
+    protection: shapely.Geometry
+
+
+def read_zones(path: Path) -> Zones:
+    """Lit ``masque_zones.csv`` et réunit les zones de chaque rôle."""
+    table = pd.read_csv(path)
+    inconnus = set(table["role"]) - set(Zones._fields)
+    if inconnus:
+        raise ValueError(f"{path} : rôle inconnu {sorted(inconnus)}")
+    geometries = shapely.from_wkt(table["geometrie_wkt"].to_numpy())
+    return Zones(*(shapely.union_all(geometries[table["role"] == role]) for role in Zones._fields))
 
 
 def building_mask_path(out_dir: Path, code: str) -> Path:
@@ -116,6 +140,19 @@ def compute_building_mask(points: FloatArray, bounds: TileBounds, resolution: fl
     return mask[margin_px : margin_px + n_rows, margin_px : margin_px + n_cols]
 
 
+def apply_zones(mask: BoolArray, bounds: TileBounds, resolution: float, zones: Zones) -> BoolArray:
+    """Retire du masque les sites protégés, puis y ajoute les zones à exclure."""
+    transform = from_origin(bounds.xmin, bounds.ymax, resolution, resolution)
+
+    def inside(zone: shapely.Geometry) -> BoolArray:
+        """Pixels dont le centre est dans la zone."""
+        if not zone.intersects(shapely.box(bounds.xmin, bounds.ymin, bounds.xmax, bounds.ymax)):
+            return np.zeros_like(mask)
+        return np.asarray(geometry_mask([zone], mask.shape, transform, invert=True), dtype=bool)
+
+    return (mask & ~inside(zones.protection)) | inside(zones.exclusion)
+
+
 def write_mask(mask: BoolArray, bounds: TileBounds, resolution: float, path: Path) -> None:
     """Écrit le masque en GeoTIFF ``uint8`` Lambert 93 compressé, avec aperçus internes."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -138,9 +175,13 @@ def write_mask(mask: BoolArray, bounds: TileBounds, resolution: float, path: Pat
 
 
 def generate_tile_mask(
-    tile_path: Path, tiles: Mapping[Path, TileBounds], out_dir: Path, overwrite: bool = False
+    tile_path: Path,
+    tiles: Mapping[Path, TileBounds],
+    out_dir: Path,
+    zones: Zones,
+    overwrite: bool = False,
 ) -> Path:
-    """Génère le masque bâti d'une dalle et retourne le chemin du GeoTIFF."""
+    """Génère le masque d'une dalle et retourne le chemin du GeoTIFF."""
     out_path = building_mask_path(out_dir, tile_id(tile_path))
     if out_path.exists() and not overwrite:
         logger.info("Masque déjà présent, ignoré : %s", out_path.name)
@@ -151,6 +192,7 @@ def generate_tile_mask(
     margin_m = BUILDING_BUFFER_M + BUILDING_CLOSING_M
     points = read_class_points(tiles, bounds.buffered(margin_m), BUILDING_CLASSES)
     mask = compute_building_mask(points, bounds, DTM_RESOLUTION_M)
+    mask = apply_zones(mask, bounds, DTM_RESOLUTION_M, zones)
     write_mask(mask, bounds, DTM_RESOLUTION_M, out_path)
 
     logger.info(
@@ -168,8 +210,9 @@ def generate_building_mask(
     out_dir: Path,
     overwrite: bool = False,
     tile_ids: Sequence[str] | None = None,
+    zones_csv: Path = MASQUE_ZONES_CSV,
 ) -> Path:
-    """Génère le masque bâti des dalles de ``raw_dir`` et la mosaïque .vrt.
+    """Génère le masque des dalles de ``raw_dir`` et la mosaïque .vrt.
 
     Returns
     -------
@@ -177,8 +220,9 @@ def generate_building_mask(
         Chemin de la mosaïque virtuelle (tous les masques présents dans ``out_dir``).
     """
     tiles, selected = select_tiles(raw_dir, tile_ids)
+    zones = read_zones(zones_csv)
     for path in tqdm(selected, "Masque bâti"):
-        generate_tile_mask(path, tiles, out_dir, overwrite)
+        generate_tile_mask(path, tiles, out_dir, zones, overwrite)
 
     tif_paths = sorted(out_dir.glob("masque_bati_*.tif"))
     vrt_path = out_dir / BUILDING_MASK_VRT_NAME

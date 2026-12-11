@@ -23,6 +23,8 @@ MERIMEE_SEP = "|"
 AC1_GEOJSON = EXTERNAL_DIR / "ac1" / "ac1_generateurs_emprise.geojson"
 # Sites hors Mérimée (géométrie Lambert 93 en WKT, période et sources), versionnés
 SITES_MANUELS = Path("data/reference/saint_blaise/sites_manuels.csv")
+# Masque bâti : terrains de sport à exclure, sites à protéger (explore/08_zones_masque.py), versionné
+MASQUE_ZONES_CSV = Path("data/reference/saint_blaise/masque_zones.csv")
 # Ensemble de chaque Monument historique : la commune ne suffit pas, l'oppidum et le village de
 # Saint-Mitre-les-Remparts ont chacun leur rempart et leur édifice « Saint-Blaise »
 ENSEMBLES_MONUMENTS = {
