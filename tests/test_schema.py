@@ -1,4 +1,4 @@
-"""Tests du schéma DuckDB (tables dalles, sites, detections)."""
+"""Tests du schéma DuckDB (tables dalles, sites, sources, images, itineraires, detections)."""
 
 import runpy
 from collections.abc import Iterator
@@ -9,7 +9,7 @@ import pytest
 
 from lidar_arch.db.schema import init_db
 
-EXPECTED_TABLES = {"dalles", "sites", "detections"}
+EXPECTED_TABLES = {"dalles", "sites", "sources", "images", "itineraires", "detections"}
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def _insert_dalle(connection: duckdb.DuckDBPyConnection, id_: int, nom: str) -> 
     )
 
 
-def test_init_db_cree_les_trois_tables(conn: duckdb.DuckDBPyConnection) -> None:
+def test_init_db_cree_les_tables(conn: duckdb.DuckDBPyConnection) -> None:
     assert _tables(conn) == EXPECTED_TABLES
 
 
@@ -76,21 +76,30 @@ def _insert_site(
     confiance: str = "haute",
 ) -> None:
     connection.execute(
-        "INSERT INTO sites (id, nom, debut, fin, geometrie_wkt, source, confiance)"
-        " VALUES (?, 'site', ?, ?, 'POINT (0 0)', 'test', ?)",
+        "INSERT INTO sites (id, nom, ensemble, debut, fin, geometrie_wkt, source, confiance)"
+        " VALUES (?, 'site', 'ensemble', ?, ?, 'POINT (0 0)', 'test', ?)",
         [id_, debut, fin, confiance],
     )
 
 
 def test_sites_valeurs_par_defaut(conn: duckdb.DuckDBPyConnection) -> None:
     conn.execute(
-        "INSERT INTO sites (id, nom, geometrie_wkt, source) VALUES ('PA1', 'x', 'POINT (0 0)', 't')"
+        "INSERT INTO sites (id, nom, ensemble, geometrie_wkt, source)"
+        " VALUES ('PA1', 'x', 'e', 'POINT (0 0)', 't')"
     )
     confiance, visible_mnt = conn.execute(
         "SELECT confiance, visible_mnt FROM sites WHERE id = 'PA1'"
     ).fetchall()[0]
     assert confiance == "haute"
     assert visible_mnt is None
+
+
+def test_sites_refuse_site_sans_ensemble(conn: duckdb.DuckDBPyConnection) -> None:
+    with pytest.raises(duckdb.ConstraintException):
+        conn.execute(
+            "INSERT INTO sites (id, nom, geometrie_wkt, source)"
+            " VALUES ('PA1', 'x', 'POINT (0 0)', 't')"
+        )
 
 
 def test_sites_periode_avant_jc(conn: duckdb.DuckDBPyConnection) -> None:

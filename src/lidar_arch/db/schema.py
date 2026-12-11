@@ -1,4 +1,4 @@
-"""Initialisation du schéma DuckDB — tables dalles, sites, detections."""
+"""Initialisation du schéma DuckDB — tables dalles, sites, sources, images, detections."""
 
 from pathlib import Path
 
@@ -38,6 +38,7 @@ _TABLES = [
     CREATE TABLE IF NOT EXISTS sites (
         id               VARCHAR PRIMARY KEY,  -- référence Mérimée (PA…) ou SB-… (sites_manuels.csv)
         nom              VARCHAR NOT NULL,
+        ensemble         VARCHAR NOT NULL,     -- Saint-Blaise, Fos-sur-Mer, Martigues…
         type             VARCHAR,              -- dénomination de la source : chapelle, oppidum, rempart…
         debut            INTEGER,              -- année, négative avant J.-C. ; null si non datée
         fin              INTEGER,
@@ -51,6 +52,58 @@ _TABLES = [
         notes            VARCHAR,
         CHECK (debut IS NULL OR fin IS NULL OR debut <= fin),
         CHECK (confiance IN ('haute', 'moyenne', 'faible'))
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS sources (
+        id           VARCHAR PRIMARY KEY,  -- ex : gallia2026, merimee
+        titre        VARCHAR NOT NULL,
+        auteur       VARCHAR NOT NULL,
+        annee        INTEGER,              -- publication ou édition ; null si mise à jour en continu
+        url          VARCHAR,              -- null si document imprimé
+        licence      VARCHAR NOT NULL,
+        corpus       BOOLEAN NOT NULL,     -- texte admis dans le corpus RAG (licence ouverte ou CC NC)
+        statut       VARCHAR NOT NULL,     -- vérifiée : contenu et licence lus (pas seulement HTTP 200)
+        verifiee_le  DATE,
+        remarque     VARCHAR,
+        CHECK (statut IN ('vérifiée', 'à vérifier')),
+        CHECK ((statut = 'vérifiée') = (verifiee_le IS NOT NULL))
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS images (
+        id          VARCHAR PRIMARY KEY,   -- source:repère, ex : commons:…, gallia2026:fig-01
+        site_id     VARCHAR NOT NULL REFERENCES sites(id),
+        sujet       VARCHAR NOT NULL,      -- partie du site montrée : tour sud, chapelle, nécropole…
+        type        VARCHAR NOT NULL,      -- voir CHECK
+        legende     VARCHAR NOT NULL,
+        annee       INTEGER,               -- prise de vue ou dessin ; null si la source ne la donne pas
+        auteur      VARCHAR,               -- crédit donné par la source ; null si absent
+        source_id   VARCHAR NOT NULL REFERENCES sources(id),
+        repere      VARCHAR NOT NULL,      -- figure, page, notice ou nom de fichier dans la source
+        page_url    VARCHAR,               -- page qui présente l'image ; null si document imprimé
+        image_url   VARCHAR,
+        licence     VARCHAR NOT NULL,      -- licence libre, ou « droits réservés », « à vérifier »
+        affichable  BOOLEAN NOT NULL,      -- licence libre ; sinon la vitrine ne montre qu'un lien
+        consulte_le DATE NOT NULL,
+        CHECK (type IN ('photo', 'photo aérienne', 'plan', 'coupe', 'dessin', 'graphique')),
+        -- les licences CC BY-SA imposent de citer l'auteur et la source
+        CHECK (NOT affichable OR (auteur IS NOT NULL AND page_url IS NOT NULL))
+    )
+    """,
+    """
+    -- Routes supposées : carte et agent seulement, ni vérité terrain ni exclusion d'apprentissage
+    CREATE TABLE IF NOT EXISTS itineraires (
+        id             VARCHAR PRIMARY KEY,  -- source:identifiant, ex : itinere:28931
+        nom            VARCHAR NOT NULL,
+        type           VARCHAR,
+        certitude      VARCHAR NOT NULL,     -- Itiner-e : Certain, Conjectured, Hypothetical
+        periode_texte  VARCHAR,
+        periode_source VARCHAR,
+        source_id      VARCHAR NOT NULL REFERENCES sources(id),
+        notes          VARCHAR,
+        geometrie_wkt  VARCHAR NOT NULL,     -- tracé en WKT, Lambert 93
+        CHECK (certitude IN ('certain', 'supposé', 'hypothétique'))
     )
     """,
     """

@@ -1,0 +1,13 @@
+Images candidates (Wikimedia Commons, POP), extraites le 2026-12-10
+
+PA00081275  Chapelle Notre-Dame de la Mer         Commons   5   POP   9
+PA00081276  Église Saint-Sauveur                  Commons   4   POP  11
+PA00081277  Remparts                              Commons  27   POP   6
+PA00081434  Chapelle Saint-Blaise                 Commons   6   POP   4
+PA00081435  Chapelle Saint-Michel (ruines)        Commons   4   POP  10
+PA00081436  Oppidum Saint-Blaise                  Commons  17   POP  17
+PA00081520  Église Saint-Blaise                   Commons   0   POP  25
+PA00125714  Ancienne maison des consuls           Commons   0   POP   0
+PA00125715  Enceinte de la ville                  Commons   6   POP   2
+
+153 image(s) → data/external/images/candidats.csv

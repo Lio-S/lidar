@@ -1,0 +1,25 @@
+56 dalles
+
+Marge   relief retiré
+   1 m   4.6 %
+   2 m   5.7 %
+   3 m   6.8 %
+   4 m   7.8 %
+   5 m   8.9 %
+   6 m   9.8 %
+   8 m   11.6 %
+  10 m   13.2 %
+
+Distance au bâtiment   écart local moyen
+   0.5 m               13.2 cm
+     1 m               13.2 cm
+   1.5 m               13.0 cm
+     2 m               12.8 cm
+     3 m               12.7 cm
+     4 m               12.7 cm
+     5 m               12.7 cm
+     6 m               12.6 cm
+     8 m               12.4 cm
+    10 m               12.5 cm
+    15 m               12.6 cm
+    20 m               12.5 cm

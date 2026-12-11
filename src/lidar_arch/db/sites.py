@@ -4,8 +4,11 @@ Sources (v1 minimale) :
 
 - générateurs AC1 (``AC1_GEOJSON``) → emprise des Monuments historiques de l'emprise ;
 - export Mérimée (``MERIMEE_CSV``) → nom, dénomination, siècles de construction ;
-- ``SITES_MANUELS`` (versionné) → sites absents de Mérimée, ex. rempart hellénistique tracé
-  sur l'ombrage du MNT d'après le plan archéologique du BCH.
+- ``SITES_MANUELS`` (versionné) → sites absents de Mérimée, tracés sur le MNT d'après les plans
+  archéologiques (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon).
+
+Ensemble : groupe de sites à présenter ensemble (``ENSEMBLES_MONUMENTS`` pour les Monuments
+historiques, colonne ``ensemble`` du fichier versionné pour les autres).
 
 Période : années entières, négatives avant J.-C. ; le texte de la source est conservé dans
 ``periode_texte``. Mérimée donne des siècles (``11e s.;12e s.;Moyen Age``) : seuls les siècles
@@ -29,6 +32,7 @@ from lidar_arch.constants import (
     AC1_GEOJSON,
     ANNEES_PAR_SIECLE,
     CRS_EPSG,
+    ENSEMBLES_MONUMENTS,
     MERIMEE_CSV,
     MERIMEE_SEP,
     SITES_MANUELS,
@@ -43,6 +47,7 @@ logger = get_logger("lidar_arch.db.sites")
 SITES_COLONNES = (
     "id",
     "nom",
+    "ensemble",
     "type",
     "debut",
     "fin",
@@ -56,7 +61,17 @@ SITES_COLONNES = (
     "notes",
 )
 # Colonnes renvoyées par `sites_proches` (la géométrie reste dans la base)
-COLONNES_REPONSE = ("id", "nom", "type", "debut", "fin", "periode_texte", "source", "confiance")
+COLONNES_REPONSE = (
+    "id",
+    "nom",
+    "ensemble",
+    "type",
+    "debut",
+    "fin",
+    "periode_texte",
+    "source",
+    "confiance",
+)
 
 _MERIMEE_COLONNES = {
     "Reference": "reference",
@@ -138,11 +153,14 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
     Raises
     ------
     ValueError
-        Si une emprise AC1 n'a pas de notice Mérimée.
+        Si une emprise AC1 n'a pas de notice Mérimée, ou si un monument n'a pas d'ensemble.
     """
     sans_notice = sorted(set(ac1.index) - set(merimee.index))
     if sans_notice:
         raise ValueError(f"Emprises AC1 sans notice Mérimée : {sans_notice}")
+    sans_ensemble = sorted(set(ac1.index) - set(ENSEMBLES_MONUMENTS))
+    if sans_ensemble:
+        raise ValueError(f"Monuments sans ensemble (ENSEMBLES_MONUMENTS) : {sans_ensemble}")
     notices = merimee.loc[ac1.index]
     annees = siecles_en_annees(notices["periode_texte"])
     geometrie_source = (
@@ -160,6 +178,7 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
         {
             "id": ac1.index,
             "nom": notices["nom"],
+            "ensemble": ac1.index.map(ENSEMBLES_MONUMENTS),
             "type": notices["type"].str.replace(_MERIMEE_LISTE_SEP, ", "),
             "debut": annees["debut"],
             "fin": annees["fin"],

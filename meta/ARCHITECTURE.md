@@ -18,7 +18,7 @@ flowchart LR
   end
   IGN["IGN : LiDAR HD, BD TOPO,<br/>photos historiques (WMTS)"] --> CHAINE
   CULT["Culture : Mérimée,<br/>AC1 (API Carto GPU)"] --> DB
-  DOCS["Sources documentaires<br/>licence ouverte, ArkeOpen (attributs)"] --> DB
+  DOCS["Sources documentaires<br/>licence ouverte ou CC NC, ArkeOpen (attributs)"] --> DB
   CHAINE --> DB
   DB --> MCP --> AGENT
   AGENT <--> MISTRAL["API Mistral"]
@@ -37,7 +37,7 @@ Ce qui est public : code, docs, LiDAR brut, sites connus et protégés. Ce qui r
 ## Chaîne de détection
 
 ```
-data/raw/lidar/*.copc.laz (55 dalles, DVC public)
+data/raw/lidar/*.copc.laz (56 dalles, DVC public)
   → MNT 0,5 m (TIN des points sol)                          src/lidar_arch/data/dtm.py      ✅
   → masque bâti (exclusion ET NON protection)               src/lidar_arch/data/building_mask.py
   → couches rvt-py multi-échelle 0,5 / 1 / 2 / 4 m          SVF, openness, relief local, pente
@@ -73,7 +73,7 @@ flowchart LR
 
 ## Indexation RAG
 
-Documents sous licence ouverte (notices Mérimée, Wikipédia, articles en libre accès), licence
+Documents sous licence ouverte ou CC non commerciale (notices Mérimée, Wikipédia, articles), licence
 notée par document → découpage en passages → table `chunks` (texte, source, licence, embedding)
 → index plein texte (`fts`) et vectoriel (`vss`) → extraction des lieux (`mentions_lieu`,
 rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOLS en intervalles
@@ -83,8 +83,11 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 
 | Table | Colonnes principales | État |
 |-------|---------------------|------|
-| `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (55) |
-| `sites` | id (référence Mérimée ou `SB-…`), nom, type, période `debut` / `fin` (années) + texte et source, géométrie Lambert 93 (WKT) + source, source, confiance, `visible_mnt` | ✅ minimale (9 MH + rempart hellénistique) ; S4 complète |
+| `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (56) |
+| `sites` | id (référence Mérimée, `SB-…` ou `MA-…`), nom, ensemble (Saint-Blaise, Village de Saint-Mitre, Fos-sur-Mer, Martigues), type, période `debut` / `fin` (années) + texte et source, géométrie Lambert 93 (WKT) + source, source, confiance, `visible_mnt` | ✅ 14 sites (9 MH + 5 de `sites_manuels.csv`) ; S4 complète |
+| `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 46 sources, dont 35 textes admis dans le corpus (`sources.csv`) |
+| `images` | site, sujet, type, légende, année, auteur, source et repère, adresses, licence, `affichable` (déduit de la licence) | ✅ 209 images, 74 affichables (`images.csv`) |
+| `itineraires` | id, nom, certitude, période, source, tracé Lambert 93 (WKT) ; carte et agent, jamais vérité terrain | ✅ 1 route (`itineraires.csv`) |
 | `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
 | `chunks` | document, passage, licence, embedding | S1 |
 | `mentions_lieu` | chunk → site | S1–S2 |
@@ -92,12 +95,12 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 
 Extensions : `fts`, `vss` ; `spatial` seulement si le volume l'exige (`sites` : WKT + shapely).
 Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `dalles.py`,
-`sites.py`).
+`sites.py`, `images.py`).
 
 ## Interfaces
 
 - **v1 — vitrine publique** (Streamlit Community Cloud) : carte du relief cliquable (ombrage
-  multidirectionnel tiré du MNT, emprise des 55 dalles, fichiers allégés) + agent. Sites connus
+  multidirectionnel tiré du MNT, emprise des 56 dalles, fichiers allégés) + agent. Sites connus
   uniquement ; clé Mistral dans les secrets Streamlit.
 - **v2 — interface pro de relecture** : vignettes pré-calculées, touches 1–5, labels privés.
 
@@ -129,6 +132,7 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
 | `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
-| `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart hellénistique) |
+| `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon) |
+| `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |
 | `data/reference/saint_blaise/arkeopen_correspondance.csv` | ArkeOpen → `sites` ou exclusion motivée |
 | `explore/` | scripts d'inventaire, rapports, checklist QGIS |

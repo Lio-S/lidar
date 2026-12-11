@@ -4,7 +4,7 @@ Sources :
 
 - 54 dalles d'origine (édition 2023, nom ``…_PTS_C_…``) : OVH Cloud Storage, qui répond
   401 depuis 2026-11 → ``dvc pull`` est désormais la seule source de ces dalles ;
-- dalles ajoutées ensuite (``0857_6263``) : Géoplateforme IGN, où seule l'édition
+- dalles ajoutées ensuite (``0857_6263``, ``0866_6261``) : Géoplateforme IGN, où seule l'édition
   2025-03-12 est encore diffusée (nom ``…_PTS_…``, voir DECISIONS.md).
 
 Les dalles sont versionnées par DVC : en usage normal, ``dvc pull`` suffit.
@@ -20,7 +20,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import urlretrieve
+from urllib.request import build_opener, install_opener, urlretrieve
 
 from lidar_arch.constants import BYTES_PER_MB, IGN_BLOC, RAW_LIDAR_DIR
 from lidar_arch.logging_config import configure_logging, get_logger
@@ -39,8 +39,11 @@ GEOPF_URL = (
 )
 GEOPF_EDITIONS: dict[str, str] = {
     "LHD_FXX_0857_6263_PTS_LAMB93_IGN69.copc.laz": "2025-03-12",
+    "LHD_FXX_0866_6261_PTS_LAMB93_IGN69.copc.laz": "2025-03-12",
 }
 
+# La Géoplateforme refuse (403) le nom par défaut de Python : le module s'annonce sous son nom
+USER_AGENT = "lidar-arch/1.0"
 PART_SUFFIX = ".part"
 
 DALLES = [
@@ -95,6 +98,7 @@ DALLES = [
     "LHD_FXX_0865_6264_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0865_6265_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0865_6266_PTS_C_LAMB93_IGN69.copc.laz",
+    "LHD_FXX_0866_6261_PTS_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0866_6262_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0866_6263_PTS_C_LAMB93_IGN69.copc.laz",
     "LHD_FXX_0866_6264_PTS_C_LAMB93_IGN69.copc.laz",
@@ -136,6 +140,13 @@ def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
     return True
 
 
+def annoncer_client() -> None:
+    """Envoie ``USER_AGENT`` avec les requêtes suivantes du module."""
+    client = build_opener()
+    client.addheaders = [("User-Agent", USER_AGENT)]
+    install_opener(client)
+
+
 def download_all(output_dir: Path, noms: Sequence[str] = DALLES) -> int:
     """Télécharge toutes les dalles manquantes ; renvoie le nombre de dalles présentes."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -152,6 +163,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     configure_logging()
+    annoncer_client()
     if download_all(args.out_dir) < len(DALLES):
         sys.exit(1)
 

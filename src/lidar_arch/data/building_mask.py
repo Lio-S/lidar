@@ -7,7 +7,7 @@ Chaîne par dalle (1 km²) :
 2. Rastérisation à 0.5 m : pixel occupé si au moins un point bâtiment.
 3. Fermeture morphologique (1 m) : relie les pixels de toit restés vides.
 4. Suppression des emprises < 10 m² : points isolés mal classés.
-5. Tampon de 10 m (jardins, cours, voirie), puis découpe à l'emprise de la dalle.
+5. Tampon de 2 m (bords de toit, pied des murs), puis découpe à l'emprise de la dalle.
 6. Écriture GeoTIFF ``uint8`` (1 = exclu, 0 = conservé) et mosaïque ``.vrt``.
 
 Le masque n'est **pas** appliqué au MNT : il sert à la construction du dataset

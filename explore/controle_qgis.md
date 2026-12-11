@@ -17,7 +17,7 @@ Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lida
 
 - [x] SCR du projet : EPSG:2154
 - [x] MNT `data\processed\dtm\mnt_saint_blaise.vrt` — Symbologie → « Ombrage », « Multidirectionnel » coché (ou RVT)
-- [x] Masque provisoire `data\processed\masque_bati\masque_bati_saint_blaise.vrt` — dalle `0857_6262` seulement ; 1 = rouge 50 %, 0 = transparent
+- [x] Masque provisoire `data\processed\masque_bati\masque_bati_saint_blaise.vrt` — dalle `0857_6262` seulement jusqu'au 2026-12-11, toutes les dalles depuis ; 1 = rouge 50 %, 0 = transparent
 - [x] AC1 (emprises des Monuments historiques) `data\external\ac1\ac1_generateurs_emprise.geojson` — contour épais, étiquette `titre`
 - [x] Couches vecteur extraites en FlatGeobuf (QGIS sous Windows n'ouvre pas les `.gpkg` à travers `\\wsl.localhost` : SQLite y verrouille mal ses fichiers) — dans le container :
   ```bash
@@ -100,15 +100,21 @@ MNT peut montrer : remparts, ruines sans toit, terrasses, oppidum.
   - soutènements (97 sur l'emprise) : `863637,6261735` ; `864538,6263599` ; `860876,6266206` — à Saint-Mitre, soutènements de voirie (constat 1.3)
   - routes et voie ferrée : signature des talus et fossés, largeur affectée
 
-### 1.8 Rempart hellénistique (table `sites`) — `0860_6265`
-- [ ] Fait
+### 1.8 Rempart de l'oppidum (table `sites`) — `0860_6265`
+- [ ] Fait — nouveau tracé à revoir dans QGIS
 - Charger `data\reference\saint_blaise\sites_manuels.csv` : Couche → Ajouter une couche → Texte délimité, géométrie « WKT » (champ `geometrie_wkt`), SCR EPSG:2154 ; ombrage du MNT dessous
 - Regarder :
   - la ligne suit-elle le relief du rempart du saillant sud (`860452,6264250`) à l'extrémité nord (`860581,6264600`) ? écart de plus de 3 m quelque part ?
   - tronçon entre la tour II et la porte de la ville basse : le plan du BCH n'y figure que le rempart tardo-antique (« point d'arrêt de la construction de la fortification en grand appareil ») ; relief continu sur l'ombrage ?
   - « Mur » BD TOPO au sud de Castelveyre : le « Rempart médiéval » du plan du BCH tombe dessus (calage grossier) → candidat pour la table `sites` complète (S4)
-- Constat :
-- Choix :
+- Constat (captures QGIS, puis mesures sur le MNT) :
+  - premier tracé (28 sommets) trop grossier : 6 à 12 m trop à l'intérieur entre la porte de la ville basse et le bastion Θ (sur le remblai, derrière le mur), jusqu'à 5 m trop à l'extérieur entre Θ et le coude nord-est, 5 à 9 m trop à l'est au sud de la porte
+  - plan du BCH calé sur le rempart (10 points) : erreur moyenne 1,4 m ; la chapelle Saint-Blaise, non utilisée pour le calage, tombe à environ 1 m de sa position
+  - tour II → porte de la ville basse (91 m) : le mur est le ressaut ouest ; rempart tardo-antique et reste archaïque seulement, sur le plan du BCH comme sur la Fig. 1 de *Gallia*. Même cas entre la tour carrée au nord de la tour I et la poterne est (58 m)
+  - secteur de la porte à Σ (2e capture) : la ligne suit le mur ; elle contourne aussi deux ouvrages tardo-antiques, le massif Δ (14 m) et la tour Σ (9 m) ; en V, elle passait 2 m trop au nord, sur le rempart archaïque → corrigé
+  - ressaut plus à l'est, parallèle à ce tronçon : figuré comme un talus sur les deux plans, pas comme un mur
+  - « Rempart médiéval » du plan du BCH : à 0,6 m (écart médian) du « Mur de pierres sèches » de 106 m et à 0,7 m du « Mur » de 22 m de la BD TOPO → même mur
+- Choix : rempart retracé sur la face extérieure du mur (68 sommets, 518 m) ; un seul site, `SB-REMPART`, avec ses trois phases (archaïque, hellénistique, tardo-antique) ; les quatre tronçons sans hellénistique sont signalés dans `notes` ; rempart médiéval de Castelveyre : à ajouter à la table `sites` en S4
 
 ### Déjà décidé (pas de contrôle nécessaire)
 - Blockhaus `0858_6263` (`858250,6262928`, `858281,6262910`) : **exclusion** (XXe s. probable, hors période)
@@ -129,17 +135,22 @@ sur l'ombrage. Relever les résidus, refaire les points aberrants.
 
 Fichier : `data\reference\saint_blaise\gallia_2026_duval_fig1_plan_site.jpg` (nord en haut, barre d'échelle 50 m, pas de grille de coordonnées).
 
-- [ ] Points de calage, par exemple : chapelle Saint-Blaise (près de « village médiéval de Castelveyre » ; emprise AC1 vers `860497,6264685`), tour II, tour I, tour méridionale (« tour sud » sur la figure), saillant Ψ au nord-est, bâtiment de la bergerie, rebord de la falaise ouest
-- [ ] Barre d'échelle mesurée sur le plan géoréférencé : doit faire 50 m
+- [x] Points de calage, par exemple : chapelle Saint-Blaise (près de « village médiéval de Castelveyre » ; emprise AC1 vers `860497,6264685`), tour II, tour I, tour méridionale (« tour sud » sur la figure), saillant Ψ au nord-est, bâtiment de la bergerie, rebord de la falaise ouest
+- [x] Barre d'échelle mesurée sur le plan géoréférencé : doit faire 50 m
 - [ ] Rempart hellénistique et enceinte numérisés dans une couche temporaire, mesurés (`$length`, `$area`)
-- [ ] Face C de la tour méridionale mesurée sur le plan géoréférencé (Fig. 2 : 14,90 m)
+- [x] Face C de la tour méridionale mesurée sur le plan géoréférencé (Fig. 2 : 14,90 m)
+- [x] Sites ajoutés à `sites_manuels.csv` : village médiéval de Castelveyre, voies à ornières, nécropole rupestre
+- [ ] Tracés revus dans QGIS : recharger `sites_manuels.csv` (comme au 1.8) et `data\external\qgis\fig1_rempart_phases.fgb` (rempart par phase), plan calé `gallia_2026_duval_fig1_plan_site_l93.tif` dessous
+  - nécropole : zone large, limitée par les chemins et le rebord des falaises ; tombes une à une : fichier local `data\external\gallia2026\traces_fig1.csv`
+  - voies : `860628,6264410` (est), `860624,6264232` (ouest) ; le tracé suit-il le sillon de l'ombrage ?
+  - Castelveyre : `860430,6264700` ; le contour suit-il le rebord de la falaise ?
 
-- Nombre de points :
-- Erreur moyenne (m) :
-- Barre d'échelle mesurée (m) :
+- Nombre de points : 19 (calage par calcul, `gallia_2026_duval_fig1_plan_site.jpg.points`)
+- Erreur moyenne (m) : 1,2 ; maximum 3,7 (saillant Ψ)
+- Barre d'échelle mesurée (m) : 50,2
 - Longueur du rempart hellénistique (attendu > 450 m ; dépliant : > 400 m) :
 - Surface enclose (attendu près de 5 ha ; dépliant : 5,5 ha) :
-- Face C de la tour méridionale (attendu 14,90 m) :
+- Face C de la tour méridionale (attendu 14,90 m) : 15,0
 - Remarques :
   - estimation grossière sur l'image avant géoréférencement (échelle lue sur la barre, ~0,35 m par pixel) : rempart de Ψ à la tour méridionale ≈ 320 m, nettement moins que « plus de 450 m » → vérifier la mesure après géoréférencement (tracé complet ? segments au nord de Ψ ?)
 
@@ -173,3 +184,14 @@ Fichier : `data\reference\saint_blaise\plan_archeologique.jpg` (nord en haut, ba
 
 - [x] Raccords du MNT avec `0857_6262`, `0858_6262`, `0858_6263`, `0858_6264`, `0857_6264` : pas de marche ni de couture visible
 - Constat : raccords corrects, pas de différence visible entre l'édition 2025 et ses voisines de 2023
+
+---
+
+## 5. Après l'ajout de la dalle `0866_6261` (Tholon)
+
+- [x] Raccord du MNT avec `0865_6262` et `0866_6262` (seules voisines) : pas de marche ni de couture visible
+- [ ] Contour de `MA-THOLON` : suit les murs de clôture au nord et à l'ouest, le rebord au-dessus du
+  lavoir au sud, le rivage à l'est ; la rue 2 et les bassins sont à l'intérieur
+- Constat : raccord correct (2026-12-11). Trois pixels sans donnée sur le bord ouest (X 866 000, Y 6 260 963 –
+  6 260 964,5) : pas de dalle voisine à cet endroit, donc pas de points sol au-delà du bord pour fermer les
+  triangles. Effet normal du bord de la grille, sans correction.

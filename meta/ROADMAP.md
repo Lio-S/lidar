@@ -1,6 +1,6 @@
 # Roadmap — LiDAR Archéologie
 
-Planning v1 : du 7 décembre 2026 au gel fin janvier 2027, sur les 55 dalles de Saint-Blaise.
+Planning v1 : du 7 décembre 2026 au gel fin janvier 2027, sur les 56 dalles de Saint-Blaise.
 Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fait · 🔄 en cours · ⬜ à faire.
 
 ## Acquis
@@ -9,9 +9,9 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
   pytest → build Docker), DVC sur Google Drive, Terraform GitHub (protection de `main`, secret
   CI ; jeton GitHub valable jusqu'au 2027-03-19), minikube (MLflow + PostgreSQL, Prometheus,
   Grafana), schéma DuckDB.
-- **Données** ✅ : 55 dalles IGN (5,31 Go, `dvc pull`) ; MNT de référence 0,5 m (TIN,
+- **Données** ✅ : 56 dalles IGN (5,44 Go, `dvc pull`) ; MNT de référence 0,5 m (TIN,
   `dvc repro`, validé dans QGIS) ; table `dalles` ; masque bâti provisoire (classe 6 + tampon
-  10 m) ; inventaires BD TOPO 2023-03-15, Mérimée (9 Monuments historiques dans l'emprise) et
+  2 m) ; inventaires BD TOPO 2023-03-15, Mérimée (9 Monuments historiques dans l'emprise) et
   AC1 (9/9 emprises) ; contrôle QGIS du masque (`explore/controle_qgis.md`).
 - **Évaluation** ✅ : `src/lidar_arch/evaluation/metriques.py` (courbe et gain de Kvamme,
   kappa de Cohen), testé.
@@ -21,8 +21,8 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
 | Sem. | Dates | Thème | Critère de sortie |
 |------|-------|-------|-------------------|
 | S1 🔄 | 7–13 déc. | Sites connus, corpus RAG | requête `sites` et recherche RAG testées (`pytest`) ; chaque enregistrement ArkeOpen rattaché ou exclu avec motif |
-| S2 ⬜ | 14–20 déc. | Serveur MCP, agent | l'agent répond avec sources sur 10 sites connus |
-| S3 ⬜ | 4–10 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée |
+| S2 ⬜ | 14–20 déc. | Sites de la Fig. 1, serveur MCP, agent | l'agent répond avec sources sur 10 sites connus, en disant ce qui est visible et ce qui reste enfoui |
+| S3 ⬜ | 4–10 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée, visible et encore enfoui |
 | S4 ⬜ | 11–17 janv. | Sites complets, couches RVT, référence | gain de la référence mesuré |
 | S5 ⬜ | 18–24 janv. | Détection et tri | courbes de gain comparées ; une figure |
 | S6 ⬜ | 25–31 janv. | Finitions, gel | projet figé |
@@ -38,22 +38,45 @@ code, faite par le porteur du projet.
   `fin` + source, source, confiance ; `visible_mnt` vide jusqu'en S4
 - [x] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
   remplissage idempotent comme `dalles`
-- [x] Rempart principal de l'oppidum : géométrie Lambert 93 et source (rempart hellénistique,
+- [x] Rempart principal de l'oppidum : géométrie Lambert 93 et source (trois phases,
   `sites_manuels.csv` ; contrôle QGIS : `explore/controle_qgis.md`, 1.8)
 - [x] Requête spatiale `sites` (point + rayon → sites connus), testée
-- [ ] Corpus RAG **sous licence ouverte uniquement** (notices Mérimée, Wikipédia, articles en
-  libre accès) : liste versionnée, lien vérifié et licence par document
+- [x] Liste versionnée des textes du corpus RAG, licence par document : 35 textes (`sources.csv`,
+  colonne `corpus`), licences ouvertes ou CC non commerciales
+- [x] Sept premiers textes téléchargés dans un navigateur et déposés dans
+  `data/reference/corpus/` (`DATA.md`, « Corpus RAG ») — *manuel*
+- [ ] Pages Wikipédia utiles ajoutées à la liste
 - [ ] Table `chunks` : découpage en passages, embeddings, index `fts` + `vss`
 - [ ] Recherche RAG (plein texte + vectorielle), testée
 - [ ] ArkeOpen (2 h max, sinon S4) : export CSV de Saint-Blaise ; périodes, types et
   bibliographie rattachés à `sites` dans `arkeopen_correspondance.csv`, ou exclus avec motif ;
   **coordonnées ArkeOpen jamais utilisées** comme géométrie ni comme positifs
 
-### S2 — Serveur MCP, agent ⬜
+### S2 — Sites de la Fig. 1, serveur MCP, agent ⬜
 
+Géoréférencement (S2 et S4) : QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT
+ombré, `.points` versionnés.
+
+- [x] Fig. 1 *Gallia* 2026 géoréférencée (plan principal) : 19 points, erreur moyenne 1,2 m, barre
+  de 50 m mesurée à 50,2 m
+- [x] Trois sites ajoutés à `sites_manuels.csv` : village médiéval de Castelveyre, voies à
+  ornières, nécropole rupestre (tombe par tombe) ; géométrie, période et source pour chacun
+- [x] Voies à ornières et nécropole : tracés publiés refaits depuis des sources libres, tombes gardées en local
+- [x] Route antique Arles – Maritima (Itiner-e, CC BY 4.0), table `itineraires`
+- [ ] Tracés des sites contrôlés dans QGIS (`explore/controle_qgis.md`, 2.1 et 5) — *manuel*
+- [x] Chaque site rattaché à un ensemble : Saint-Blaise (6), Village de Saint-Mitre (4), Fos-sur-Mer (3),
+  Martigues (1)
+- [x] Dalle `0866_6261` et site de Tholon ajoutés (`DECISIONS.md`, « Dalle `0866_6261` »)
+- [x] Dalle `0866_6261` envoyée sur le Drive public (56 dalles présentes, MD5 de la
+  nouvelle vérifié)
+- [x] Raccords du MNT avec la nouvelle dalle contrôlés dans QGIS
+- [x] Tables `sources` et `images` : sources (licence, date de vérification), 209 images des sites
+  connus (métadonnées), dont 74 sous licence libre
+- [ ] Plan du BCH : auteur, numéro de figure et licence lus dans un navigateur, reportés dans
+  `sources.csv` — *manuel*
 - [ ] `mentions_lieu` (passage → site) et `mentions_periode` (passage → intervalle PACTOLS,
   chaque borne avec sa source)
-- [ ] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale), testé seul
+- [ ] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale, images et sources du site), testé seul
 - [ ] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul
 - [ ] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul
 - [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction
@@ -69,28 +92,32 @@ code, faite par le porteur du projet.
 - [ ] Métriques de l'agent (latence, tokens, erreurs ; `prometheus_client`) et job de scrape
   Prometheus via `host.minikube.internal` ; si le scrape ne marche pas sous WSL2, traces MLflow
   seules
-- [ ] Fond de carte : ombrage multidirectionnel tiré du MNT, emprise des 55 dalles, fichiers
+- [ ] Fond de carte : ombrage multidirectionnel tiré du MNT, emprise des 56 dalles, fichiers
   allégés pour Streamlit Cloud
 - [ ] Application Streamlit : carte cliquable → agent (outils interrogés par point + rayon)
+- [ ] Fiche d'un site : images libres affichées avec auteur et licence, les autres en lien ; sources de
+  la fiche et liste complète des sources
 - [ ] Streamlit Community Cloud relié à GitHub, clé Mistral dans les secrets Streamlit —
   *manuel*
-- [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée
+- [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée, visible et encore enfoui
 - [ ] Optionnel, premier à sauter si S3 déborde : Mistral vs Ollama sur le même jeu
 
 ### S4 — Sites complets, couches RVT, référence ⬜
 
-Géoréférencement : QGIS, polynomiale 1, EPSG:2154, points de calage sur le MNT ombré, `.points`
-versionnés.
-
 - [ ] Dossier Drive privé et second remote DVC, avant la première sortie de détection —
   *manuel*
-- [ ] Fig. 1 *Gallia* 2026 géoréférencée (plan principal)
 - [ ] Plan du BCH géoréférencé (remparts par période), si sa licence le permet
 - [ ] Plan de visite 2012 géoréférencé (nord vers la gauche ; 20 points numérotés)
 - [ ] Contrôles : enceinte près de 5 ha, rempart hellénistique > 450 m, face C de la tour
   méridionale 14,90 m (`explore/controle_qgis.md`, section 2)
-- [ ] Table `sites` complète depuis les plans géoréférencés, avec `visible_mnt`
-- [ ] Masque bâti BD TOPO + AC1, tampon fixe documenté ; surface utile du gain
+- [ ] Table `sites` complète depuis les plans géoréférencés (carrières, rempart médiéval…), avec
+  `visible_mnt`
+- [ ] Sites publiés de l'emprise à examiner : Les Soires, Les Clapières, Les Emplaniers (Trément,
+  HAL ; `DATA.md`, « Publications relevées »). Sites non aménagés pour la visite : avis du SRA avant de
+  les localiser dans la vitrine
+- [ ] Masque bâti BD TOPO + AC1, tampon de 2 m à revoir pour la BD TOPO et les couches à
+  4 m (`DECISIONS.md`) ; surface utile du gain
+- [ ] Tombes lues sur la Fig. 1 de *Gallia* (`data/external/gallia2026/`) placées sur le remote DVC privé
 - [ ] Couches `rvt-py` 0,5 / 1 / 2 / 4 m (SVF, openness, relief local, pente) dans `dvc.yaml`
 - [ ] Visualisations testées sur 5 structures connues
 - [ ] Courbes de gain du hasard et de la référence « relief local »
@@ -98,6 +125,8 @@ versionnés.
 ### S5 — Détection et tri ⬜
 
 - [ ] Choix entre Isolation Forest et autoencodeur, noté dans `DECISIONS.md`
+- [ ] Patches qui touchent un site connu retirés de l'apprentissage (filtre automatique, testé), puis
+  notés avec le reste du terrain (`DECISIONS.md`, « Place des sites connus »)
 - [ ] Score par patch 64 × 64, exécutions suivies dans MLflow, sorties sur le remote privé
 - [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu
 - [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
@@ -115,9 +144,16 @@ versionnés.
 - Remonter le temps : missions couvrant Saint-Mitre (dates, échelles, clichés antérieurs à
   1935 ?).
 - Contacts LidArchéo (Rémi Landois, ARTEHIS) / SRA PACA.
+- Saint-Pierre-lès-Martigues : non prioritaire, et hors des 56 dalles (`DECISIONS.md`,
+  « Table `sites` minimale »).
 
 ## Points ouverts
 
+- Travaux de M. Valenciano sur Ugium et Castelveyre (thèse 2015, rapports 2010 à 2023) : hors
+  corpus sans l'accord de l'auteur ; rapports consultables à la DRAC PACA.
+- Figures de l'article de *Gallia* 2026 et photos du dépliant, sous droits : lien seulement (Nakala : déjà
+  libre, CC BY-SA 4.0 ; HAL `hal-05750431` : notice en CC BY-NC-ND 4.0). Les tracés publiés n'en dépendent
+  plus (`DECISIONS.md`, « Voies à ornières et nécropole »).
 - CI : exécuter `pytest` dans le container Docker dès que les tests lisent des données réelles
   (`DECISIONS.md`, « CI »).
 - Licence du plan du BCH (`plan_archeologique.jpg`) : à vérifier sur OpenEdition ; si « tous
@@ -126,13 +162,19 @@ versionnés.
 ## v2
 
 - Autres méthodes de détection et embeddings préentraînés (ImageNet / DINOv2)
-- P(historique) calibré
+- P(historique) calibré : apprentissage sur les traces visibles (`visible_mnt`), pondérées par leur
+  confiance, sans leur position ; test sur un ensemble de sites jamais vu
 - Interface pro de relecture, lot commun relu en aveugle, kappa, confirmation terrain
 - Ollama vs Mistral (si non fait en S3)
 - cAdvisor, `nvidia_gpu_exporter`, tableaux Grafana (dont source PostgreSQL MLflow)
 - Photos historiques par millésime, Nakala, ZPPA
-- Calibration du tampon du masque bâti par la rugosité du MNT
 - Voies (squelettisation + chemins de moindre coût) ; photogrammétrie sur clichés anciens
 - Prévision des vestiges enfouis (Patriarche via un partenaire) ; 3D (iTowns)
-- Passage au département (MNT IGN 50 cm)
+- Passage au département (MNT IGN 50 cm) :
+  - à relancer tel quel : MNT et masque (`dvc repro`), table `dalles`, marge du masque
+    (`explore/06_marge_masque.py`)
+  - à adapter : liste des dalles (56 noms écrits à la main dans `download.py`, à remplacer par une requête
+    WFS sur l'emprise), ensembles des Monuments historiques (9 références écrites à la main)
+  - à ne pas refaire à la main : tracés de `sites_manuels.csv`, propres à Saint-Blaise ; ailleurs, Mérimée,
+    AC1 et BD TOPO seulement
 - Evidently (contrôle ponctuel avant un nouveau département)

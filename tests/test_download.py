@@ -4,6 +4,7 @@ from collections.abc import Callable
 from fnmatch import fnmatch
 from pathlib import Path
 from urllib.error import URLError
+from urllib.request import OpenerDirector
 
 import pytest
 
@@ -34,7 +35,7 @@ def _coupure(url: str, path: Path) -> None:
 
 
 def test_liste_dalles_coherente() -> None:
-    assert len(DALLES) == len(set(DALLES)) == 55
+    assert len(DALLES) == len(set(DALLES)) == 56
     assert all(fnmatch(nom, TILE_GLOB) for nom in DALLES)
     assert set(download.GEOPF_EDITIONS) <= set(DALLES)
 
@@ -89,6 +90,14 @@ def test_download_all(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert download_all(out, DALLES[:3]) == 3
     assert sorted(p.name for p in out.iterdir()) == sorted(DALLES[:3])
+
+
+def test_annoncer_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    clients: list[OpenerDirector] = []
+    monkeypatch.setattr(download, "install_opener", clients.append)
+
+    download.annoncer_client()
+    assert clients[0].addheaders == [("User-Agent", download.USER_AGENT)]
 
 
 def test_main_succes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

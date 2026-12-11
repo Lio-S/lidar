@@ -10,7 +10,8 @@ import pytest
 import shapely
 from shapely.geometry import box
 
-from lidar_arch.constants import CRS_EPSG, SITES_MANUELS, WGS84_EPSG
+from lidar_arch.constants import CRS_EPSG, ENSEMBLES_MONUMENTS, SITES_MANUELS, WGS84_EPSG
+from lidar_arch.data.download import DALLES
 from lidar_arch.db.schema import init_db
 from lidar_arch.db.sites import (
     COLONNES_REPONSE,
@@ -37,6 +38,8 @@ MERIMEE_ENTETE = (
 )
 # Rempart hellénistique : « plus de 400 m » (dépliant 2012), « plus de 450 m » (Gallia 2026)
 LONGUEUR_MIN_REMPART_M = 400
+# Zone large de la nécropole : surface attendue, les tombes ne sont pas publiées une à une
+SURFACE_NECROPOLE_M2 = (50_000, 65_000)
 
 
 def _ecrire_merimee(chemin: Path, nom_oppidum: str = "Oppidum Saint-Blaise") -> Path:
@@ -139,6 +142,7 @@ def test_sites_monuments(sources: dict[str, Path]) -> None:
     assert list(monuments.columns) == list(SITES_COLONNES)
     oppidum = monuments.set_index("id").loc[OPPIDUM]
     assert oppidum["nom"] == "Oppidum Saint-Blaise"
+    assert oppidum["ensemble"] == "Saint-Blaise"
     assert oppidum["type"] == "site archéologique, oppidum"
     assert (oppidum["debut"], oppidum["fin"]) == (301, 500)
     assert oppidum["periode_texte"] == "4e s.;5e s."
@@ -155,6 +159,15 @@ def test_sites_monuments_emprise_sans_notice(sources: dict[str, Path]) -> None:
         sites_monuments(ac1, lire_merimee(sources["merimee_csv"], [OPPIDUM]))
 
 
+def test_sites_monuments_sans_ensemble(
+    sources: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delitem(ENSEMBLES_MONUMENTS, CHAPELLE)
+    ac1 = lire_ac1(sources["ac1_path"])
+    with pytest.raises(ValueError, match=f"ENSEMBLES_MONUMENTS.*{CHAPELLE}"):
+        sites_monuments(ac1, lire_merimee(sources["merimee_csv"], list(ac1.index)))
+
+
 def test_lire_sites_manuels_colonnes_invalides(tmp_path: Path) -> None:
     chemin = tmp_path / "manuels.csv"
     chemin.write_text("id,nom\nSB-X,x\n", encoding="utf-8")
@@ -168,21 +181,56 @@ def test_lire_sites_manuels_colonnes_invalides(tmp_path: Path) -> None:
 def test_sites_manuels_versionnes() -> None:
     manuels = lire_sites_manuels(RACINE / SITES_MANUELS)
     assert manuels["id"].is_unique
-    assert all(re.fullmatch(r"SB-[A-Z0-9-]+", site_id) for site_id in manuels["id"])
+    assert all(re.fullmatch(r"(SB|MA)-[A-Z0-9-]+", site_id) for site_id in manuels["id"])
     assert manuels[["nom", "source", "geometrie_wkt"]].notna().all().all()
     assert manuels["confiance"].isin(["haute", "moyenne", "faible"]).all()
+    assert manuels["ensemble"].isin({*ENSEMBLES_MONUMENTS.values(), "Martigues"}).all()
     datees = manuels.dropna(subset=["debut", "fin"])
     assert (datees["debut"] <= datees["fin"]).all()
     geometries = shapely.from_wkt(manuels["geometrie_wkt"].to_numpy())
     assert shapely.is_valid(geometries).all()
 
 
-def test_rempart_hellenistique() -> None:
+def test_rempart_oppidum() -> None:
     manuels = lire_sites_manuels(RACINE / SITES_MANUELS).set_index("id")
-    rempart = manuels.loc["SB-REMPART-HELLENISTIQUE"]
-    assert (rempart["debut"], rempart["fin"]) == (-200, -101)  # IIe s. av. J.-C.
+    rempart = manuels.loc["SB-REMPART"]
+    assert (rempart["debut"], rempart["fin"]) == (-700, 700)  # VIIe s. av. – VIIe s. apr. J.-C.
+    for phase in ("archaïque", "hellénistique", "tardo-antique"):
+        assert phase in rempart["periode_texte"]  # seul champ de datation lu par l'agent
     trace = shapely.from_wkt(rempart["geometrie_wkt"])
     assert trace.length > LONGUEUR_MIN_REMPART_M
+
+
+def test_sites_de_l_oppidum() -> None:
+    manuels = lire_sites_manuels(RACINE / SITES_MANUELS).set_index("id")
+    castelveyre, voies, necropole = (
+        manuels.loc[site_id] for site_id in ("SB-CASTELVEYRE", "SB-VOIES-ORNIERES", "SB-NECROPOLE")
+    )
+    assert (castelveyre["debut"], castelveyre["fin"]) == (1001, 1400)  # XIe – XIVe s.
+    assert (necropole["debut"], necropole["fin"]) == (401, 800)  # Ve – VIIIe s.
+    assert pd.isna(voies["debut"]) and pd.isna(voies["fin"])  # aucune date chiffrée publiée
+    village = shapely.from_wkt(castelveyre["geometrie_wkt"])
+    assert village.contains(shapely.Point(860_497, 6_264_684))  # chapelle Saint-Blaise
+    zone = shapely.from_wkt(necropole["geometrie_wkt"])
+    assert zone.geom_type == "Polygon"
+    assert SURFACE_NECROPOLE_M2[0] < zone.area < SURFACE_NECROPOLE_M2[1]
+    assert zone.disjoint(village)
+    assert shapely.from_wkt(voies["geometrie_wkt"]).geom_type == "MultiLineString"
+
+
+def test_aucun_trace_de_figure_sous_droits() -> None:
+    """Les tracés lus sur la Fig. 1 de Gallia 2026 (droits réservés) restent en local."""
+    manuels = lire_sites_manuels(RACINE / SITES_MANUELS).set_index("id")
+    sources = manuels.loc[["SB-VOIES-ORNIERES", "SB-NECROPOLE"], ["source", "geometrie_source"]]
+    assert not sources.apply(lambda col: col.str.contains("Fig. 1", regex=False)).any().any()
+
+
+def test_site_de_tholon() -> None:
+    tholon = lire_sites_manuels(RACINE / SITES_MANUELS).set_index("id").loc["MA-THOLON"]
+    assert (tholon["debut"], tholon["fin"]) == (-100, 450)  # Ier s. av. – début du Ve s. apr. J.-C.
+    assert any("0866_6261" in nom for nom in DALLES)
+    terrain = shapely.from_wkt(tholon["geometrie_wkt"])
+    assert shapely.box(866_000, 6_260_000, 867_000, 6_261_000).contains(terrain)
 
 
 # --- Remplissage et requête spatiale --------------------------------------------------------
