@@ -75,7 +75,9 @@ _TABLES = [
     """
     CREATE TABLE IF NOT EXISTS images (
         id          VARCHAR PRIMARY KEY,   -- source:repère, ex : commons:…, gallia2026:fig-01
-        site_id     VARCHAR NOT NULL REFERENCES sites(id),
+        site_id     VARCHAR REFERENCES sites(id),  -- null si l'image ne montre pas un site connu
+        commune     VARCHAR,               -- code INSEE ; null si l'image couvre plusieurs communes
+        departement VARCHAR NOT NULL,      -- code du département
         sujet       VARCHAR NOT NULL,      -- partie du site montrée : tour sud, chapelle, nécropole…
         type        VARCHAR NOT NULL,      -- voir CHECK
         legende     VARCHAR NOT NULL,
@@ -88,7 +90,11 @@ _TABLES = [
         licence     VARCHAR NOT NULL,      -- licence libre, ou « droits réservés », « à vérifier »
         affichable  BOOLEAN NOT NULL,      -- licence libre ; sinon la vitrine ne montre qu'un lien
         consulte_le DATE NOT NULL,
-        CHECK (type IN ('photo', 'photo aérienne', 'plan', 'coupe', 'dessin', 'graphique')),
+        CHECK (type IN ('photo', 'photo aérienne', 'plan', 'coupe', 'dessin', 'graphique',
+                        'carte', 'peinture')),
+        -- lieu le plus précis connu : un site est dans une commune, une commune dans le département
+        CHECK (site_id IS NULL OR commune IS NOT NULL),
+        CHECK (commune IS NULL OR starts_with(commune, departement)),
         -- les licences CC BY-SA imposent de citer l'auteur et la source
         CHECK (NOT affichable OR (auteur IS NOT NULL AND page_url IS NOT NULL))
     )

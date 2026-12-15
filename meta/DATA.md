@@ -20,7 +20,8 @@ pas : OpenEdition répond 200 même quand son filtre anti-robots masque la page.
 | Servitudes AC1 (API Carto, module GPU) | `https://apicarto.ign.fr/api/gpu/generateur-sup-s` ; conditions : https://www.geoportail-urbanisme.gouv.fr/cgu/ | Licence Ouverte | extraites 2026-11-29 | emprises des monuments | utilisée |
 | ArkeOpen (API GraphQL `https://arkeopen.org/gql/v1/graphql`) | https://arkeopen.org ; 6 bases dans l'emprise, DOI dans `sources.csv` (`arkeopen-…`) | par base : CC BY-NC 4.0, une en CC BY-NC-SA 4.0 | requête 2026-12-14 | attributs de `sites` (périodes, types, bibliographie) | utilisée |
 | POP, base Mémoire (photographies des Monuments historiques) | https://pop.culture.gouv.fr | notices Licence Ouverte 2.0 ; photographies sous droits | extraites 2026-12-10 | `images` (métadonnées et lien) | utilisée |
-| Wikimedia Commons | https://commons.wikimedia.org/wiki/Category:Oppidum_de_Saint-Blaise | par image : CC BY-SA 3.0 ou 4.0 | extraites 2026-12-10 | `images` (affichables avec auteur et licence) | utilisée |
+| Wikimedia Commons | https://commons.wikimedia.org/wiki/Category:Oppidum_de_Saint-Blaise ; images des 13 pages Wikipédia du corpus | par image : CC BY 2.0 ou 4.0, CC BY-SA 3.0 ou 4.0, domaine public | extraites 2026-12-10 et 2026-12-14 | `images` (affichables avec auteur et licence) | utilisée |
+| POP, base Joconde (collections des musées de France) | https://pop.culture.gouv.fr ; plaque de Carle Naudot : https://pop.culture.gouv.fr/notice/joconde/M0903000872 | notices Licence Ouverte 2.0 ; images : demande au musée | 2026-12-14 | `images` (lien seulement) | utilisée |
 | MyProvence (Provence Tourisme) | https://www.myprovence.fr/article/visite-saint-blaise | reproduction interdite | 2026-12-10 | `images` (lien seulement) | utilisée |
 | ZPPA | DRAC PACA : https://www.culture.gouv.fr/regions/drac-provence-alpes-cote-d-azur/politique-et-actions-culturelles/archeologie/zones-de-presomption-de-prescription-archeologique ; Atlas des patrimoines http://atlas.patrimoines.culture.fr (à vérifier : 503) | à vérifier | — | outil agent | v2 |
 | PACTOLS (Frantiq) | https://pactols.frantiq.fr | à vérifier | — | normalisation des périodes | prévue (S1–S2) |
@@ -118,19 +119,20 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
   (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
   l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
-- **`sources.csv`** (table `sources`) : 66 sources, avec auteur, adresse, licence, texte admis ou non
+- **`sources.csv`** (table `sources`) : 67 sources, avec auteur, adresse, licence, texte admis ou non
   dans le corpus RAG (`corpus`), date de vérification.
   - 49 admises au corpus : 13 pages Wikipédia et 36 publications, ces dernières « à vérifier » tant que
     le texte n'est pas téléchargé (8 le sont).
-  - 17 citées hors corpus (fiches, images, itinéraire, données, 6 bases ArkeOpen) ; une seule reste à
+  - 18 citées hors corpus (fiches, images, itinéraire, données, 6 bases ArkeOpen) ; une seule reste à
     vérifier, le plan du BCH (auteur, figure, licence).
 - **`itineraires.csv`** (table `itineraires`) : routes antiques supposées, une ligne à ce jour. Identifiant
   Itiner-e, certitude, période, tracé en Lambert 93. Contrôle : `tests/test_itineraires.py`.
-- **`images.csv`** (table `images`) : 209 images de 10 sites, **métadonnées seulement** (site, sujet,
-  type, légende, année de prise de vue ou vide, auteur, source, repère, adresses, licence). 74 sont
-  sous licence libre, donc affichables. Sources : Commons 68, Nakala 6 (affichables) ; POP 84,
-  *Gallia* 38, dépliant 7, MyProvence 5, plan du BCH 1 (lien seulement). Contrôle :
-  `tests/test_images.py`.
+- **`images.csv`** (table `images`) : 216 images, **métadonnées seulement** (lieu, sujet, type,
+  légende, année de prise de vue ou vide, auteur, source, repère, adresses, licence). Lieu le plus
+  précis connu : site (211 images, 10 sites), sinon commune (code INSEE, 2), sinon département seul
+  (3 : étangs partagés entre communes, carte des peuples). 80 sont sous licence libre, donc
+  affichables. Sources : Commons 74, Nakala 6 (affichables) ; POP 84, *Gallia* 38, dépliant 7,
+  MyProvence 5, plan du BCH 1, Joconde 1 (lien seulement). Contrôle : `tests/test_images.py`.
 - **`arkeopen_correspondance.csv`** : 39 enregistrements ArkeOpen (`<base>-<identifiant>`) ;
   11 rattachés à un site de `sites` (référence Mérimée, `SB-…` ou `MA-…`), 28 exclus avec motif.
   Contrôle : `tests/test_arkeopen_correspondance.py` (site connu, base présente dans `sources.csv`).
@@ -140,7 +142,9 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
 `uv run python explore/05_images.py > explore/reports/images.txt` interroge Commons (référence
 Mérimée et catégories) et POP pour chaque Monument historique, et écrit des **candidats** dans
 `data/external/images/candidats.csv`. Site, sujet et légende sont ensuite relus à la main : POP range
-par exemple un plan des fouilles de Saint-Blaise avec l'enceinte du village. Aucun fichier image
+par exemple un plan des fouilles de Saint-Blaise avec l'enceinte du village. Les images des pages
+Wikipédia du corpus ont été relues de la même façon (2026-12-14) : licence lue sur la page Commons de
+chaque fichier, et sur la notice d'origine quand elle est citée. Aucun fichier image
 n'est téléchargé ni versionné.
 
 Sans image à ce jour : Castelveyre, voies à ornières, ancienne maison des consuls, Tholon.

@@ -35,6 +35,46 @@ et des colonnes inversées.
 réponses de l'agent. Ses positions, imprécises par choix du contributeur (risque de pillage) et
 parfois fausses, ne doivent ni dessiner un site ni servir d'exemple positif.
 
+## 2026-12 — Images : lieu le plus précis (site, commune, département)
+
+**Constat** (2026-12-14) : les 13 pages Wikipédia du corpus montrent 39 images, hors icônes et cartes
+de situation. 18 sont déjà dans `images.csv`. Plusieurs autres n'ont pas de site : Table de Peutinger,
+carte des peuples de la Provence, étangs, tableau de Ziem.
+
+**Décision** :
+
+- Une image est rattachée au lieu le plus précis connu :
+  - un site de la table `sites` ;
+  - sinon une commune (code INSEE) ;
+  - sinon le département seul, pour une image qui couvre plusieurs communes (étangs de Lavalduc et
+    du Pourra, carte des peuples).
+
+  Commune et département sont aussi renseignés pour les images de site.
+- La fiche d'un site montre les images du site ; les images de contexte viennent ensuite, celles de la
+  commune d'abord, puis celles du département (`images_de_contexte`).
+- Licences affichables ajoutées : CC BY 2.0, CC BY 4.0 et domaine public. Types ajoutés : carte et
+  peinture.
+- 7 images ajoutées :
+  - clocher de Saint-Sauveur (site) ;
+  - plaque de verre de Carle Naudot montrant l'Hauture (site, lien seulement) ;
+  - Table de Peutinger (commune de Fos-sur-Mer) ;
+  - *Moulin de Saint-Mitre* de Félix Ziem (commune de Saint-Mitre-les-Remparts) ;
+  - carte des peuples de la Provence et deux étangs (département).
+- Écartées :
+  - deux photos de Saint-Sauveur sans auteur ;
+  - une vue générale de Fos (toits modernes) ;
+  - les cartes d'occupation des sols et d'OpenStreetMap ;
+  - les vues du port et de la faune.
+
+**Raison** : le département seul (plus de 5 000 km²) ne permettrait pas de choisir les images
+d'une fiche. Le site, quand il est connu, garde la précision ; la commune suffit pour le contexte
+local. La hiérarchie servira aussi au passage au département (v2).
+
+**Cas de la plaque de l'Hauture** : Commons la publie en CC BY-SA 4.0 au nom de la personne qui l'a
+numérisée. La notice Joconde (musée camarguais, Arles) donne pour auteur Carle Naudot (1880-1948),
+dont l'œuvre est dans le domaine public depuis 2019, mais elle demande d'écrire au musée pour
+réutiliser l'image. Licence « à vérifier », donc lien seulement, jusqu'à la réponse du musée.
+
 ## 2026-12 — Wikipédia : 13 pages, version citée, sections hors sujet retirées
 
 **Décision** :
@@ -276,13 +316,14 @@ Persée et *Archéologie médiévale* en apportent 31, de 1937 à 2017. La démo
 **Décision** :
 
 - Deux tables, remplies par deux fichiers versionnés : `sources` (`sources.csv`) et `images`
-  (`images.csv`). Une image a un site, un sujet, un type, une légende, une année, un auteur, une source
-  et une licence.
-- L'affichage est **déduit de la licence** (`LICENCES_LIBRES`), jamais saisi à la main : CC BY-SA →
-  image affichée avec auteur et licence ; tout le reste → lien vers la page d'origine.
+  (`images.csv`). Une image a un lieu, un sujet, un type, une légende, une année, un auteur, une source
+  et une licence (lieu : « Images : lieu le plus précis », 2026-12).
+- L'affichage est **déduit de la licence** (`LICENCES_LIBRES`), jamais saisi à la main : licence
+  libre → image affichée avec auteur et licence ; tout le reste → lien vers la page d'origine.
 - Aucun fichier image sous droits dans Git. L'année reste vide quand la source ne la donne pas.
 - Collecte automatique sur Wikimedia Commons et POP (`explore/05_images.py`), puis relecture à la main.
-- Les images ne passent pas par le RAG : la fiche les trouve par requête SQL sur le site.
+- Les images ne passent pas par le RAG : la fiche les trouve par requête SQL sur le site (puis sur la
+  commune et le département).
 
 **Raison** : l'article de *Gallia* autorise la réutilisation de son texte (CC BY-SA 4.0), pas de ses
 figures ; les photos de Commons sont publiées sous licence libre par leurs auteurs. Le même site

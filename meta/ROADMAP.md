@@ -48,7 +48,8 @@ code, faite par le porteur du projet.
   `data/reference/corpus/` (`DATA.md`, « Corpus RAG ») — *manuel*
 - [x] Pages Wikipédia utiles ajoutées à la liste : 13 pages (oppidum, Saint-Mitre, Fos-sur-Mer et son
   château, cinq étangs, Maritima, Avatiques, fosses mariennes, Henri Rolland), version citée par lien
-  permanent, texte par `python -m lidar_arch.rag.wikipedia` (`DECISIONS.md`, « Wikipédia »)
+  permanent, texte par `python -m lidar_arch.rag.wikipedia` (`DECISIONS.md`, « Wikipédia ») ; 7 de leurs
+  images ajoutées à `images.csv`, rattachées au site, à la commune ou au département
 - [x] Table `chunks` : découpage en passages, embeddings `multilingual-e5-small` en local, index `fts`
   + recherche vectorielle exacte (`DECISIONS.md`, « Recherche RAG ») ; 471 passages des 21 textes présents
 - [x] Recherche RAG (plein texte + vectorielle, fusion RRF), testée (`pytest`) ; 14 questions de visiteur :
