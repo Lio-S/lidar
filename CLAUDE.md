@@ -53,7 +53,7 @@ lidar/
 ├── meta/                       ← ROADMAP, ARCHITECTURE, DATA, DECISIONS, THEORY, GLOSSARY
 ├── src/lidar_arch/             ← data/ (MNT, masque), db/ (DuckDB), evaluation/ (métriques)
 ├── tests/                      ← pytest
-├── explore/                    ← scripts d'exploration, rapports, checklist QGIS
+├── explore/                    ← notebooks d'exploration (figures), checklist QGIS
 ├── data/                       ← raw (DVC), reference (Git), external, processed (non versionnés)
 ├── k8s/                        ← MLflow, Prometheus, Grafana (minikube)
 └── terraform/                  ← GitHub

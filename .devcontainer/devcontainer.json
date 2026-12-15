@@ -48,5 +48,5 @@
   // À chaque démarrage : minikube + port-forwards MLflow (5000) / Grafana (3000) / Prometheus (9090)
   "postStartCommand": "bash .devcontainer/post-start.sh",
   // Installe lidar_arch en éditable depuis le workspace monté (deps déjà dans l'image)
-  "postCreateCommand": "uv sync --frozen --extra dev && python3 -m ipykernel install --user --name archaeo-lidar --display-name 'Python (archaeo-lidar)'"
+  "postCreateCommand": "uv sync --frozen --extra dev && python3 -m ipykernel install --user --name archaeo-lidar --display-name 'Python (archaeo-lidar)' && git config filter.sans-sorties.clean 'python3 src/lidar_arch/sorties_notebook.py' && git config filter.sans-sorties.smudge cat && git config filter.sans-sorties.required true"
 }

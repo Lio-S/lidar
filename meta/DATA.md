@@ -74,13 +74,13 @@ Règle : édition **la plus proche après la fin du vol** (2022-09-01).
 mkdir -p data/external/bdtopo && cd data/external/bdtopo
 curl -LO https://data.geopf.fr/telechargement/download/BDTOPO/BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15/BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15.7z
 ```
-Inventaire : `uv run python explore/02_bdtopo_inventaire.py`.
+Inventaire : `explore/02_bdtopo_inventaire.ipynb`.
 
 **Mérimée** : fichier remplacé à chaque mise à jour de la base (date d'export dans le nom,
 constante `MERIMEE_CSV`) ; export utilisé : MD5 `ff4de08728cf18f125619f694787d02c`,
 100 222 717 octets. Séparateur `|`, 78 colonnes, 46 785 notices (2 278 sans coordonnées) ;
 `coordonnees_au_format_WGS84` (`lat,lon`), `COG_Insee_lors_de_la_protection` (codes séparés
-par `;`). Analyse : `explore/03_merimee.py`.
+par `;`). Analyse : `explore/03_merimee.ipynb`.
 ```bash
 curl -f -o data/external/merimee/merimee_2026-11-26.csv \
   https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv
@@ -89,7 +89,7 @@ curl -f -o data/external/merimee/merimee_2026-11-26.csv \
 **AC1** : le **générateur** de la servitude est la géométrie du monument (l'assiette de 500 m
 n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I0XDOM`). Variantes
 `-l` (lignes) et `-p` (points), paramètre `geom` (GeoJSON WGS84). Extraction :
-`uv run python explore/04_ac1.py > explore/reports/ac1.txt` →
+`explore/04_ac1.ipynb` (`RAFRAICHIR = True` pour interroger de nouveau le service) →
 `data/external/ac1/ac1_generateurs_emprise.geojson`, date dans chaque objet (`extrait_le`).
 
 ## Références de Saint-Blaise (`data/reference/saint_blaise/`)
@@ -117,7 +117,7 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   nécropole (zone large), agglomération antique de Tholon (`DECISIONS.md`, « Table `sites` minimale »).
 - **`masque_zones.csv`** : zones ajoutées au masque, une par ligne (`role` : `exclusion` ou `protection`,
   nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
-  (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
+  (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.ipynb`, à relancer si
   l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
 - **`sources.csv`** (table `sources`) : 67 sources, avec auteur, adresse, licence, texte admis ou non
   dans le corpus RAG (`corpus`), date de vérification.
@@ -139,7 +139,7 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
 
 ## Images des sites — collecte
 
-`uv run python explore/05_images.py > explore/reports/images.txt` interroge Commons (référence
+`explore/05_images.ipynb` (`RAFRAICHIR = True`) interroge Commons (référence
 Mérimée et catégories) et POP pour chaque Monument historique, et écrit des **candidats** dans
 `data/external/images/candidats.csv`. Site, sujet et légende sont ensuite relus à la main : POP range
 par exemple un plan des fouilles de Saint-Blaise avec l'enceinte du village. Les images des pages
@@ -151,7 +151,7 @@ Sans image à ce jour : Castelveyre, voies à ornières, ancienne maison des con
 
 ## ArkeOpen — source d'attributs
 
-- Données ouvertes d'ArkeoGIS. `uv run python explore/11_arkeopen.py > explore/reports/arkeopen.txt`
+- Données ouvertes d'ArkeoGIS. `explore/11_arkeopen.ipynb` (`RAFRAICHIR = True`)
   interroge l'API GraphQL sur l'union des 56 dalles et écrit les **attributs** (base, nom, commune,
   datations, caractéristiques, bibliographie) dans `data/external/arkeopen/sites_emprise.json`
   (hors Git). La position sert seulement au serveur pour choisir les enregistrements : la requête

@@ -53,10 +53,10 @@ code.
 - [x] Table `chunks` : découpage en passages, embeddings `multilingual-e5-small` en local, index `fts`
   + recherche vectorielle exacte (`DECISIONS.md`, « Recherche RAG ») ; 471 passages des 21 textes présents
 - [x] Recherche RAG (plein texte + vectorielle, fusion RRF), testée (`pytest`) ; 14 questions de visiteur :
-  bonne source parmi les 5 premiers passages pour les 14 (`explore/10_embeddings_rag.py`),
+  bonne source parmi les 5 premiers passages pour les 14 (`explore/10_embeddings_rag.ipynb`),
   Wikipédia comprise
 - [x] ArkeOpen (2 h max, sinon S4) : requête GraphQL sur les 56 dalles, attributs seulement
-  (`explore/11_arkeopen.py`) ; 39 enregistrements de 6 bases, 11 rattachés à `sites` dans
+  (`explore/11_arkeopen.ipynb`) ; 39 enregistrements de 6 bases, 11 rattachés à `sites` dans
   `arkeopen_correspondance.csv`, 28 exclus avec motif (sites absents de `sites`, candidats S4) ;
   licences et DOI des bases dans `sources.csv` ; **coordonnées ArkeOpen jamais utilisées** comme
   géométrie ni comme positifs
@@ -129,7 +129,7 @@ ombré, `.points` versionnés.
   HAL ; `DATA.md`, « Publications relevées »). Sites non aménagés pour la visite : avis du SRA avant de
   les localiser dans la vitrine
 - [x] Masque : terrains de sport exclus, oppidum, rempart, Castelveyre et Tholon protégés
-  (`explore/08_zones_masque.py`)
+  (`explore/08_zones_masque.ipynb`)
 - [ ] Masque : reste de la BD TOPO (bâtiments, cimetières, réservoirs), Hauture, Saint-Mitre, chapelle
   Saint-Michel ; tampon de 2 m à revoir pour la BD TOPO et les couches à 4 m (`DECISIONS.md`) ; surface
   utile du gain
@@ -188,9 +188,9 @@ ombré, `.points` versionnés.
 - Prévision des vestiges enfouis (Patriarche via un partenaire) ; 3D (iTowns)
 - Passage au département (MNT IGN 50 cm) :
   - à relancer tel quel : MNT et masque (`dvc repro`), table `dalles`, marge du masque
-    (`explore/06_marge_masque.py`), terrains de sport (`explore/08_zones_masque.py`, sur les dalles de la
+    (`explore/06_marge_masque.ipynb`), terrains de sport (`explore/08_zones_masque.ipynb`, sur les dalles de la
     table `dalles`)
-  - à adapter : sites à protéger (`PROTEGES` dans `explore/08_zones_masque.py`), liste des dalles (56 noms écrits à la main dans `download.py`, à remplacer par une requête
+  - à adapter : sites à protéger (`PROTEGES` dans `explore/08_zones_masque.ipynb`), liste des dalles (56 noms écrits à la main dans `download.py`, à remplacer par une requête
     WFS sur l'emprise), ensembles des Monuments historiques (9 références écrites à la main)
   - à ne pas refaire à la main : tracés de `sites_manuels.csv`, propres à Saint-Blaise ; ailleurs, Mérimée,
     AC1 et BD TOPO seulement

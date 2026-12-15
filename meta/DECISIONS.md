@@ -2,6 +2,35 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Notebooks : figures versionnées, sorties filtrées
+
+**Décision** :
+
+- Les explorations de `explore/` sont des notebooks (`01` à `11`), avec des figures : cartes sur relief
+  ombré, graphiques, tableaux. Ils remplacent les scripts et leurs rapports texte
+  (`explore/reports/*.txt`). Ceux de 02 à 11 se terminent par « À retenir ».
+- Un filtre Git (`.gitattributes`, `src/lidar_arch/sorties_notebook.py`) retire les sorties d'un
+  notebook au `git add`, sauf s'il porte dans ses métadonnées
+  `"lidar_arch": {"sorties_versionnees": true}`. La CI refuse un notebook qui a des sorties sans ce
+  marqueur (clone où le filtre n'est pas configuré).
+- Le marqueur est réservé aux notebooks qui ne montrent que des données connues et publiées : dalles,
+  BD TOPO, Mérimée, AC1, images, sites de `sites_manuels.csv`, attributs ArkeOpen, corpus. Un notebook
+  qui montre des détections, des cartes de score ou les tombes de la nécropole n'est pas marqué.
+  ArkeOpen : aucune carte des positions.
+- Le relief ombré des cartes vient du MNT, par `lidar_arch.visualisation` (lumière du nord-ouest, à 45°).
+- Relance : `uv run jupyter nbconvert --to notebook --execute --inplace explore/<notebook>.ipynb`. Les
+  extractions d'API (04, 05, 11) sont relues tant que `RAFRAICHIR = False`.
+
+**Raison** : un tableau de chiffres explique mal un tracé ou une marge ; une figure les montre. Les
+sorties versionnées se lisent sur GitHub sans relancer les calculs (lecture des LAZ, téléchargement de
+modèles). Le filtre applique par défaut la règle du modèle de menace : un oubli retire des sorties, il
+n'en publie pas.
+
+**Coût** : de 0,1 à 1,8 Mo par notebook à cause des images, environ 10 Mo pour les onze ; chaque
+nouvelle version des figures s'ajoute à l'historique.
+
+---
+
 ## 2026-12 — ArkeOpen : requête sur les 56 dalles, attributs seulement
 
 **Constat** (2026-12-14) : l'API GraphQL publique d'ArkeOpen (celle du site) renvoie 39
@@ -13,7 +42,7 @@ et des colonnes inversées.
 
 **Décision** :
 
-- Requête sur l'union des 56 dalles (`explore/11_arkeopen.py`) plutôt qu'un export CSV : la
+- Requête sur l'union des 56 dalles (`explore/11_arkeopen.ipynb`) plutôt qu'un export CSV : la
   sélection se fait côté serveur, et la réponse ne contient aucune coordonnée. Attributs écrits
   dans `data/external/arkeopen/` (hors Git).
 - Chaque enregistrement est rattaché ou exclu dans `arkeopen_correspondance.csv`. Le rattachement
@@ -157,7 +186,7 @@ expérimentale, au risque de corrompre la base. Il deviendra utile au-delà d'en
 vectoriel, les reformulations et les mots mal lus par l'OCR (« Saint-Biaise »). La RRF n'a pas de
 poids à régler.
 
-**Choix du modèle d'embeddings** (2026-12-14, `explore/10_embeddings_rag.py`) : 14 questions de
+**Choix du modèle d'embeddings** (2026-12-14, `explore/10_embeddings_rag.ipynb`) : 14 questions de
 visiteur, chacune avec ses textes attendus ; recherche vectorielle seule sur les 376 passages des
 8 textes disponibles, limitée à 2 cœurs comme Streamlit Community Cloud.
 
@@ -171,7 +200,8 @@ visiteur, chacune avec ses textes attendus ; recherche vectorielle seule sur les
 Le petit modèle fait aussi bien que les deux modèles moyens. Le grand classe mieux les bons passages
 mais manque une question (rang 10), indexe dix fois plus lentement et approche les 2,7 Go de
 Streamlit. Mémoire mesurée sur tout le processus, indexation comprise ; avec e5-small, une question
-seule fait passer le processus de 129 à 958 Mo.
+seule fait passer le processus de 129 à 958 Mo. Mesures refaites le 2026-12-15 dans le notebook :
+mêmes rangs, temps à 15 % près.
 
 ## 2026-12 — Masque : terrains de sport exclus, sites protégés dès maintenant
 
@@ -188,7 +218,7 @@ murs hauts. La répartition décidée en novembre prévoyait les deux cas, mais 
   nécropole n'est pas protégée : zone large et peu sûre, où rien n'est masqué aujourd'hui.
 - **Règle** : `masque = (bâti + tampon, hors protection) OU terrains de sport`.
 - **Zones versionnées** dans `data/reference/saint_blaise/masque_zones.csv`, produites par
-  `explore/08_zones_masque.py` : `dvc repro` et la CI n'ont pas besoin de la BD TOPO.
+  `explore/08_zones_masque.ipynb` : `dvc repro` et la CI n'ont pas besoin de la BD TOPO.
 
 **Contrôle** : stade exclu, rempart libre, chapelle exclue ; testé dans `tests/test_building_mask.py`.
 
@@ -203,7 +233,7 @@ droits. Les publier demandait l'accord de l'auteur.
 **Décision** :
 
 - **Voies** (`SB-VOIES-ORNIERES`) : relevées de nouveau au creux du sillon sur le relief LiDAR à 0,25 m, une
-  fois la pente retirée (`explore/07_voies_ornieres.py`). Existence et direction : Bessac 1980, Fig. 2
+  fois la pente retirée (`explore/07_voies_ornieres.ipynb`). Existence et direction : Bessac 1980, Fig. 2
   (« Chemin à ornières », CC BY-NC-SA 3.0). Ce plan est schématique (écart moyen de 4 m au rempart, 15 m au
   maximum) : il identifie, il ne donne pas le tracé.
   - Quatre tracés : voie est (320 m, dont 23 m sur la photographie aérienne de l'IGN), sa branche est (30 m),
@@ -216,7 +246,7 @@ droits. Les publier demandait l'accord de l'auteur.
     une seconde branche au sud-est (24 m) et la fin de la branche est ne sont pas assez nets sur le relief :
     non tracés. Écart médian avec la figure : 0,1 m sur la voie est, 3,7 m sur la branche.
   - Une ligne par voie : les deux ornières (8 à 25 cm de large, écartées de 1,50 à 1,70 m) ne se séparent pas
-    avec 12 points sol par m². Le double trait de QGIS (`explore/09_couches_qgis.py`) est un dessin.
+    avec 12 points sol par m². Le double trait de QGIS (`explore/09_couches_qgis.ipynb`) est un dessin.
   - Premier relevé du 2026-12-11 (291 m et 54 m) remplacé : mesuré sans retirer la pente, il jugeait
     illisibles 110 m de la voie est et la fourche.
 - **Nécropole** (`SB-NECROPOLE`) : une zone large (5,6 ha, confiance faible) remplace les tombes. Aucun plan
@@ -321,7 +351,7 @@ Persée et *Archéologie médiévale* en apportent 31, de 1937 à 2017. La démo
 - L'affichage est **déduit de la licence** (`LICENCES_LIBRES`), jamais saisi à la main : licence
   libre → image affichée avec auteur et licence ; tout le reste → lien vers la page d'origine.
 - Aucun fichier image sous droits dans Git. L'année reste vide quand la source ne la donne pas.
-- Collecte automatique sur Wikimedia Commons et POP (`explore/05_images.py`), puis relecture à la main.
+- Collecte automatique sur Wikimedia Commons et POP (`explore/05_images.ipynb`), puis relecture à la main.
 - Les images ne passent pas par le RAG : la fiche les trouve par requête SQL sur le site (puis sur la
   commune et le département).
 
@@ -431,10 +461,10 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 - **Travaux comparables** : aucun ne dérive le masque de la seule classification, aucun ne publie de tampon. WODAN2.0 (Pays-Bas) déclasse les détections dans le bâti et les routes de la carte nationale **après** le modèle ; les tumulus de Galice masquent l'occupation du sol (Sentinel-2) **avant** (33 toits et 9 piscines restent parmi 324 faux positifs).
 - **BD TOPO** : le thème Bâti contient aussi des **vestiges** (`construction_lineaire` « Ruines », « Mur » dont remparts) qu'un masque pris en bloc effacerait.
 
-**Inventaires** (rapports dans `explore/reports/`) :
-- **BD TOPO 2023-03-15** (`bdtopo_inventaire.txt`) : bâti moderne (9 910 bâtiments sur 9 924, 48 terrains de sport, 8 cimetières, 15 réservoirs) ; monuments avec emprise (chapelles, églises, tours de l'Hauture, 2 blockhaus sur `0858_6263`, arènes modernes de Fos ; 112 « Ruines » dont 30 sur l'oppidum, 3 « Mur/Rempart » à l'Hauture) ; l'oppidum n'y est qu'un **point fictif** → son étendue viendra de la table `sites`.
-- **Mérimée, export 2026-11-26** (`merimee.txt`) : 23 notices dans les 5 communes, **9 dans l'emprise** — remparts de l'Hauture (classés 1937), oppidum (1943) et chapelle Saint-Blaise (1939), enceinte de Saint-Mitre (inscrite 1993, absente de la BD TOPO), églises, maison des consuls, chapelle Saint-Michel. Un point par notice, siècles partiels → datation par les plans du site.
-- **AC1, extraites le 2026-11-29** (`ac1.txt`) : le générateur de la servitude est la géométrie du monument ; **9/9 emprises** (oppidum 26,4 ha, enceinte de Saint-Mitre 382 m², remparts de l'Hauture 887 m²). Service sans édition datée (source 2018-01-01) : exception à la règle « édition après le vol », sans conséquence pour des monuments.
+**Inventaires** (sur les 54 dalles de l'époque ; refaits sur les 56 dans `explore/02_bdtopo_inventaire.ipynb`, `03_merimee.ipynb` et `04_ac1.ipynb`) :
+- **BD TOPO 2023-03-15** : bâti moderne (9 910 bâtiments sur 9 924, 48 terrains de sport, 8 cimetières, 15 réservoirs) ; monuments avec emprise (chapelles, églises, tours de l'Hauture, 2 blockhaus sur `0858_6263`, arènes modernes de Fos ; 112 « Ruines » dont 30 sur l'oppidum, 3 « Mur/Rempart » à l'Hauture) ; l'oppidum n'y est qu'un **point fictif** → son étendue viendra de la table `sites`.
+- **Mérimée, export 2026-11-26** : 23 notices dans les 5 communes, **9 dans l'emprise** — remparts de l'Hauture (classés 1937), oppidum (1943) et chapelle Saint-Blaise (1939), enceinte de Saint-Mitre (inscrite 1993, absente de la BD TOPO), églises, maison des consuls, chapelle Saint-Michel. Un point par notice, siècles partiels → datation par les plans du site.
+- **AC1, extraites le 2026-11-29** : le générateur de la servitude est la géométrie du monument ; **9/9 emprises** (oppidum 26,6 ha, enceinte de Saint-Mitre 384 m², remparts de l'Hauture 893 m², surfaces en Lambert 93). Service sans édition datée (source 2018-01-01) : exception à la règle « édition après le vol », sans conséquence pour des monuments.
 
 **Contrôle QGIS** (`explore/controle_qgis.md`) :
 - **Principe** : le MNT ne contient que le sol. Un monument sous un toit ou un mur pris dans des maisons n'y laisse qu'une interpolation → la protection se limite à ce que le MNT peut montrer (remparts libres, ruines sans toit, ressauts, terrasses, oppidum) ; le reste est traité comme le bâti et inscrit dans la table `sites`.
@@ -457,7 +487,7 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première après la fin du vol (2022-09-01).
 - **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`. Première mise en œuvre : « Masque : terrains de sport exclus, sites protégés dès maintenant ».
-- **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2. Première mesure (2026-12-11, 56 dalles, `explore/06_marge_masque.py`) : le relief n'est pas plus perturbé près des bâtiments classés 6 qu'à 20 m (écart local moyen de 12,7 cm à 3 m, 12,5 cm à 10 m et à 20 m), et 10 m retirent 13,2 % du relief, contre 6,8 % pour 3 m et 8,9 % pour 5 m. **Valeur retenue : 2 m** (5,7 % du relief retiré, écart local moyen de 12,8 cm, soit 0,3 cm de plus qu'à 20 m). À revoir en S4 : emprises de la BD TOPO moins précises que les points, et 2 m font moins d'un pixel sur les couches à 4 m.
+- **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2. Première mesure (2026-12-11, 56 dalles, `explore/06_marge_masque.ipynb`) : le relief n'est pas plus perturbé près des bâtiments classés 6 qu'à 20 m (écart local moyen de 12,7 cm à 3 m, 12,5 cm à 10 m et à 20 m), et 10 m retirent 13,2 % du relief, contre 6,8 % pour 3 m et 8,9 % pour 5 m. **Valeur retenue : 2 m** (5,7 % du relief retiré, écart local moyen de 12,8 cm, soit 0,3 cm de plus qu'à 20 m). À revoir en S4 : emprises de la BD TOPO moins précises que les points, et 2 m font moins d'un pixel sur les couches à 4 m.
 
 **Références** :
 - IGN, *LiDAR HD – Descriptif de contenu* : https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf
@@ -600,7 +630,7 @@ Remplacée par « Recentrage » (décision 1) : plus de classification supervis�
 
 ## 2026-04 — Notebooks : exploration uniquement
 
-**Décision** : notebooks et scripts `explore/` pour l'exploration, jamais en production : non testables, versioning difficile, non réutilisables. Un traitement validé est converti en `.py` dans `src/`.
+**Décision** : notebooks et scripts `explore/` pour l'exploration, jamais en production : non testables, versioning difficile, non réutilisables. Un traitement validé est converti en `.py` dans `src/`. Complétée par « Notebooks : figures versionnées, sorties filtrées » (2026-12) : les scripts d'exploration sont devenus des notebooks.
 
 ---
 

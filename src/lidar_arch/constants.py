@@ -9,6 +9,9 @@ from pathlib import Path
 RAW_LIDAR_DIR = Path("data/raw/lidar/saint_blaise")
 DTM_DIR = Path("data/processed/dtm")
 DTM_VRT_NAME = "mnt_saint_blaise.vrt"
+# Relief ombré des cartes (notebooks) : lumière du nord-ouest à 45°, convention cartographique
+OMBRAGE_AZIMUT_DEG = 315.0
+OMBRAGE_HAUTEUR_DEG = 45.0
 BUILDING_MASK_DIR = Path("data/processed/masque_bati")
 BUILDING_MASK_VRT_NAME = "masque_bati_saint_blaise.vrt"
 EXTERNAL_DIR = Path("data/external")
@@ -26,7 +29,7 @@ MERIMEE_SEP = "|"
 AC1_GEOJSON = EXTERNAL_DIR / "ac1" / "ac1_generateurs_emprise.geojson"
 # Sites hors Mérimée (géométrie Lambert 93 en WKT, période et sources), versionnés
 SITES_MANUELS = Path("data/reference/saint_blaise/sites_manuels.csv")
-# Masque bâti : terrains de sport à exclure, sites à protéger (explore/08_zones_masque.py), versionné
+# Masque bâti : terrains de sport à exclure, sites à protéger (explore/08_zones_masque.ipynb), versionné
 MASQUE_ZONES_CSV = Path("data/reference/saint_blaise/masque_zones.csv")
 # Ensemble de chaque Monument historique : la commune ne suffit pas, l'oppidum et le village de
 # Saint-Mitre-les-Remparts ont chacun leur rempart et leur édifice « Saint-Blaise »

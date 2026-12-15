@@ -49,7 +49,18 @@ uv run pytest     # vérifie l'installation
 ## Contribuer
 
 `main` est protégée : toute modification passe par une Pull Request, fusionnable si la CI
-(`ruff → mypy → pytest → build`) est verte.
+(`ruff → mypy → pytest → notebooks → build`) est verte.
+
+Notebooks (`explore/`) : Git n'enregistre pas leurs sorties, sauf pour un notebook marqué
+`sorties_versionnees` (données connues et publiées seulement ; `meta/DECISIONS.md`, « Notebooks »).
+Relance : `uv run jupyter nbconvert --to notebook --execute --inplace explore/<notebook>.ipynb`.
+Le Dev Container configure ce filtre ; pour un clone ouvert hors du conteneur :
+
+```bash
+git config filter.sans-sorties.clean "python3 src/lidar_arch/sorties_notebook.py"
+git config filter.sans-sorties.smudge cat
+git config filter.sans-sorties.required true
+```
 
 ```bash
 git switch main && git pull
@@ -85,7 +96,7 @@ rm .dvc/tmp/gdrive-user-credentials.json
 ├── meta/        # ROADMAP, ARCHITECTURE, DATA (sources), DECISIONS (historique des choix), THEORY, GLOSSARY
 ├── src/         # code (lidar_arch : data, db, evaluation)
 ├── tests/       # pytest
-├── explore/     # exploration, rapports, checklist QGIS
+├── explore/     # notebooks d'exploration, checklist QGIS
 ├── data/        # raw (DVC), reference (Git), external et processed (non versionnés)
 ├── k8s/         # MLflow, Prometheus, Grafana (minikube)
 └── terraform/   # GitHub (protection de main, secret CI)
