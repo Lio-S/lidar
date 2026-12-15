@@ -46,11 +46,14 @@ code, faite par le porteur du projet.
   colonne `corpus`), licences ouvertes ou CC non commerciales
 - [x] Sept premiers textes téléchargés dans un navigateur et déposés dans
   `data/reference/corpus/` (`DATA.md`, « Corpus RAG ») — *manuel*
-- [ ] Pages Wikipédia utiles ajoutées à la liste
+- [x] Pages Wikipédia utiles ajoutées à la liste : 13 pages (oppidum, Saint-Mitre, Fos-sur-Mer et son
+  château, cinq étangs, Maritima, Avatiques, fosses mariennes, Henri Rolland), version citée par lien
+  permanent, texte par `python -m lidar_arch.rag.wikipedia` (`DECISIONS.md`, « Wikipédia »)
 - [x] Table `chunks` : découpage en passages, embeddings `multilingual-e5-small` en local, index `fts`
-  + recherche vectorielle exacte (`DECISIONS.md`, « Recherche RAG ») ; 376 passages des 8 textes présents
+  + recherche vectorielle exacte (`DECISIONS.md`, « Recherche RAG ») ; 471 passages des 21 textes présents
 - [x] Recherche RAG (plein texte + vectorielle, fusion RRF), testée (`pytest`) ; 14 questions de visiteur :
-  bonne source parmi les 5 premiers passages pour les 14 (`explore/10_embeddings_rag.py`)
+  bonne source parmi les 5 premiers passages pour les 14 (`explore/10_embeddings_rag.py`),
+  Wikipédia comprise
 - [x] ArkeOpen (2 h max, sinon S4) : requête GraphQL sur les 56 dalles, attributs seulement
   (`explore/11_arkeopen.py`) ; 39 enregistrements de 6 bases, 11 rattachés à `sites` dans
   `arkeopen_correspondance.csv`, 28 exclus avec motif (sites absents de `sites`, candidats S4) ;

@@ -119,6 +119,48 @@ MOTS_VIDES = (
 RRF_K = 60
 RAG_PROFONDEUR = 20  # candidats lus dans chaque classement avant fusion
 RAG_RESULTATS = 5
+# Pages Wikipédia du corpus : texte brut de la version citée (oldid dans `sources.csv`)
+WIKIPEDIA_HOTE = "fr.wikipedia.org"
+WIKIPEDIA_API = f"https://{WIKIPEDIA_HOTE}/w/api.php"
+WIKIPEDIA_PAUSE_S = 2.0  # entre deux pages : l'API répond 429 à des requêtes rapprochées
+WIKIPEDIA_DELAI_S = 30.0  # attente maximale d'une réponse
+# Réponse 429 (trop de requêtes) : nouvel essai après l'attente demandée par le serveur, à défaut
+# celle-ci ; un client sans adresse de contact est limité plus vite
+WIKIPEDIA_ESSAIS = 3
+WIKIPEDIA_ATTENTE_S = 10.0
+# Sections retirées avec leurs sous-sections : renvois, listes et sujets étrangers au passé du lieu
+WIKIPEDIA_SECTIONS_EXCLUES = frozenset(
+    {
+        "Notes et références",
+        "Notes",
+        "Références",
+        "Voir aussi",
+        "Annexes",
+        "Bibliographie",
+        "Articles connexes",
+        "Pages liées",
+        "Liens externes",
+        "Galerie",
+        "Photographies des vestiges actuels",
+        "Publications",
+        "Distinctions",
+        "Communes limitrophes",
+        "Climat",
+        "Urbanisme",
+        "Politique et administration",
+        "Équipements et services publics",
+        "Population et société",
+        "Économie",
+        "Tourisme et activités",
+        "Visite",
+        "Personnalités liées à la commune",
+        "Héraldique",
+        "Flore et faune de l'étang",
+        "Faune et flore de l'étang",
+        "Protections administratives",
+        "Organisation administrative",
+    }
+)
 
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5

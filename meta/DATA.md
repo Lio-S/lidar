@@ -27,7 +27,7 @@ pas : OpenEdition répond 200 même quand son filtre anti-robots masque la page.
 | PeriodO | https://perio.do | à vérifier | — | définitions de périodes sourcées | prévue |
 | Nakala : annexe de l'article de *Gallia* 2026 (six planches de la tour méridionale) | https://doi.org/10.34847/nkl.b00bl53w | CC BY-SA 4.0 | 2026-09-15 | `images` (affichables) | utilisée |
 | Nakala (Huma-Num), autres dépôts | https://nakala.fr ; API : https://api.nakala.fr/doc ; habitats de hauteur de Provence (L. Bernard, CC BY 4.0) : https://doi.org/10.34847/nkl.d4b0l808 | propre à chaque dépôt | — | attributs de `sites`, corpus RAG | v2 |
-| Wikipédia | — | CC BY-SA 4.0 | date de consultation par page | corpus RAG | prévue (S1) |
+| Wikipédia (13 pages) | https://fr.wikipedia.org ; lien permanent de chaque page (`oldid`) dans `sources.csv` | CC BY-SA 4.0 | versions de 2020 à 2026, vérifiées 2026-12-14 | corpus RAG | utilisée |
 | *Gallia* 2026 (S. Duval, tour méridionale) | https://doi.org/10.4000/16rey | texte CC BY-SA 4.0 ; illustrations sous droits | 2026 | `sites`, corpus RAG (texte) | utilisée |
 | Bessac 1980, Fig. 2 (plan du rempart, d'après H. Rolland) | https://www.persee.fr/doc/dam_0184-1068_1980_num_3_1_898 | CC BY-NC-SA 3.0 | 1980 | `sites` : identification des voies à ornières | utilisée |
 | Arcelin 1984, Fig. 1 (plan photogrammétrique de l'oppidum, 1978) | https://www.persee.fr/doc/ran_0557-7705_1984_num_17_1_1244 | CC BY-NC-SA 3.0 | 1984 | `sites` : peut remplacer le plan du BCH pour le rempart et Castelveyre | candidate |
@@ -118,11 +118,12 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
   (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
   l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
-- **`sources.csv`** (table `sources`) : 53 sources, avec auteur, adresse, licence, texte admis ou non
-  dans le corpus RAG (`corpus`), date de vérification. 20 sont citées par les fiches, les images, l'itinéraire et
-  ArkeOpen (6 bases) ; une
-  seule de celles-ci reste à vérifier, le plan du BCH (auteur, figure, licence). Les 33 autres sont des
-  publications pour le corpus, « à vérifier » tant que le texte n'est pas téléchargé (8 le sont).
+- **`sources.csv`** (table `sources`) : 66 sources, avec auteur, adresse, licence, texte admis ou non
+  dans le corpus RAG (`corpus`), date de vérification.
+  - 49 admises au corpus : 13 pages Wikipédia et 36 publications, ces dernières « à vérifier » tant que
+    le texte n'est pas téléchargé (8 le sont).
+  - 17 citées hors corpus (fiches, images, itinéraire, données, 6 bases ArkeOpen) ; une seule reste à
+    vérifier, le plan du BCH (auteur, figure, licence).
 - **`itineraires.csv`** (table `itineraires`) : routes antiques supposées, une ligne à ce jour. Identifiant
   Itiner-e, certitude, période, tracé en Lambert 93. Contrôle : `tests/test_itineraires.py`.
 - **`images.csv`** (table `images`) : 209 images de 10 sites, **métadonnées seulement** (site, sujet,
@@ -212,7 +213,7 @@ travail des PDF de HAL : `data/external/hal/` (hors Git).
 ## Corpus RAG
 
 Textes sous **licence ouverte ou Creative Commons non commerciale** (`DECISIONS.md`, « Corpus RAG »),
-licence et date notées par document : notices Mérimée et POP, Wikipédia, texte de *Gallia* 2026, et
+licence et date notées par document : notices Mérimée et POP, 13 pages Wikipédia, texte de *Gallia* 2026, et
 32 publications de 1937 à 2017 (`sources.csv`, colonne `corpus`). Jamais indexés : figures *Gallia*,
 dépliant 2012, textes sous droits, licences ND, « autorisation HAL ».
 
@@ -220,6 +221,17 @@ dépliant 2012, textes sous droits, licences ND, « autorisation HAL ».
 navigateur, enregistrer le PDF dans `data/reference/corpus/` (ignoré par Git) sous le nom `<id>.pdf` (ex. `bessac1980.pdf`),
 puis passer la ligne à « vérifiée » avec la date. Huit textes sont déjà présents (2026-12-11).
 Les notices d'*Archéologie médiévale* (1 à 2 pages) n'ont pas de PDF : copier le texte dans `<id>.txt`.
+
+**Wikipédia** : `python -m lidar_arch.rag.wikipedia` écrit `<id>.txt` pour chaque page de `sources.csv`
+(adresse `https://fr.wikipedia.org/w/index.php?title=…&oldid=…`), par l'API et sans les sections de
+renvoi ou hors sujet. L'API ne sert que la version courante : si une page a changé depuis la version
+citée, rien n'est écrit. Un texte déjà présent n'est pas retéléchargé (`--force` pour le faire).
+
+- `--verifier` liste les pages modifiées depuis la version citée, avec le lien qui montre les
+  changements ; rien n'est écrit (code de sortie 1 si une page a changé).
+- Après relecture des changements, `--maj ID [ID ...]` reporte la version courante dans `sources.csv`
+  (lien permanent, année, date de vérification, remarque) et écrit le texte. Relancer ensuite
+  `python -m lidar_arch.db.images` et `python -m lidar_arch.db.chunks`.
 
 **Indexation** : `python -m lidar_arch.db.images` (table `sources`), puis `python -m lidar_arch.db.chunks`.
 Seuls les textes admis sont lus ; un texte admis sans fichier est signalé ; seuls les passages
