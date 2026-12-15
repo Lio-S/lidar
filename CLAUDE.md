@@ -29,10 +29,11 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 - **Données** : laspy, scipy, rasterio, geopandas ; `rvt-py` (SVF, openness, relief local, pente)
 - **Détection** : relief local, puis Isolation Forest (scikit-learn) **ou** autoencodeur (PyTorch)
 - **Agent** : LangGraph ; outils exposés par un serveur **MCP** (SDK Python `mcp`, consommé via
-  `langchain-mcp-adapters`) ; LLM API Mistral ; Ollama (optionnel, comparaison)
+  `langchain-mcp-adapters`) ; LLM Mistral à poids ouverts par Ollama (local), API Mistral pour la
+  vitrine si retenue en S3 ; embeddings `multilingual-e5-small` (`fastembed`)
 - **Vitrine** : Streamlit Community Cloud
 - **Base** : DuckDB (`dalles`, `sites`, `detections`, `chunks`, `mentions_lieu`,
-  `mentions_periode` ; extensions `fts`, `vss`, `spatial` si besoin)
+  `mentions_periode` ; extension `fts` ; `vss` et `spatial` si besoin)
 - **MLOps** : DVC (`dvc repro` ; Google Drive public + privé), MLflow 3 (traçage, évaluation de
   l'agent ; PostgreSQL sur minikube)
 - **Infrastructure** : Docker, Kubernetes (minikube local : MLflow, Prometheus, Grafana),

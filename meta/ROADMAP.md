@@ -28,7 +28,7 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
 | S6 ⬜ | 25–31 janv. | Finitions, gel | projet figé |
 
 Chaque tâche a un livrable vérifiable (fichier, table, test ou mesure). *Manuel* : action hors
-code, faite par le porteur du projet.
+code.
 
 ### S1 — Sites connus, corpus RAG 🔄
 
@@ -72,7 +72,7 @@ ombré, `.points` versionnés.
   ornières, nécropole rupestre (tombe par tombe) ; géométrie, période et source pour chacun
 - [x] Voies à ornières et nécropole : tracés publiés refaits depuis des sources libres, tombes gardées en local
 - [x] Route antique Arles – Maritima (Itiner-e, CC BY 4.0), table `itineraires`
-- [ ] Tracés des sites contrôlés dans QGIS (`explore/controle_qgis.md`, 2.1 et 5) — *manuel*
+- [ ] Tracés des sites contrôlés dans QGIS (`explore/controle_qgis.md`, 1.8, 2.1 et 5) — *manuel*
 - [x] Chaque site rattaché à un ensemble : Saint-Blaise (6), Village de Saint-Mitre (4), Fos-sur-Mer (3),
   Martigues (1)
 - [x] Dalle `0866_6261` et site de Tholon ajoutés (`DECISIONS.md`, « Dalle `0866_6261` »)
