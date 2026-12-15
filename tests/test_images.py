@@ -6,10 +6,18 @@ import duckdb
 import pandas as pd
 import pytest
 
-from lidar_arch.constants import IMAGES_CSV, LICENCES_LIBRES, SITES_MANUELS, SOURCES_CSV
+from lidar_arch.constants import (
+    COMMUNES,
+    DEPARTEMENT,
+    IMAGES_CSV,
+    LICENCES_LIBRES,
+    SITES_MANUELS,
+    SOURCES_CSV,
+)
 from lidar_arch.db.images import (
     IMAGES_COLONNES,
     SOURCES_COLONNES,
+    images_de_contexte,
     images_du_site,
     lire_images,
     lire_sources,
@@ -23,18 +31,39 @@ RACINE = Path(__file__).resolve().parents[1]
 SITE, AUTRE_SITE = "SB-REMPART", "PA00081434"
 REVUE = ["revue", "Article", "A. Auteur", "2026", "https://example.org", "x", "oui", "vérifiée"]
 SOURCE = [*REVUE, "2026-12-10", ""]
-LIBRE = ["revue:2", SITE, "tour", "photo", "Photo libre", "2023", "B. Photo", "revue", "Fig. 2"]
+LIEU = ["13098", "13"]  # commune, département
+LIBRE = [
+    "revue:2",
+    SITE,
+    *LIEU,
+    "tour",
+    "photo",
+    "Photo libre",
+    "2023",
+    "B. Photo",
+    "revue",
+    "Fig. 2",
+]
 IMAGE_LIBRE = [*LIBRE, "https://example.org/2", "", "CC BY-SA 4.0", "2026-12-10"]
-RESERVE = ["revue:1", SITE, "tour", "plan", "Plan réservé", "", "", "revue", "Fig. 1"]
+RESERVE = ["revue:1", SITE, *LIEU, "tour", "plan", "Plan réservé", "", "", "revue", "Fig. 1"]
 IMAGE_RESERVEE = [*RESERVE, "", "", "droits réservés", "2026-12-10"]
+LUES = [col for col in IMAGES_COLONNES if col != "affichable"]
+
+
+def _image(
+    identifiant: str, site: str, commune: str, departement: str = "13", **champs: str
+) -> list[str]:
+    """Image libre du test, à un autre lieu et avec d'autres champs si donnés."""
+    image = dict(zip(LUES, IMAGE_LIBRE, strict=True))
+    image |= {"id": identifiant, "site_id": site, "commune": commune, "departement": departement}
+    return list((image | champs).values())
 
 
 def _ecrire(dossier: Path, images: list[list[str]]) -> tuple[Path, Path]:
     """Fichiers `sources.csv` (une source) et `images.csv` du test."""
     sources_csv, images_csv = dossier / "sources.csv", dossier / "images.csv"
     pd.DataFrame([SOURCE], columns=list(SOURCES_COLONNES)).to_csv(sources_csv, index=False)
-    colonnes = [col for col in IMAGES_COLONNES if col != "affichable"]
-    pd.DataFrame(images, columns=colonnes).to_csv(images_csv, index=False)
+    pd.DataFrame(images, columns=LUES).to_csv(images_csv, index=False)
     return sources_csv, images_csv
 
 
@@ -102,9 +131,37 @@ def test_sites_rechargeables_avec_des_images(tmp_path: Path, db: Path) -> None:
 
 
 def test_image_libre_sans_auteur_refusee(tmp_path: Path, db: Path) -> None:
-    sans_auteur = [*IMAGE_LIBRE[:6], "", *IMAGE_LIBRE[7:]]
+    sans_auteur = _image("revue:3", SITE, "13098", auteur="")
     with pytest.raises(duckdb.ConstraintException):
         populate_images(*_ecrire(tmp_path, [sans_auteur]), db)
+
+
+def test_images_de_contexte_commune_puis_departement(tmp_path: Path, db: Path) -> None:
+    images = [
+        _image("revue:site", SITE, "13098"),
+        _image("revue:departement", "", "", type="carte"),
+        _image("revue:commune", "", "13098", type="peinture"),
+        _image("revue:fos", "", "13039"),
+        _image("revue:autre", "", "", "84"),
+    ]
+    populate_images(*_ecrire(tmp_path, images), db)
+    with duckdb.connect(str(db)) as conn:
+        contexte = images_de_contexte(conn, "13098", "13")
+        assert images_du_site(conn, SITE)["id"].tolist() == ["revue:site"]
+    assert contexte["id"].tolist() == ["revue:commune", "revue:departement"]
+
+
+@pytest.mark.parametrize(
+    ("site", "commune", "departement"),
+    [(SITE, "", "13"), ("", "84007", "13"), ("", "", "")],
+)
+def test_lieu_incoherent_refuse(
+    tmp_path: Path, db: Path, site: str, commune: str, departement: str
+) -> None:
+    """Site sans commune, commune hors du département, département absent."""
+    image = _image("revue:3", site, commune, departement)
+    with pytest.raises(duckdb.ConstraintException):
+        populate_images(*_ecrire(tmp_path, [image]), db)
 
 
 def test_image_d_un_site_inconnu_refusee(tmp_path: Path, db: Path) -> None:
@@ -129,7 +186,11 @@ def test_fichiers_versionnes_coherents() -> None:
     assert sources["id"].is_unique
     assert sources["corpus"].notna().all()
     assert set(images["source_id"]) <= set(sources["id"])
-    assert (images["site_id"].isin(manuels) | images["site_id"].str.startswith("PA")).all()
+    sites = images["site_id"].dropna()
+    assert (sites.isin(manuels) | sites.str.startswith("PA")).all()
+    assert images["commune"].dropna().isin(list(COMMUNES)).all()
+    assert (images["departement"] == DEPARTEMENT).all()
+    assert images.loc[images["site_id"].notna(), "commune"].notna().all()
 
 
 def test_corpus_licences_admises() -> None:

@@ -83,10 +83,23 @@ WKT_DECIMALES = 2
 # Licences qui autorisent l'affichage dans la vitrine, avec l'auteur et la source ; toute autre
 # image n'est montrée que par un lien vers sa page
 LICENCES_LIBRES = {
+    "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0",
+    "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0",
     "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0",
     "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0",
+    "domaine public": "https://creativecommons.org/publicdomain/mark/1.0",
 }
 LICENCES_LIEN_SEUL = ("droits réservés", "à vérifier")
+# Lieu d'une image : site connu, sinon commune (code INSEE), sinon département seul (image qui
+# couvre plusieurs communes) ; codes vérifiés sur geo.api.gouv.fr
+DEPARTEMENT = "13"
+COMMUNES = {
+    "13039": "Fos-sur-Mer",
+    "13047": "Istres",
+    "13056": "Martigues",
+    "13077": "Port-de-Bouc",
+    "13098": "Saint-Mitre-les-Remparts",
+}
 
 # --- Corpus RAG (DATA.md, « Corpus RAG ») ----------------------------------------
 # Textes admis (`sources.csv`, colonne `corpus`), enregistrés à la main sous <id>.pdf ou <id>.txt

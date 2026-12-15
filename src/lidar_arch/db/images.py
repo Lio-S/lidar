@@ -1,10 +1,14 @@
-"""Tables ``sources`` et ``images`` : documents cités, photos, plans et dessins des sites connus.
+"""Tables ``sources`` et ``images`` : documents cités, photos, plans, cartes et dessins.
 
 Deux fichiers versionnés, une ligne par enregistrement :
 
 - ``SOURCES_CSV`` : registre des sources (titre, auteur, adresse, licence, date de vérification) ;
-- ``IMAGES_CSV`` : **métadonnées** des images (site, sujet, type, légende, année, auteur, source,
+- ``IMAGES_CSV`` : **métadonnées** des images (lieu, sujet, type, légende, année, auteur, source,
   adresses, licence). Les fichiers sous droits restent hors de Git.
+
+Une image est rattachée au lieu le plus précis connu : un site de la table ``sites``, sinon une
+commune (code INSEE), sinon le département seul, pour une image qui couvre plusieurs communes
+(étang, carte régionale). Commune et département sont renseignés aussi pour les images de site.
 
 ``affichable`` est déduit de la licence : une image sous licence libre (``LICENCES_LIBRES``) est
 montrée dans la vitrine avec son auteur et sa source, les autres par un lien vers leur page.
@@ -44,6 +48,8 @@ SOURCES_COLONNES = (
 IMAGES_COLONNES = (
     "id",
     "site_id",
+    "commune",
+    "departement",
     "sujet",
     "type",
     "legende",
@@ -147,6 +153,36 @@ def images_du_site(conn: duckdb.DuckDBPyConnection, site_id: str) -> pd.DataFram
         "FROM images i JOIN sources s ON s.id = i.source_id WHERE i.site_id = ? "
         "ORDER BY i.affichable DESC, i.sujet, i.annee NULLS LAST, i.id",
         [site_id],
+    ).df()
+
+
+def images_de_contexte(
+    conn: duckdb.DuckDBPyConnection, commune: str, departement: str
+) -> pd.DataFrame:
+    """Images sans site : celles de la commune d'abord, puis celles du seul département.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Base contenant les tables ``images`` et ``sources``.
+    commune : str
+        Code INSEE de la commune.
+    departement : str
+        Code du département de la commune.
+
+    Returns
+    -------
+    pd.DataFrame
+        Colonnes de ``images`` sauf ``site_id``, plus ``source`` (titre) ; vide si aucune image.
+        Dans chaque lieu, les affichables d'abord, puis par sujet et par année.
+    """
+    colonnes = [f"i.{col}" for col in IMAGES_COLONNES if col != "site_id"]
+    return conn.execute(
+        f"SELECT {', '.join(colonnes)}, s.titre AS source "
+        "FROM images i JOIN sources s ON s.id = i.source_id WHERE i.site_id IS NULL "
+        "AND (i.commune = ? OR (i.commune IS NULL AND i.departement = ?)) "
+        "ORDER BY i.commune NULLS LAST, i.affichable DESC, i.sujet, i.annee NULLS LAST, i.id",
+        [commune, departement],
     ).df()
 
 
