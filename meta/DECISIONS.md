@@ -35,6 +35,68 @@ et des colonnes inversées.
 réponses de l'agent. Ses positions, imprécises par choix du contributeur (risque de pillage) et
 parfois fausses, ne doivent ni dessiner un site ni servir d'exemple positif.
 
+## 2026-12 — Modèles en local ; API seulement pour la vitrine, à décider en S3
+
+**Constat** (2026-12-14) : le plan gratuit de Mistral ne donne plus accès à l'API (erreur 402 ; la
+console demande d'activer « API Pay-As-You-Go »). Prix lus le même jour
+(https://docs.mistral.ai/inference/pricing) : Mistral Embed 0,1 $ par million de tokens ; Mistral
+Small 4 0,15 $ en entrée et 0,6 $ en sortie. Un abonnement Claude ne couvre pas les appels d'une
+application (API facturée à part). Streamlit Community Cloud n'offre ni GPU ni plus de 2 cœurs et
+2,7 Go de mémoire (documentation, chiffres de février 2024) : un LLM ne peut pas y tourner.
+
+**Décision** :
+
+- Développement, indexation et évaluation **en local et sans frais** : embeddings par un modèle
+  ouvert (« Recherche RAG ») ; rédaction par un modèle Mistral à poids ouverts exécuté par Ollama
+  sur la RTX 5070 Ti (12 Go : un modèle d'environ 12 milliards de paramètres quantifié).
+- Vitrine publique : choix en S3 entre la rédaction par l'API Mistral avec un plafond de dépenses,
+  et une fiche sans rédaction (passages trouvés, avec leurs citations), à 0 €.
+- Le modèle d'embeddings tourne aussi sur Streamlit Community Cloud, pour les questions des
+  visiteurs : il est choisi petit dès maintenant, sinon tout serait à réindexer au déploiement.
+
+**Raison** : le projet ne doit rien coûter jusqu'à la mise en ligne ; le choix de payer ne porte
+que sur la vitrine, et la fiche sans rédaction reste possible. Remplace la décision 7 de
+« Recentrage » pour le LLM.
+
+## 2026-12 — Recherche RAG : passages, embeddings ouverts, plein texte et recherche vectorielle exacte
+
+**Décision** :
+
+- **Passages** de phrases entières, d'environ 1 200 caractères, chacun reprenant jusqu'à 200 caractères
+  de la fin du précédent ; un dernier passage de moins de 300 caractères est rattaché au précédent.
+  Couverture Persée retirée ; pagination imprimée retrouvée par les en-têtes courants, pour citer
+  « p. 81-82 ».
+- **Embeddings** : `intfloat/multilingual-e5-small` (licence MIT, 384 dimensions), exécuté sur
+  processeur en ONNX par `fastembed`, avec les préfixes « query: » et « passage: » du modèle. Un
+  embedding est repris tant que le texte du passage et le modèle ne changent pas (empreinte SHA-256).
+- **Plein texte** : BM25 de l'extension `fts`, racines françaises, sans accents, mots vides retirés.
+- **Vectoriel** : similarité cosinus **exacte** sur toute la table, sans index HNSW (`vss`).
+- **Fusion** des deux classements par rang réciproque (RRF, k = 60).
+- Seuls les textes admis (`sources.corpus`) sont lus ; tout autre fichier du dossier est ignoré.
+
+**Raison** : quelques milliers de passages pour les 36 textes : un parcours complet prend quelques
+millisecondes. L'index HNSW de `vss` ne s'enregistre dans un fichier DuckDB qu'avec une option
+expérimentale, au risque de corrompre la base. Il deviendra utile au-delà d'environ 100 000 passages
+(passage au département). Le plein texte trouve les noms propres et les numéros de figure ; le
+vectoriel, les reformulations et les mots mal lus par l'OCR (« Saint-Biaise »). La RRF n'a pas de
+poids à régler.
+
+**Choix du modèle d'embeddings** (2026-12-14, `explore/10_embeddings_rag.py`) : 14 questions de
+visiteur, chacune avec ses textes attendus ; recherche vectorielle seule sur les 376 passages des
+8 textes disponibles, limitée à 2 cœurs comme Streamlit Community Cloud.
+
+| Modèle | Succès@5 | MRR@20 | Indexation | Par question | Mémoire maximale |
+|---|---|---|---|---|---|
+| `multilingual-e5-small` | 14/14 | 0,85 | 40 s | 7 ms | 1,8 Go |
+| `multilingual-e5-base` | 13/14 | 0,85 | 146 s | 25 ms | 2,1 Go |
+| `paraphrase-multilingual-mpnet-base-v2` | 13/14 | 0,69 | 125 s | 19 ms | 2,1 Go |
+| `multilingual-e5-large` | 13/14 | 0,94 | 425 s | 78 ms | 2,6 Go |
+
+Le petit modèle fait aussi bien que les deux modèles moyens. Le grand classe mieux les bons passages
+mais manque une question (rang 10), indexe dix fois plus lentement et approche les 2,7 Go de
+Streamlit. Mémoire mesurée sur tout le processus, indexation comprise ; avec e5-small, une question
+seule fait passer le processus de 129 à 958 Mo.
+
 ## 2026-12 — Masque : terrains de sport exclus, sites protégés dès maintenant
 
 **Constat** (contrôle QGIS du 2026-12-11) : le masque, tiré des seuls points « bâtiment », laissait le stade
@@ -227,7 +289,7 @@ Les pages de tourisme utiles sont ajoutées à la main, en lien.
 4. **P(historique)** (v2 : il faut des labels de relecture) : classifieur calibré. Positifs = sites connus + relecture `anthropique_ancien` ; négatifs = relecture `naturel` / `artefact_mnt` / `anthropique_recent` + éléments modernes BD TOPO. Variable « distance aux sites connus » **exclue** (elle mesure l'intensité des recherches passées). Validation par blocs spatiaux.
 5. **Périmètre chronologique** : jusqu'au XIXe siècle inclus (restanques, charbonnières, bories). Remplace « avant 1800 ».
 6. **Évaluation** : v1 = gain de Kvamme, qui compare les méthodes sans relecture. Précision@k sur un lot commun relu en aveugle, kappa sur 50 doubles relectures, taux de confirmation terrain : v2 (`THEORY.md` §5).
-7. **Agent** : LangGraph + API Mistral (plan gratuit « Experiment », entraînement désactivé dans Admin Console → Privacy). Comparaison avec un LLM local (Ollama) : optionnelle en S3, sinon v2. RAG dans DuckDB (`fts` + `vss` + spatial). Périodes normalisées avec PACTOLS en intervalles [début, fin], chaque borne avec sa source.
+7. **Agent** : LangGraph ; LLM et embeddings en local (remplacé : « Modèles en local », 2026-12). RAG dans DuckDB (`fts` + recherche vectorielle exacte, « Recherche RAG »). Périodes normalisées avec PACTOLS en intervalles [début, fin], chaque borne avec sa source.
 8. **Vitrine publique** : Streamlit Community Cloud. Sites connus uniquement, LLM par API.
 9. **Outils retirés** : Prefect (`dvc repro` + LangGraph suffisent), BentoML (aucun modèle servi en ligne), Evidently (v2 : contrôle ponctuel avant un nouveau département), `terraform/gcs/` (supprimé), export vers HF Hub.
 10. **Supervision locale** : Prometheus + Grafana (déployés sur minikube). En v1, un seul ajout : le job de scrape du processus agent (`prometheus_client`, S3), si le scrape depuis minikube marche sous WSL2 ; sinon traces MLflow seules. v2 : cAdvisor, `nvidia_gpu_exporter`, source PostgreSQL Grafana en lecture seule sur la base MLflow, tableaux Grafana. MLflow passe en 3.x : traçage LangGraph (`mlflow.langchain.autolog()`), `mlflow.genai.evaluate()`, métriques système par exécution.

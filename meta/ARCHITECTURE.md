@@ -21,14 +21,14 @@ flowchart LR
   DOCS["Sources documentaires<br/>licence ouverte ou CC NC, ArkeOpen (attributs)"] --> DB
   CHAINE --> DB
   DB --> MCP --> AGENT
-  AGENT <--> MISTRAL["API Mistral"]
+  AGENT <--> OLLAMA["LLM Mistral à poids ouverts<br/>(Ollama, local)"]
   AGENT -. traces .-> MLF
   AGENT -. métriques .-> PROM
   CHAINE <--> DRIVEPUB[("Drive DVC public<br/>LiDAR brut")]
   CHAINE <--> DRIVEPRIV[("Drive DVC privé<br/>annotations, détections, modèles")]
   LOCAL -- git push --> GH["GitHub : code, CI,<br/>Terraform (protection de main)"]
   GH --> ST["Streamlit Community Cloud<br/>vitrine publique"]
-  ST <--> MISTRAL
+  ST -.->|si retenu en S3| MISTRAL["API Mistral<br/>(plafond de dépenses)"]
 ```
 
 Ce qui est public : code, docs, LiDAR brut, sites connus et protégés. Ce qui reste privé
@@ -59,7 +59,7 @@ flowchart LR
   R -- outils MCP --> T1["sites : requête spatiale"]
   R -- outils MCP --> T2["Mérimée / AC1"]
   R -- outils MCP --> T3["BD TOPO"]
-  R --> RAG["Recherche RAG<br/>fts + vss dans chunks"]
+  R --> RAG["Recherche RAG<br/>fts + cosinus dans chunks"]
   T1 & T2 & T3 & RAG --> G["Rédaction<br/>LLM Mistral"]
   G --> V{"Sources citées et<br/>aucune anomalie inconnue ?"}
   V -- oui --> A["Réponse sourcée"]
@@ -69,13 +69,17 @@ flowchart LR
 - **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : chaque outil est défini une
   fois, testable seul, consommé par LangGraph via `langchain-mcp-adapters`.
 - Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
-- LLM : API Mistral ; Ollama en option pour comparaison.
+- LLM : modèle Mistral à poids ouverts exécuté par Ollama, en local (développement, évaluation).
+  Vitrine : API Mistral avec plafond de dépenses, ou fiche sans rédaction ; choix en S3
+  (`DECISIONS.md`, « Modèles en local »).
+- Embeddings : `intfloat/multilingual-e5-small` (MIT, 384 dimensions, ONNX par `fastembed`, sans
+  PyTorch), le même en local et sur Streamlit Community Cloud pour les questions des visiteurs.
 
 ## Indexation RAG
 
 Documents sous licence ouverte ou CC non commerciale (notices Mérimée, Wikipédia, articles), licence
 notée par document → découpage en passages → table `chunks` (texte, source, licence, embedding)
-→ index plein texte (`fts`) et vectoriel (`vss`) → extraction des lieux (`mentions_lieu`,
+→ index plein texte (`fts`) et recherche vectorielle exacte, fusionnés par rang réciproque → extraction des lieux (`mentions_lieu`,
 rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOLS en intervalles
 [début, fin], chaque borne avec sa source).
 
@@ -85,23 +89,25 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 |-------|---------------------|------|
 | `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (56) |
 | `sites` | id (référence Mérimée, `SB-…` ou `MA-…`), nom, ensemble (Saint-Blaise, Village de Saint-Mitre, Fos-sur-Mer, Martigues), type, période `debut` / `fin` (années) + texte et source, géométrie Lambert 93 (WKT) + source, source, confiance, `visible_mnt` | ✅ 14 sites (9 MH + 5 de `sites_manuels.csv`) ; S4 complète |
-| `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 46 sources, dont 35 textes admis dans le corpus (`sources.csv`) |
+| `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 53 sources, dont 36 textes admis dans le corpus (`sources.csv`) |
 | `images` | site, sujet, type, légende, année, auteur, source et repère, adresses, licence, `affichable` (déduit de la licence) | ✅ 209 images, 74 affichables (`images.csv`) |
 | `itineraires` | id, nom, certitude, période, source, tracé Lambert 93 (WKT) ; carte et agent, jamais vérité terrain | ✅ 1 route (`itineraires.csv`) |
 | `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
-| `chunks` | document, passage, licence, embedding | S1 |
+| `chunks` | source (licence lue dans `sources`), rang, pages du fichier et pages imprimées (vides pour un texte brut), texte, empreinte, embedding `multilingual-e5-small` | ✅ 471 passages des 21 textes présents (`db/chunks.py`, `rag/`) |
 | `mentions_lieu` | chunk → site | S1–S2 |
 | `mentions_periode` | chunk → intervalle PACTOLS | S1–S2 |
 
-Extensions : `fts`, `vss` ; `spatial` seulement si le volume l'exige (`sites` : WKT + shapely).
+Extensions : `fts` ; `vss` (index HNSW) et `spatial` seulement si le volume l'exige (`sites` : WKT +
+shapely ; recherche vectorielle : `DECISIONS.md`, « Recherche RAG »).
 Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `dalles.py`,
-`sites.py`, `images.py`).
+`sites.py`, `images.py`, `chunks.py` ; découpage, embeddings et recherche : `src/lidar_arch/rag/`).
 
 ## Interfaces
 
 - **v1 — vitrine publique** (Streamlit Community Cloud) : carte du relief cliquable (ombrage
   multidirectionnel tiré du MNT, emprise des 56 dalles, fichiers allégés) + agent. Sites connus
-  uniquement ; clé Mistral dans les secrets Streamlit.
+  uniquement ; rédaction par l'API Mistral (clé dans les secrets Streamlit) ou fiche sans rédaction,
+  choix en S3.
 - **v2 — interface pro de relecture** : vignettes pré-calculées, touches 1–5, labels privés.
 
 ## Supervision

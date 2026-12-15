@@ -88,6 +88,38 @@ LICENCES_LIBRES = {
 }
 LICENCES_LIEN_SEUL = ("droits réservés", "à vérifier")
 
+# --- Corpus RAG (DATA.md, « Corpus RAG ») ----------------------------------------
+# Textes admis (`sources.csv`, colonne `corpus`), enregistrés à la main sous <id>.pdf ou <id>.txt
+CORPUS_DIR = Path("data/reference/corpus")
+# Passage : quelques paragraphes, assez court pour une citation précise (~300 tokens)
+PASSAGE_CIBLE = 1200  # caractères : un passage se termine à la première fin de phrase au-delà
+PASSAGE_MAX = (
+    1800  # caractères : une phrase plus longue (tableau, liste) est coupée entre deux mots
+)
+RECOUVREMENT = 200  # caractères au plus : dernières phrases reprises au début du passage suivant
+PASSAGE_MIN = 300  # caractères : un dernier passage plus court est rattaché au précédent
+# Couverture ajoutée par Persée en page 1 : retirée, sa pagination (« pp. 81-89 ») est lue
+COUVERTURE_PERSEE = "Citer ce document"
+# Modèle d'embeddings ouvert, exécuté en local et sur Streamlit Community Cloud (DECISIONS.md,
+# « Recherche RAG ») ; téléchargé au premier usage, hors Git
+EMBEDDING_MODELE = "intfloat/multilingual-e5-small"
+EMBEDDING_DIM = 384
+EMBEDDING_PREFIXES = ("query: ", "passage: ")  # (question, passage), attendus par les modèles E5
+EMBEDDING_ONNX = "onnx/model.onnx"  # export ONNX du dépôt Hugging Face
+EMBEDDING_LOT = 16  # passages par lot de calcul
+MODELES_DIR = EXTERNAL_DIR / "modeles"
+FTS_STEMMER = "french"
+# Mots vides de l'index plein texte (articles, prépositions, pronoms, élisions)
+MOTS_VIDES = (
+    "a au aux avec ce ces c d dans de des du elle en et eux il ils j je l la le les leur lui m "
+    "ma mais me mes n ne nos notre nous on ou par pas pour qu que qui s sa se ses son sur t ta "
+    "te tes un une vos votre vous y à été être est sont était"
+).split()
+# Fusion des classements plein texte et vectoriel (Reciprocal Rank Fusion, Cormack et al. 2009)
+RRF_K = 60
+RAG_PROFONDEUR = 20  # candidats lus dans chaque classement avant fusion
+RAG_RESULTATS = 5
+
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5
 # Tampon lu sur les dalles voisines : évite les artefacts TIN aux raccords de dalles

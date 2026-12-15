@@ -1,0 +1,162 @@
+"""Recherche dans les passages du corpus : plein texte, vectorielle et hybride.
+
+- Plein texte : BM25 de l'extension ``fts`` (mots exacts, noms propres, numéros de figure).
+- Vectorielle : similarité cosinus exacte sur ``chunks.embedding`` (sens, reformulations, fautes
+  d'OCR). Quelques milliers de passages : un parcours complet prend quelques millisecondes, un
+  index approché (HNSW, extension ``vss``) n'apporterait rien.
+- Hybride : fusion des deux classements par rang réciproque (RRF), sans pondération à régler.
+
+Chaque résultat porte de quoi citer la source : titre, auteur, année, pages, licence, adresse.
+
+Usage : ``python -m lidar_arch.rag.recherche "question"``.
+"""
+
+import argparse
+import textwrap
+from collections.abc import Sequence
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+
+from lidar_arch.constants import EMBEDDING_DIM, RAG_PROFONDEUR, RAG_RESULTATS, RRF_K
+from lidar_arch.db.schema import DB_PATH
+from lidar_arch.rag.embeddings import Embedder, ModeleOuvert
+
+RESULTATS_COLONNES = (
+    "id",
+    "source_id",
+    "titre",
+    "auteur",
+    "annee",
+    "licence",
+    "url",
+    "imprimee_debut",
+    "imprimee_fin",
+    "page_debut",
+    "page_fin",
+    "texte",
+    "score",
+)
+# Caractères du passage affichés par la commande
+_EXTRAIT = 400
+
+
+def plein_texte(
+    conn: duckdb.DuckDBPyConnection, question: str, k: int = RAG_PROFONDEUR
+) -> list[str]:
+    """Identifiants des k passages les mieux classés par BM25 (aucun si aucun mot ne correspond)."""
+    conn.execute("INSTALL fts; LOAD fts")
+    lignes = conn.execute(
+        "SELECT id FROM (SELECT id, fts_main_chunks.match_bm25(id, ?) AS score FROM chunks) "
+        "WHERE score IS NOT NULL ORDER BY score DESC, id LIMIT ?",
+        [question, k],
+    ).fetchall()
+    return [ligne[0] for ligne in lignes]
+
+
+def vectorielle(
+    conn: duckdb.DuckDBPyConnection, vecteur: npt.NDArray[np.float32], k: int = RAG_PROFONDEUR
+) -> list[str]:
+    """Identifiants des k passages les plus proches du vecteur (similarité cosinus)."""
+    lignes = conn.execute(
+        "SELECT id FROM chunks WHERE embedding IS NOT NULL "
+        f"ORDER BY array_cosine_similarity(embedding, CAST(? AS FLOAT[{EMBEDDING_DIM}])) DESC, id "
+        "LIMIT ?",
+        [vecteur.tolist(), k],
+    ).fetchall()
+    return [ligne[0] for ligne in lignes]
+
+
+def fusion_rrf(classements: Sequence[Sequence[str]], k: int = RRF_K) -> list[tuple[str, float]]:
+    """Fusion par rang réciproque : score = somme de 1 / (k + rang) sur les classements.
+
+    Returns
+    -------
+    list[tuple[str, float]]
+        (identifiant, score), du meilleur au moins bon ; à égalité, par identifiant.
+    """
+    scores: dict[str, float] = {}
+    for classement in classements:
+        for rang, identifiant in enumerate(classement, start=1):
+            scores[identifiant] = scores.get(identifiant, 0.0) + 1.0 / (k + rang)
+    return sorted(scores.items(), key=lambda paire: (-paire[1], paire[0]))
+
+
+def rechercher(
+    conn: duckdb.DuckDBPyConnection,
+    question: str,
+    embedder: Embedder,
+    n: int = RAG_RESULTATS,
+    profondeur: int = RAG_PROFONDEUR,
+) -> pd.DataFrame:
+    """Passages les plus pertinents pour la question, avec leur source.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Base contenant ``chunks`` (index plein texte construit) et ``sources``.
+    question : str
+        Question en langage naturel.
+    embedder : Embedder
+        Le même modèle que celui des passages.
+    n : int
+        Nombre de passages rendus.
+    profondeur : int
+        Candidats lus dans chaque classement avant fusion.
+
+    Returns
+    -------
+    pd.DataFrame
+        ``RESULTATS_COLONNES``, du plus pertinent au moins pertinent ; textes admis dans le corpus
+        seulement.
+    """
+    classements = [
+        plein_texte(conn, question, profondeur),
+        vectorielle(conn, embedder.question(question), profondeur),
+    ]
+    meilleurs = pd.DataFrame(fusion_rrf(classements)[:n], columns=["id", "score"])
+    detail = conn.execute(
+        "SELECT c.id, c.source_id, s.titre, s.auteur, s.annee, s.licence, s.url, c.imprimee_debut, "
+        "c.imprimee_fin, c.page_debut, c.page_fin, c.texte FROM chunks c "
+        "JOIN sources s ON s.id = c.source_id WHERE s.corpus AND list_contains(?, c.id)",
+        [meilleurs["id"].tolist()],
+    ).df()
+    return meilleurs.merge(detail, on="id")[list(RESULTATS_COLONNES)]
+
+
+def pages(ligne: pd.Series) -> str:
+    """Pages d'un résultat : pagination imprimée si connue, sinon pages du fichier ; vide pour un texte brut."""
+    if pd.isna(ligne["page_debut"]):
+        return ""
+    if pd.notna(ligne["imprimee_debut"]):
+        debut, fin, prefixe = int(ligne["imprimee_debut"]), int(ligne["imprimee_fin"]), "p."
+    else:
+        debut, fin, prefixe = int(ligne["page_debut"]), int(ligne["page_fin"]), "page du fichier"
+    return f"{prefixe} {debut}" if debut == fin else f"{prefixe} {debut}-{fin}"
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Point d'entrée CLI : affiche les passages trouvés et leur source."""
+    parser = argparse.ArgumentParser(description="Recherche dans le corpus RAG")
+    parser.add_argument("question")
+    parser.add_argument("-n", type=int, default=RAG_RESULTATS)
+    parser.add_argument("--db", type=Path, default=DB_PATH)
+    args = parser.parse_args(argv)
+
+    conn = duckdb.connect(str(args.db), read_only=True)
+    try:
+        resultats = rechercher(conn, args.question, ModeleOuvert(), args.n)
+    finally:
+        conn.close()
+    for _, ligne in resultats.iterrows():
+        citation = f"{ligne['auteur']}, {ligne['titre']} ({ligne['annee']})"
+        print(f"\n[{ligne['score']:.4f}] " + ", ".join(filter(None, [citation, pages(ligne)])))
+        print(f"  {ligne['licence']} — {ligne['url']}")
+        print(textwrap.indent(textwrap.fill(ligne["texte"][:_EXTRAIT] + "…", 100), "  "))
+
+
+if __name__ == "__main__":
+    main()

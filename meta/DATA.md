@@ -118,10 +118,10 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
   (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
   l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
-- **`sources.csv`** (table `sources`) : 52 sources, avec auteur, adresse, licence, texte admis ou non
+- **`sources.csv`** (table `sources`) : 53 sources, avec auteur, adresse, licence, texte admis ou non
   dans le corpus RAG (`corpus`), date de vérification. 20 sont citées par les fiches, les images, l'itinéraire et
   ArkeOpen (6 bases) ; une
-  seule de celles-ci reste à vérifier, le plan du BCH (auteur, figure, licence). Les 32 autres sont des
+  seule de celles-ci reste à vérifier, le plan du BCH (auteur, figure, licence). Les 33 autres sont des
   publications pour le corpus, « à vérifier » tant que le texte n'est pas téléchargé (8 le sont).
 - **`itineraires.csv`** (table `itineraires`) : routes antiques supposées, une ligne à ce jour. Identifiant
   Itiner-e, certitude, période, tracé en Lambert 93. Contrôle : `tests/test_itineraires.py`.
@@ -220,6 +220,12 @@ dépliant 2012, textes sous droits, licences ND, « autorisation HAL ».
 navigateur, enregistrer le PDF dans `data/reference/corpus/` (ignoré par Git) sous le nom `<id>.pdf` (ex. `bessac1980.pdf`),
 puis passer la ligne à « vérifiée » avec la date. Huit textes sont déjà présents (2026-12-11).
 Les notices d'*Archéologie médiévale* (1 à 2 pages) n'ont pas de PDF : copier le texte dans `<id>.txt`.
+
+**Indexation** : `python -m lidar_arch.db.images` (table `sources`), puis `python -m lidar_arch.db.chunks`.
+Seuls les textes admis sont lus ; un texte admis sans fichier est signalé ; seuls les passages
+nouveaux ou modifiés sont recalculés. Le modèle d'embeddings (`intfloat/multilingual-e5-small`,
+licence MIT) est téléchargé au premier lancement dans `data/external/modeles/` (hors Git). Essai
+d'une question : `python -m lidar_arch.rag.recherche "question"`.
 
 ## Remotes DVC
 

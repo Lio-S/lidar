@@ -25,8 +25,9 @@ client_secret_*.json
 *-key.json
 *.iam.gserviceaccount.com*.json
 
-# Clés API (Mistral…) : local et secrets Streamlit — ne jamais commiter
+# Clés API : local (tout fichier .env, quel que soit son nom) et secrets Streamlit — ne jamais commiter
 .env
+*.env
 .streamlit/secrets.toml
 
 # Sorties privées de la détection (modèle de menace, meta/DECISIONS.md) → remote DVC privé

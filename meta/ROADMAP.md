@@ -33,7 +33,8 @@ code, faite par le porteur du projet.
 ### S1 — Sites connus, corpus RAG 🔄
 
 - [x] Docs mises à jour pour le recentrage
-- [ ] Compte Mistral (plan Experiment, entraînement désactivé), clé dans `.env` — *manuel*
+- [x] Compte Mistral, clé dans `.env` — *manuel* ; l'API est payante depuis 2026-12 : utilisée seulement
+  si la vitrine rédige en direct (S3, `DECISIONS.md`, « Modèles en local »)
 - [x] Schéma `sites` révisé : id stable, nom, type, géométrie Lambert 93, période `debut` /
   `fin` + source, source, confiance ; `visible_mnt` vide jusqu'en S4
 - [x] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
@@ -41,13 +42,15 @@ code, faite par le porteur du projet.
 - [x] Rempart principal de l'oppidum : géométrie Lambert 93 et source (trois phases,
   `sites_manuels.csv` ; contrôle QGIS : `explore/controle_qgis.md`, 1.8)
 - [x] Requête spatiale `sites` (point + rayon → sites connus), testée
-- [x] Liste versionnée des textes du corpus RAG, licence par document : 35 textes (`sources.csv`,
+- [x] Liste versionnée des textes du corpus RAG, licence par document : 36 textes (`sources.csv`,
   colonne `corpus`), licences ouvertes ou CC non commerciales
 - [x] Sept premiers textes téléchargés dans un navigateur et déposés dans
   `data/reference/corpus/` (`DATA.md`, « Corpus RAG ») — *manuel*
 - [ ] Pages Wikipédia utiles ajoutées à la liste
-- [ ] Table `chunks` : découpage en passages, embeddings, index `fts` + `vss`
-- [ ] Recherche RAG (plein texte + vectorielle), testée
+- [x] Table `chunks` : découpage en passages, embeddings `multilingual-e5-small` en local, index `fts`
+  + recherche vectorielle exacte (`DECISIONS.md`, « Recherche RAG ») ; 376 passages des 8 textes présents
+- [x] Recherche RAG (plein texte + vectorielle, fusion RRF), testée (`pytest`) ; 14 questions de visiteur :
+  bonne source parmi les 5 premiers passages pour les 14 (`explore/10_embeddings_rag.py`)
 - [x] ArkeOpen (2 h max, sinon S4) : requête GraphQL sur les 56 dalles, attributs seulement
   (`explore/11_arkeopen.py`) ; 39 enregistrements de 6 bases, 11 rattachés à `sites` dans
   `arkeopen_correspondance.csv`, 28 exclus avec motif (sites absents de `sites`, candidats S4) ;
@@ -81,8 +84,10 @@ ombré, `.points` versionnés.
 - [ ] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale, images et sources du site), testé seul
 - [ ] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul
 - [ ] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul
+- [ ] Ollama et un modèle Mistral à poids ouverts (licence, taille : ~12 milliards de paramètres
+  quantifié pour 12 Go) sur la RTX 5070 Ti
 - [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction
-  Mistral → contrôle (sources citées, aucune anomalie inconnue) → réponse ou refus
+  par le modèle local → contrôle (sources citées, aucune anomalie inconnue) → réponse ou refus
 - [ ] Traçage MLflow 3 (`mlflow.langchain.autolog()`) vers le MLflow de minikube
 - [ ] 10 sites connus interrogés : réponses sourcées vérifiées
 
@@ -99,10 +104,12 @@ ombré, `.points` versionnés.
 - [ ] Application Streamlit : carte cliquable → agent (outils interrogés par point + rayon)
 - [ ] Fiche d'un site : images libres affichées avec auteur et licence, les autres en lien ; sources de
   la fiche et liste complète des sources
-- [ ] Streamlit Community Cloud relié à GitHub, clé Mistral dans les secrets Streamlit —
-  *manuel*
+- [ ] Streamlit Community Cloud relié à GitHub — *manuel* ; rédaction de la vitrine : API Mistral avec
+  un plafond de dépenses (clé dans les secrets Streamlit) ou fiche sans rédaction, passages cités
+  (`DECISIONS.md`, « Modèles en local »)
 - [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée, visible et encore enfoui
-- [ ] Optionnel, premier à sauter si S3 déborde : Mistral vs Ollama sur le même jeu
+- [ ] Optionnel, premier à sauter si S3 déborde : modèle local vs API Mistral sur le même jeu, si
+  l'API est retenue
 
 ### S4 — Sites complets, couches RVT, référence ⬜
 
@@ -170,7 +177,7 @@ ombré, `.points` versionnés.
 - P(historique) calibré : apprentissage sur les traces visibles (`visible_mnt`), pondérées par leur
   confiance, sans leur position ; test sur un ensemble de sites jamais vu
 - Interface pro de relecture, lot commun relu en aveugle, kappa, confirmation terrain
-- Ollama vs Mistral (si non fait en S3)
+- Modèle local vs API Mistral (si non fait en S3)
 - cAdvisor, `nvidia_gpu_exporter`, tableaux Grafana (dont source PostgreSQL MLflow)
 - Photos historiques par millésime, Nakala, ZPPA
 - Voies (squelettisation + chemins de moindre coût) ; photogrammétrie sur clichés anciens
