@@ -258,7 +258,7 @@ suffit pour la couvrir. L'IGN ne diffuse plus que l'édition 2025-03-12, comme p
   les mêmes que `0866_6262`. Une classe nouvelle, 66 (points virtuels) : 264 points, hors classes de sol.
 - Notre MNT et celui de l'IGN sur cette dalle : écart médian 1 cm, moins de 9 cm sur 90 % des pixels.
 - Raccord avec `0866_6262` : écart médian de 3 cm entre les deux lignes de pixels qui se touchent, autant
-  qu'entre deux lignes voisines d'une même dalle. Contrôle visuel : `explore/controle_qgis.md`, section 5.
+  qu'entre deux lignes voisines d'une même dalle. Contrôle visuel : `explore/controle_qgis.md`, 1.10.
 
 **Décision** :
 
@@ -400,7 +400,7 @@ Précédent : [ArkeoGIS](https://arkeogis.org) laisse chaque contributeur choisi
 
 En-tête identique (LAS 1.4, format de point 6, précision 1 cm, COPC, Lambert 93) ; aucune classe nouvelle ; la classe 65 disparaît comme le prévoit la nouvelle spécification.
 
-**Décision** : dalle intégrée telle quelle, sous son nom IGN (`…_PTS_LAMB93…`, sans `C`), plutôt qu'un trou dans la grille. `GROUND_CLASSES = (2, 65)` reste valable : la classe 65 pèse moins de 0,03 % des points des voisines. MNT recalculé (55 dalles, 27 min) : `0857_6263` a 33,6 % de nodata (étang de l'Estomac, marais), comme sa voisine `0857_6264` (33,1 %). Raccords à contrôler (`explore/controle_qgis.md`, section 4).
+**Décision** : dalle intégrée telle quelle, sous son nom IGN (`…_PTS_LAMB93…`, sans `C`), plutôt qu'un trou dans la grille. `GROUND_CLASSES = (2, 65)` reste valable : la classe 65 pèse moins de 0,03 % des points des voisines. MNT recalculé (55 dalles, 27 min) : `0857_6263` a 33,6 % de nodata (étang de l'Estomac, marais), comme sa voisine `0857_6264` (33,1 %). Raccords à contrôler (`explore/controle_qgis.md`, 1.9).
 
 **Conséquence** : `dvc pull` est la seule source des 54 dalles d'origine. Un téléchargement complet depuis l'IGN donnerait aujourd'hui l'édition 2025 de toutes les dalles — un autre jeu de données, à ne pas mélanger sans nouvelle vérification.
 
