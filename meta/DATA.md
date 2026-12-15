@@ -18,7 +18,7 @@ pas : OpenEdition répond 200 même quand son filtre anti-robots masque la page.
 | BD TOPO | https://data.geopf.fr/telechargement/resource/BDTOPO?zone=D013&format=GPKG ; `construction_lineaire` : https://bdtopoexplorer.ign.fr/construction_lineaire | Licence Ouverte 2.0 | v3.3, 2023-03-15 | masque bâti, tri, outil agent | utilisée |
 | Monuments historiques (Mérimée) | https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2 | Licence Ouverte 2.0 | export 2026-11-26 | `sites`, corpus RAG, outil agent | utilisée |
 | Servitudes AC1 (API Carto, module GPU) | `https://apicarto.ign.fr/api/gpu/generateur-sup-s` ; conditions : https://www.geoportail-urbanisme.gouv.fr/cgu/ | Licence Ouverte | extraites 2026-11-29 | emprises des monuments | utilisée |
-| ArkeOpen | https://arkeopen.org | propre à chaque base | export S1 | attributs de `sites` (périodes, types, bibliographie) | prévue (S1) |
+| ArkeOpen (API GraphQL `https://arkeopen.org/gql/v1/graphql`) | https://arkeopen.org ; 6 bases dans l'emprise, DOI dans `sources.csv` (`arkeopen-…`) | par base : CC BY-NC 4.0, une en CC BY-NC-SA 4.0 | requête 2026-12-14 | attributs de `sites` (périodes, types, bibliographie) | utilisée |
 | POP, base Mémoire (photographies des Monuments historiques) | https://pop.culture.gouv.fr | notices Licence Ouverte 2.0 ; photographies sous droits | extraites 2026-12-10 | `images` (métadonnées et lien) | utilisée |
 | Wikimedia Commons | https://commons.wikimedia.org/wiki/Category:Oppidum_de_Saint-Blaise | par image : CC BY-SA 3.0 ou 4.0 | extraites 2026-12-10 | `images` (affichables avec auteur et licence) | utilisée |
 | MyProvence (Provence Tourisme) | https://www.myprovence.fr/article/visite-saint-blaise | reproduction interdite | 2026-12-10 | `images` (lien seulement) | utilisée |
@@ -118,8 +118,9 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   nature, source, géométrie en WKT Lambert 93). Terrains de sport de la BD TOPO et emprise AC1 de l'oppidum
   (Licence Ouverte), sites de `sites_manuels.csv`. Produit par `explore/08_zones_masque.py`, à relancer si
   l'un de ces tracés change ; contrôlé par `tests/test_building_mask.py`.
-- **`sources.csv`** (table `sources`) : 46 sources, avec auteur, adresse, licence, texte admis ou non
-  dans le corpus RAG (`corpus`), date de vérification. 14 sont citées par les fiches, les images et l'itinéraire ; une
+- **`sources.csv`** (table `sources`) : 52 sources, avec auteur, adresse, licence, texte admis ou non
+  dans le corpus RAG (`corpus`), date de vérification. 20 sont citées par les fiches, les images, l'itinéraire et
+  ArkeOpen (6 bases) ; une
   seule de celles-ci reste à vérifier, le plan du BCH (auteur, figure, licence). Les 32 autres sont des
   publications pour le corpus, « à vérifier » tant que le texte n'est pas téléchargé (8 le sont).
 - **`itineraires.csv`** (table `itineraires`) : routes antiques supposées, une ligne à ce jour. Identifiant
@@ -129,8 +130,9 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   sous licence libre, donc affichables. Sources : Commons 68, Nakala 6 (affichables) ; POP 84,
   *Gallia* 38, dépliant 7, MyProvence 5, plan du BCH 1 (lien seulement). Contrôle :
   `tests/test_images.py`.
-- **`arkeopen_correspondance.csv`** : identifiant ArkeOpen → identifiant `sites` (référence
-  Mérimée ou `SB-…`), ou exclusion avec motif (`tests/test_arkeopen_correspondance.py`).
+- **`arkeopen_correspondance.csv`** : 39 enregistrements ArkeOpen (`<base>-<identifiant>`) ;
+  11 rattachés à un site de `sites` (référence Mérimée, `SB-…` ou `MA-…`), 28 exclus avec motif.
+  Contrôle : `tests/test_arkeopen_correspondance.py` (site connu, base présente dans `sources.csv`).
 
 ## Images des sites — collecte
 
@@ -144,12 +146,24 @@ Sans image à ce jour : Castelveyre, voies à ornières, ancienne maison des con
 
 ## ArkeOpen — source d'attributs
 
-- Données ouvertes d'ArkeoGIS : chaque base a sa licence et son DOI, notés à l'export ; export
-  brut de Saint-Blaise versionné par DVC.
-- Positions **imprécises** (précision choisie par le contributeur, parfois un centroïde) et
-  **doublons** (un même site dans plusieurs bases, une ligne par période ou caractéristique).
+- Données ouvertes d'ArkeoGIS. `uv run python explore/11_arkeopen.py > explore/reports/arkeopen.txt`
+  interroge l'API GraphQL sur l'union des 56 dalles et écrit les **attributs** (base, nom, commune,
+  datations, caractéristiques, bibliographie) dans `data/external/arkeopen/sites_emprise.json`
+  (hors Git). La position sert seulement au serveur pour choisir les enregistrements : la requête
+  ne demande aucune coordonnée.
+- 39 enregistrements, 6 bases : enceintes RD-MED (515) et AFEAF (551), villae (517, 548), villes et
+  habitats (518), agglomérations de Ph. Jullien (680). Licence et DOI de chaque base dans
+  `sources.csv` (`arkeopen-<base>`, `corpus` = non) ; DOI vérifiés le 2026-12-14. Pour l'AFEAF,
+  Nakala indique CC BY 4.0 et ArkeOpen CC BY-NC 4.0 : la plus restrictive est retenue.
+- Positions **imprécises** (précision choisie par le contributeur) et parfois fausses : La Roque
+  d'Odor et les fosses mariennes sont placées au village de Fos ; la commune de Tholon est
+  « MOUGINS » ; la base AFEAF inverse nom et commune.
+- **Doublons** : une ligne par phase ou caractéristique (Saint-Blaise : 9 lignes dans 2 bases), et
+  les mêmes villae dans les bases 517 et 548.
 - Seuls les attributs servent (périodes, types, bibliographie), via la table de
   correspondance. **Coordonnées ArkeOpen jamais utilisées** comme géométrie ni comme positifs.
+- Anciens exports CSV d'ArkeoGIS : supprimés le 2026-12-15, à ne pas reprendre. Celui de L. Bernard
+  est en Lambert III (EPSG:27563) avec X et Y inversés, celui de l'AFEAF inverse nom et commune.
 
 ## Sites de publications — accès et licences
 

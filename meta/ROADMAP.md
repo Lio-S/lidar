@@ -48,9 +48,11 @@ code, faite par le porteur du projet.
 - [ ] Pages Wikipédia utiles ajoutées à la liste
 - [ ] Table `chunks` : découpage en passages, embeddings, index `fts` + `vss`
 - [ ] Recherche RAG (plein texte + vectorielle), testée
-- [ ] ArkeOpen (2 h max, sinon S4) : export CSV de Saint-Blaise ; périodes, types et
-  bibliographie rattachés à `sites` dans `arkeopen_correspondance.csv`, ou exclus avec motif ;
-  **coordonnées ArkeOpen jamais utilisées** comme géométrie ni comme positifs
+- [x] ArkeOpen (2 h max, sinon S4) : requête GraphQL sur les 56 dalles, attributs seulement
+  (`explore/11_arkeopen.py`) ; 39 enregistrements de 6 bases, 11 rattachés à `sites` dans
+  `arkeopen_correspondance.csv`, 28 exclus avec motif (sites absents de `sites`, candidats S4) ;
+  licences et DOI des bases dans `sources.csv` ; **coordonnées ArkeOpen jamais utilisées** comme
+  géométrie ni comme positifs
 
 ### S2 — Sites de la Fig. 1, serveur MCP, agent ⬜
 

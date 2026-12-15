@@ -22,7 +22,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, install_opener, urlretrieve
 
-from lidar_arch.constants import BYTES_PER_MB, IGN_BLOC, RAW_LIDAR_DIR
+from lidar_arch.constants import BYTES_PER_MB, IGN_BLOC, RAW_LIDAR_DIR, USER_AGENT
 from lidar_arch.logging_config import configure_logging, get_logger
 
 logger = get_logger("lidar_arch.data.download")
@@ -42,8 +42,6 @@ GEOPF_EDITIONS: dict[str, str] = {
     "LHD_FXX_0866_6261_PTS_LAMB93_IGN69.copc.laz": "2025-03-12",
 }
 
-# La Géoplateforme refuse (403) le nom par défaut de Python : le module s'annonce sous son nom
-USER_AGENT = "lidar-arch/1.0"
 PART_SUFFIX = ".part"
 
 DALLES = [
