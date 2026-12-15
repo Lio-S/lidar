@@ -1,8 +1,10 @@
-"""Initialisation du schéma DuckDB — tables dalles, sites, sources, images, detections."""
+"""Initialisation du schéma DuckDB — tables dalles, sites, sources, images, itineraires, chunks, detections."""
 
 from pathlib import Path
 
 import duckdb
+
+from lidar_arch.constants import EMBEDDING_DIM
 
 DB_PATH = Path("data/lidar_arch.duckdb")
 
@@ -104,6 +106,25 @@ _TABLES = [
         notes          VARCHAR,
         geometrie_wkt  VARCHAR NOT NULL,     -- tracé en WKT, Lambert 93
         CHECK (certitude IN ('certain', 'supposé', 'hypothétique'))
+    )
+    """,
+    f"""
+    -- Passages des textes du corpus RAG (sources.corpus) : lien vers la source pour la licence
+    CREATE TABLE IF NOT EXISTS chunks (
+        id               VARCHAR PRIMARY KEY,  -- <source_id>:<rang sur 4 chiffres>, ex : rolland1963:0003
+        source_id        VARCHAR NOT NULL REFERENCES sources(id),
+        rang             INTEGER NOT NULL,     -- ordre du passage dans le document, à partir de 0
+        page_debut       INTEGER,              -- page du fichier (1 = première, couverture comprise) ;
+        page_fin         INTEGER,              -- null pour un texte brut (.txt), sans pages
+        imprimee_debut   INTEGER,              -- pagination de la publication ; null si non retrouvée
+        imprimee_fin     INTEGER,
+        texte            VARCHAR NOT NULL,
+        empreinte        VARCHAR NOT NULL,     -- SHA-256 du texte : embedding recalculé s'il change
+        embedding        FLOAT[{EMBEDDING_DIM}],  -- null tant que non calculé
+        modele           VARCHAR,              -- modèle de l'embedding
+        CHECK (page_debut <= page_fin),
+        CHECK ((page_debut IS NULL) = (page_fin IS NULL)),
+        CHECK ((embedding IS NULL) = (modele IS NULL))
     )
     """,
     """

@@ -55,7 +55,9 @@ Définitions courtes. Concepts détaillés : `THEORY.md` ; sources et liens : `D
 | **RAG** | Retrieval-Augmented Generation : le LLM répond à partir de passages retrouvés dans un corpus, qu'il cite. |
 | **LangGraph** | Bibliothèque qui décrit un agent comme un graphe d'étapes (récupération, rédaction, vérification). |
 | **MCP** | Model Context Protocol : protocole qui expose des outils à un agent ; un serveur MCP les définit une seule fois. |
-| **Mistral / Ollama** | API de LLM hébergée / exécution de LLM en local (optionnelle). |
+| **Mistral / Ollama** | Modèles de langage de Mistral AI, dont certains à poids ouverts (téléchargeables) / outil qui exécute un LLM en local. |
+| **BM25** | Score de recherche plein texte : favorise les mots rares de la question présents dans le passage. |
+| **RRF** | Reciprocal Rank Fusion : fusion de plusieurs classements, chaque document gagnant 1 / (k + rang) par classement. |
 | **PACTOLS** | Thésaurus de Frantiq pour l'archéologie (sujets, lieux, périodes…). |
 | **PeriodO** | Répertoire de définitions de périodes, chacune avec sa source et ses bornes. |
 

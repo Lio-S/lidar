@@ -9,7 +9,7 @@ import pytest
 
 from lidar_arch.db.schema import init_db
 
-EXPECTED_TABLES = {"dalles", "sites", "sources", "images", "itineraires", "detections"}
+EXPECTED_TABLES = {"dalles", "sites", "sources", "images", "itineraires", "chunks", "detections"}
 
 
 @pytest.fixture
