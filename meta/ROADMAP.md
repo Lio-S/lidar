@@ -40,7 +40,7 @@ code.
 - [x] `src/lidar_arch/db/sites.py` : 9 Monuments historiques (Mérimée) avec leurs emprises AC1,
   remplissage idempotent comme `dalles`
 - [x] Rempart principal de l'oppidum : géométrie Lambert 93 et source (trois phases,
-  `sites_manuels.csv` ; contrôle QGIS : `explore/controle_qgis.md`, 1.8)
+  `sites_manuels.csv` ; contrôle QGIS : `explore/controle_qgis.md`, 2.1)
 - [x] Requête spatiale `sites` (point + rayon → sites connus), testée
 - [x] Liste versionnée des textes du corpus RAG, licence par document : 36 textes (`sources.csv`,
   colonne `corpus`), licences ouvertes ou CC non commerciales
@@ -72,7 +72,7 @@ ombré, `.points` versionnés.
   ornières, nécropole rupestre (tombe par tombe) ; géométrie, période et source pour chacun
 - [x] Voies à ornières et nécropole : tracés publiés refaits depuis des sources libres, tombes gardées en local
 - [x] Route antique Arles – Maritima (Itiner-e, CC BY 4.0), table `itineraires`
-- [ ] Tracés des sites contrôlés dans QGIS (`explore/controle_qgis.md`, 1.8, 2.1 et 5) — *manuel*
+- [ ] Tracés des sites contrôlés dans QGIS (`explore/controle_qgis.md`, 2.1 à 2.3) — *manuel*
 - [x] Chaque site rattaché à un ensemble : Saint-Blaise (6), Village de Saint-Mitre (4), Fos-sur-Mer (3),
   Martigues (1)
 - [x] Dalle `0866_6261` et site de Tholon ajoutés (`DECISIONS.md`, « Dalle `0866_6261` »)
@@ -122,7 +122,7 @@ ombré, `.points` versionnés.
 - [ ] Plan du BCH géoréférencé (remparts par période), si sa licence le permet
 - [ ] Plan de visite 2012 géoréférencé (nord vers la gauche ; 20 points numérotés)
 - [ ] Contrôles : enceinte près de 5 ha, rempart hellénistique > 450 m, face C de la tour
-  méridionale 14,90 m (`explore/controle_qgis.md`, section 2)
+  méridionale 14,90 m (`explore/controle_qgis.md`, 1.8 et 3.1)
 - [ ] Table `sites` complète depuis les plans géoréférencés (carrières, rempart médiéval…), avec
   `visible_mnt`
 - [ ] Sites publiés de l'emprise à examiner : Les Soires, Les Clapières, Les Emplaniers (Trément,
