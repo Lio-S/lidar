@@ -1,0 +1,58 @@
+39 enregistrements ArkeOpen dans les 56 dalles → data/external/arkeopen/sites_emprise.json
+
+## 515 — Enceintes de l'âge du Fer du sud de la France - Projet RD-MED
+   Creative Commons / Paternité / Pas d'utilisation commerciale : CC-BY-NC 4.0 ; DOI 10.34847/nkl.ecdf57s9 ; Marcello TURCI, Nicolas BERNIGAUD, Delphine ISOARDI, Loup BERNARD
+   515-431          Castillon de Port-de-Bouc              | Port-de-Bouc             | -149 → 13 | Enclos
+   515-512          Collet-Redon                           | Saint-Mitre-les-Remparts | -599 → -375 | Groupé
+   515-665          La Roque d'Odor, Fos-sur-Mer           | Fos-sur-Mer              | -199 → -50 | Enceinte
+   515-667          Lavalduc                               | Fos-sur-Mer              | -724 → -118 | Groupé
+   515-513          le Lèbre                               | Saint-Mitre-les-Remparts | -599 → -375 | Enclos
+   515-514          le Lèbre                               | Saint-Mitre-les-Remparts | -149 → 13 | Enclos
+   515-666          Le Mazet                               | Fos-sur-Mer              | -724 → -25 | Groupé
+   515-515          Les Fourques                           | Saint-Mitre-les-Remparts | -149 → -25 | Enclos
+   515-516          Les Moures                             | Saint-Mitre-les-Remparts | -149 → 13 | Groupé
+   515-191          l'Hauture                              | Fos-sur-Mer              | -599 → 13 | Groupé
+   515-433          Oppidum de Castillon                   | Port-de-Bouc             | -199 → -75 | Enclos
+   515-432          Oppidum de Castillon                   | Port-de-Bouc             | -574 → -425 | Enclos
+   515-517          Saint-Blaise                           | Saint-Mitre-les-Remparts | -699 → -600 | Groupé
+   515-519          Saint-Blaise                           | Saint-Mitre-les-Remparts | -624 → -118 | Enclos
+   515-518          Saint-Blaise                           | Saint-Mitre-les-Remparts | -149 → -118 | Enclos
+
+## 517 — Villae romaines du sud de la France (Provence et Languedoc)
+   Creative Commons / Paternité / Pas d'utilisation commerciale : CC-BY-NC 4.0 ; DOI 10.34847/nkl.5f6e3kvw ; Loup BERNARD, Nicolas BERNIGAUD, Marcello TURCI
+   517-1197         Mas de Courtine ou encore Figuerolles  | Martigues                | -24 → 486 | Ouvert
+   517-1202         Péricard (au lieu-dit)                 | Saint-Mitre-les-Remparts | -24 → 486 | Ouvert
+   517-1205         Vigne Gaste (au lieu-dit)              | Istres                   | -117 → 486 | Ouvert
+
+## 518 — Villes et habitats antiques du sud de la France - Projet RD-MED
+   Creative Commons / Paternité / Pas d'utilisation commerciale : CC-BY-NC 4.0 ; DOI 10.34847/nkl.ee13cx5i ; Loup BERNARD, Nicolas BERNIGAUD, Marcello TURCI
+   518-43           Fossae Marianae                        | Pointe de Saint-Gervais, | -49 → 2147483647 | Ouvert
+   518-118          Tholon                                 | MOUGINS                  | -117 → 486 | Ouvert
+
+## 548 — Villae romaines d'Aix-en-Provence, Arles et Marseille
+   Creative Commons / Paternité / Pas d'utilisation commerciale : CC-BY-NC 4.0 ; DOI 10.34847/nkl.de71e7zw ; Marcello TURCI, Philippe LEVEAU, Nicolas BERNIGAUD
+   548-65           Mas de Courtine ou encore Figuerolles  | Martigues                | -24 → 486 | Ouvert
+   548-71           Péricard (au lieu-dit)                 | Saint-Mitre-les-Remparts | -24 → 486 | Ouvert
+   548-74           Vigne Gaste (au lieu-dit)              | Istres                   | -117 → 486 | Ouvert
+
+## 551 — Enceintes de l'âge du Fer en France - AFEAF
+   Creative Commons / Paternité / Pas d'utilisation commerciale : CC-BY-NC 4.0 ; DOI 10.34847/NKL.FBA1A2VU ; Loup BERNARD, Eneko HIRIART, Clément FÉLIU, Maxime WALTER, Florence MOCCI, Delphine ISOARDI, Antoine DUMAS, SERIEYS Maeva, Pierre Péfau, Marie-Caroline Kurzaj, Kevin Parachaud, Pierre-Yves MILCENT
+   551-AFEAF1151    Fos-sur-Mer                            | l'Hauture                | -799 → -25 | Enceinte
+   551-AFEAF513     Port-de-Bouc                           | Oppidum de Castillon     | -574 → -430 | Enceinte
+   551-AFEAF512     Port-de-Bouc                           | Oppidum de Castillon     | -199 → -75 | Enceinte
+   551-AFEAF511     Port-de-Bouc                           | Castillon de Port-de-Bou | -149 → 13 | Enceinte
+   551-AFEAF520     Saint-Mitre-les-Remparts               | Les Moures               | -149 → 13 | Enceinte
+   551-AFEAF1243    Saint-Mitre-les-Remparts               | Saint-Blaise             | -574 → -500 | Enceinte
+   551-AFEAF1240    Saint-Mitre-les-Remparts               | Saint-Blaise             | -2199 → -1600 | Enceinte
+   551-AFEAF517     Saint-Mitre-les-Remparts               | le Lèbre                 | -149 → 13 | Enceinte
+   551-AFEAF1242    Saint-Mitre-les-Remparts               | Saint-Blaise             | -1049 → -800 | Enceinte
+   551-AFEAF518     Saint-Mitre-les-Remparts               | le Lèbre                 | -619 → -320 | Enceinte
+   551-AFEAF1239    Saint-Mitre-les-Remparts               | Saint-Blaise             | -799 → -25 | Enceinte
+   551-AFEAF1238    Saint-Mitre-les-Remparts               | Saint-Blaise             | -149 → -75 | Enceinte
+   551-AFEAF1241    Saint-Mitre-les-Remparts               | Saint-Blaise             | -1108 → -943 | Enceinte
+   551-AFEAF519     Saint-Mitre-les-Remparts               | Les Fourques             | -149 → -25 | Enceinte
+   551-AFEAF516     Saint-Mitre-les-Remparts               | Collet-Redon             | -619 → -320 | Enceinte
+
+## 680 — Agglomérations vestiges du VIIIe s AEC au XVe s EC dans le monde romain 
+   Creative Commons / Paternité / Pas d'utilisation commerciale / Partage des conditions initiales à l'identique : CC-BY-NC-SA 4.0 ; DOI 10.34847/nkl.4678112k ; Philippe JULLIEN
+   680-Jullien_051bb Maritima Avaticorum, Gallia Narbonensi | Martigues, France        | -26 → 500 | Aqueduc, Bassin, Groupé, Édifice public, Édifice religieux

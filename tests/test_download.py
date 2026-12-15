@@ -8,7 +8,7 @@ from urllib.request import OpenerDirector
 
 import pytest
 
-from lidar_arch.constants import TILE_GLOB
+from lidar_arch.constants import TILE_GLOB, USER_AGENT
 from lidar_arch.data import download
 from lidar_arch.data.download import DALLES, PART_SUFFIX, download_all, download_dalle
 
@@ -97,7 +97,7 @@ def test_annoncer_client(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(download, "install_opener", clients.append)
 
     download.annoncer_client()
-    assert clients[0].addheaders == [("User-Agent", download.USER_AGENT)]
+    assert clients[0].addheaders == [("User-Agent", USER_AGENT)]
 
 
 def test_main_succes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

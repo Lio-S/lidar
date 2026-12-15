@@ -12,6 +12,9 @@ DTM_VRT_NAME = "mnt_saint_blaise.vrt"
 BUILDING_MASK_DIR = Path("data/processed/masque_bati")
 BUILDING_MASK_VRT_NAME = "masque_bati_saint_blaise.vrt"
 EXTERNAL_DIR = Path("data/external")
+# Nom sous lequel le projet s'annonce aux services web, sans adresse personnelle : la Géoplateforme
+# refuse (403) le nom par défaut de Python, Wikipédia demande un nom explicite
+USER_AGENT = "lidar-arch/1.0"
 BDTOPO_DIR = EXTERNAL_DIR / "bdtopo"
 # Première édition BD TOPO publiée après la fin du vol LiDAR (2022-09-01), voir DATA.md
 BDTOPO_EDITION = "BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15"

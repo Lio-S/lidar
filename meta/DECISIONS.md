@@ -2,6 +2,39 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — ArkeOpen : requête sur les 56 dalles, attributs seulement
+
+**Constat** (2026-12-14) : l'API GraphQL publique d'ArkeOpen (celle du site) renvoie 39
+enregistrements dans les 56 dalles, venant de 6 bases. Une même entité y figure plusieurs fois :
+une ligne par phase ou caractéristique (Saint-Blaise : 9 lignes dans 2 bases), et les mêmes villae
+dans deux bases. Certaines positions sont fausses : La Roque d'Odor et les fosses mariennes sont
+placées au village de Fos. Les anciens exports CSV d'ArkeoGIS ajoutent des erreurs de projection
+et des colonnes inversées.
+
+**Décision** :
+
+- Requête sur l'union des 56 dalles (`explore/11_arkeopen.py`) plutôt qu'un export CSV : la
+  sélection se fait côté serveur, et la réponse ne contient aucune coordonnée. Attributs écrits
+  dans `data/external/arkeopen/` (hors Git).
+- Chaque enregistrement est rattaché ou exclu dans `arkeopen_correspondance.csv`. Le rattachement
+  se fait d'après le nom, la commune et la période. Le contrôle de position a été fait une seule
+  fois, en mémoire : distance au site connu le plus proche, rien d'écrit.
+  - 11 rattachés : 9 à l'oppidum (`PA00081436`), 2 à Tholon (`MA-THOLON`).
+  - 28 exclus : 18 lignes de 7 sites protohistoriques (Castillon, le Lèbre, Les Fourques,
+    Les Moures, Collet-Redon, Le Mazet, Lavalduc), 6 lignes de 3 villae (deux bases chacune) et
+    l'enceinte de l'Hauture (2 lignes), absents de `sites` : candidats en S4. La Roque d'Odor est
+    exclue tant qu'elle n'est pas localisée, et les fosses mariennes, canal au tracé débattu,
+    restent un texte du corpus.
+- L'Hauture n'est pas rattachée aux remparts de Fos (`PA00081277`) : même colline, mais enceinte
+  protohistorique d'un côté, remparts médiévaux de l'autre.
+- Chaque base est une source (`arkeopen-<base>`, `corpus` = non) avec ses auteurs, son DOI et sa
+  licence. Licences : CC BY-NC 4.0, et CC BY-NC-SA 4.0 pour la base 680 (Ph. Jullien). Les deux
+  sont admises par la règle des sources.
+
+**Raison** : les attributs d'ArkeOpen (périodes, caractéristiques, bibliographie) enrichissent les
+réponses de l'agent. Ses positions, imprécises par choix du contributeur (risque de pillage) et
+parfois fausses, ne doivent ni dessiner un site ni servir d'exemple positif.
+
 ## 2026-12 — Masque : terrains de sport exclus, sites protégés dès maintenant
 
 **Constat** (contrôle QGIS du 2026-12-11) : le masque, tiré des seuls points « bâtiment », laissait le stade
