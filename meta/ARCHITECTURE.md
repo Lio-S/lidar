@@ -89,7 +89,7 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 |-------|---------------------|------|
 | `dalles` | id stable, nom, emprise, points par classe, densité sol, % nodata MNT, statut | ✅ remplie (56) |
 | `sites` | id (référence Mérimée, `SB-…` ou `MA-…`), nom, ensemble (Saint-Blaise, Village de Saint-Mitre, Fos-sur-Mer, Martigues), type, période `debut` / `fin` (années) + texte et source, géométrie Lambert 93 (WKT) + source, source, confiance, `visible_mnt` | ✅ 14 sites (9 MH + 5 de `sites_manuels.csv`) ; S4 complète |
-| `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 53 sources, dont 36 textes admis dans le corpus (`sources.csv`) |
+| `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 66 sources, dont 49 textes admis dans le corpus (`sources.csv`) |
 | `images` | site, sujet, type, légende, année, auteur, source et repère, adresses, licence, `affichable` (déduit de la licence) | ✅ 209 images, 74 affichables (`images.csv`) |
 | `itineraires` | id, nom, certitude, période, source, tracé Lambert 93 (WKT) ; carte et agent, jamais vérité terrain | ✅ 1 route (`itineraires.csv`) |
 | `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
@@ -100,7 +100,7 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 Extensions : `fts` ; `vss` (index HNSW) et `spatial` seulement si le volume l'exige (`sites` : WKT +
 shapely ; recherche vectorielle : `DECISIONS.md`, « Recherche RAG »).
 Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `dalles.py`,
-`sites.py`, `images.py`, `chunks.py` ; découpage, embeddings et recherche : `src/lidar_arch/rag/`).
+`sites.py`, `images.py`, `chunks.py` ; découpage, embeddings, recherche et pages Wikipédia : `src/lidar_arch/rag/`).
 
 ## Interfaces
 

@@ -35,6 +35,42 @@ et des colonnes inversées.
 réponses de l'agent. Ses positions, imprécises par choix du contributeur (risque de pillage) et
 parfois fausses, ne doivent ni dessiner un site ni servir d'exemple positif.
 
+## 2026-12 — Wikipédia : 13 pages, version citée, sections hors sujet retirées
+
+**Décision** :
+
+- 13 pages en français :
+  - les lieux des 56 dalles : oppidum, Saint-Mitre-les-Remparts, Fos-sur-Mer et son château,
+    étangs de Lavalduc, de Citis, d'Engrenier, du Pourra et de Rassuen, Maritima Avaticorum ;
+  - leur contexte : Avatiques, fosses mariennes, Henri Rolland.
+
+  Écartées : Martigues (page surtout contemporaine ; Tholon est traité par la page Maritima) et
+  l'abbaye Saint-Gervais (hors des dalles).
+- Chaque page est citée dans une version précise : lien permanent (`oldid`) dans `sources.csv`. Le
+  texte vient de l'API (TextExtracts), qui ne sert que la version courante. Si la page a changé,
+  rien n'est écrit tant que `oldid` n'est pas mis à jour.
+- Mise à jour à la main seulement : `--verifier` liste les pages modifiées avec le lien des
+  changements, et `--maj` reporte la nouvelle version après relecture. Pas de mise à jour depuis la
+  vitrine : une version que personne n'a relue (vandalisme possible) n'entre pas dans le corpus.
+  De plus, le disque de Streamlit Community Cloud est effacé à chaque redémarrage.
+- Sections retirées (`WIKIPEDIA_SECTIONS_EXCLUES`), avec leurs sous-sections :
+  - notes, bibliographies et renvois ;
+  - sujets étrangers au passé du lieu : politique, démographie, économie, faune et flore.
+
+  Les titres des sections gardées restent en tête de leurs passages.
+- Licence CC BY-SA 4.0 : la citation donne « Contributeurs de Wikipédia », le titre, le lien
+  permanent et la licence ; la colonne `remarque` signale les sections retirées.
+- Un texte brut n'a pas de pages : `page_debut` et `page_fin` restent vides, et la citation n'indique
+  pas de page.
+
+**Raison** : Wikipédia répond aux questions générales d'un visiteur (« où se trouvaient les
+salines ? ») et couvre des lieux sans publication dans le corpus. Sur les 14 questions de visiteur,
+une bonne publication reste parmi les 5 premiers passages pour les 14 ; Wikipédia occupe 11 places
+sur 70.
+
+**Limite** : ces pages relaient parfois des hypothèses anciennes (« comptoir étrusque »). Quand
+une publication répond aussi, l'agent la privilégie (S2).
+
 ## 2026-12 — Modèles en local ; API seulement pour la vitrine, à décider en S3
 
 **Constat** (2026-12-14) : le plan gratuit de Mistral ne donne plus accès à l'API (erreur 402 ; la

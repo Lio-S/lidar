@@ -58,6 +58,7 @@ Définitions courtes. Concepts détaillés : `THEORY.md` ; sources et liens : `D
 | **Mistral / Ollama** | Modèles de langage de Mistral AI, dont certains à poids ouverts (téléchargeables) / outil qui exécute un LLM en local. |
 | **BM25** | Score de recherche plein texte : favorise les mots rares de la question présents dans le passage. |
 | **RRF** | Reciprocal Rank Fusion : fusion de plusieurs classements, chaque document gagnant 1 / (k + rang) par classement. |
+| **Lien permanent (`oldid`)** | Adresse d'une version précise d'une page Wikipédia, qui ne change pas quand la page est modifiée. |
 | **PACTOLS** | Thésaurus de Frantiq pour l'archéologie (sujets, lieux, périodes…). |
 | **PeriodO** | Répertoire de définitions de périodes, chacune avec sa source et ses bornes. |
 
