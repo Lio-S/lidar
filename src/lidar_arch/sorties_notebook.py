@@ -1,0 +1,100 @@
+"""Filtre Git des notebooks : sorties retirées, sauf pour un notebook marqué.
+
+Un notebook enregistre ses sorties (tableaux, figures) dans le fichier. Une figure de détection ne doit
+jamais entrer dans Git (modèle de menace, ``meta/DECISIONS.md``). Par défaut, le filtre retire donc
+les sorties de la version commitée ; le fichier de travail garde les siennes. Un notebook qui ne
+montre que des données connues et publiées peut les garder, marqué dans ses métadonnées :
+``"lidar_arch": {"sorties_versionnees": true}``.
+
+Bibliothèque standard seulement : Git appelle ce fichier sous WSL comme dans le conteneur.
+
+Configuration, une fois par clone (``.gitattributes`` associe ``*.ipynb`` au filtre) ::
+
+    git config filter.sans-sorties.clean "python3 src/lidar_arch/sorties_notebook.py"
+    git config filter.sans-sorties.required true
+
+Contrôle (CI) : ``python3 src/lidar_arch/sorties_notebook.py --verifier <notebooks>``.
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+Notebook = dict[str, Any]
+
+CLE_PROJET = "lidar_arch"
+CLE_SORTIES = "sorties_versionnees"
+# Format d'écriture de Jupyter (nbformat) : diffs identiques à ceux d'un enregistrement normal
+INDENTATION_JSON = 1
+
+
+def sorties_versionnees(notebook: Notebook) -> bool:
+    """Vrai si le notebook est marqué pour garder ses sorties dans Git."""
+    return bool(notebook.get("metadata", {}).get(CLE_PROJET, {}).get(CLE_SORTIES, False))
+
+
+def a_des_sorties(notebook: Notebook) -> bool:
+    """Vrai si une cellule de code a des sorties ou un numéro d'exécution."""
+    return any(
+        cellule.get("outputs") or cellule.get("execution_count") is not None
+        for cellule in notebook.get("cells", [])
+        if cellule.get("cell_type") == "code"
+    )
+
+
+def sans_sorties(notebook: Notebook) -> Notebook:
+    """Copie du notebook sans sorties, numéros d'exécution ni horodatages d'exécution."""
+    cellules = []
+    for cellule in notebook.get("cells", []):
+        if cellule.get("cell_type") == "code":
+            metadonnees = {k: v for k, v in cellule.get("metadata", {}).items() if k != "execution"}
+            cellule = cellule | {"outputs": [], "execution_count": None, "metadata": metadonnees}
+        cellules.append(cellule)
+    return notebook | {"cells": cellules}
+
+
+def ecrire(notebook: Notebook) -> str:
+    """Texte JSON du notebook, au format de Jupyter."""
+    texte = json.dumps(notebook, indent=INDENTATION_JSON, ensure_ascii=False, sort_keys=True)
+    return texte + "\n"
+
+
+def filtrer(texte: str) -> str:
+    """Version commitée d'un notebook : inchangée s'il est marqué, sinon sans sorties."""
+    if not texte.strip():
+        return texte
+    notebook = json.loads(texte)
+    if sorties_versionnees(notebook) or not a_des_sorties(notebook):
+        return texte
+    return ecrire(sans_sorties(notebook))
+
+
+def fautifs(chemins: Sequence[Path]) -> list[Path]:
+    """Notebooks qui ont des sorties sans être marqués."""
+    return [
+        chemin
+        for chemin in chemins
+        if a_des_sorties(notebook := json.loads(chemin.read_text(encoding="utf-8")))
+        and not sorties_versionnees(notebook)
+    ]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Filtre (entrée standard → sortie standard) ou contrôle des fichiers donnés."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--verifier", nargs="*", type=Path, metavar="NOTEBOOK")
+    args = parser.parse_args(argv)
+    if args.verifier is None:
+        sys.stdout.write(filtrer(sys.stdin.read()))
+        return 0
+    trouves = fautifs(args.verifier)
+    for chemin in trouves:
+        print(f"{chemin} : sorties présentes, notebook non marqué {CLE_SORTIES}", file=sys.stderr)
+    return 1 if trouves else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

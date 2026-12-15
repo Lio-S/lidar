@@ -1,0 +1,3 @@
+# Notebooks : sorties retirées de la version commitée, sauf notebook marqué
+# (src/lidar_arch/sorties_notebook.py ; configuration du filtre : README)
+*.ipynb filter=sans-sorties

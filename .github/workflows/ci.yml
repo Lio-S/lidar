@@ -43,6 +43,10 @@ jobs:
       - name: Tests — pytest
         run: uv run pytest
 
+      # Notebooks : aucune sortie commitée sans le marqueur sorties_versionnees (modèle de menace)
+      - name: Notebooks — sorties
+        run: git ls-files -z '*.ipynb' | xargs -0 uv run python src/lidar_arch/sorties_notebook.py --verifier
+
       # Build avec cache des couches Docker (cache GitHub Actions) :
       # sans cache, chaque run reconstruit apt + uv sync + outils infra (~48 min).
       # Avec cache, seules les couches modifiées sont reconstruites.

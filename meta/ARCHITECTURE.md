@@ -142,4 +142,4 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `data/reference/saint_blaise/masque_zones.csv` | zones du masque : terrains de sport à exclure, sites à protéger |
 | `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |
 | `data/reference/saint_blaise/arkeopen_correspondance.csv` | ArkeOpen → `sites` ou exclusion motivée |
-| `explore/` | scripts d'inventaire, rapports, checklist QGIS |
+| `explore/` | notebooks d'exploration (figures), checklist QGIS |

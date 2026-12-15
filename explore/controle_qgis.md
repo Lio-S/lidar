@@ -35,7 +35,7 @@ Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lida
   - facultatif : style Catégorisé sur `coalesce("nature_detaillee", "nature")`, utile seulement si 1.6 est revu
 - [x] Sites : `data\external\qgis\sites_lignes.fgb` (rempart en rouge, voies à ornières en double trait bleu, route supposée en violet) et `sites_zones.fgb` (Tholon en jaune, Castelveyre en vert, nécropole en orange). Le style se charge tout seul. Dans le container, après chaque changement des CSV :
   ```bash
-  uv run python explore/09_couches_qgis.py
+  uv run jupyter nbconvert --to notebook --execute --inplace explore/09_couches_qgis.ipynb
   ```
   Ne pas charger `sites_manuels.csv` en « Texte délimité » : QGIS n'y montre que les lignes, pas les zones
 

@@ -16,7 +16,7 @@ sont convertis, les mots de période (« Antiquité ») restent dans le texte.
 
 Idempotent : un site déjà présent est mis à jour (``ON CONFLICT (id) DO UPDATE``).
 
-Usage : ``python -m lidar_arch.db.sites`` (après ``explore/04_ac1.py``).
+Usage : ``python -m lidar_arch.db.sites`` (après ``explore/04_ac1.ipynb``).
 """
 
 import argparse
