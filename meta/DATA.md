@@ -74,13 +74,16 @@ Règle : édition **la plus proche après la fin du vol** (2022-09-01).
 mkdir -p data/external/bdtopo && cd data/external/bdtopo
 curl -LO https://data.geopf.fr/telechargement/download/BDTOPO/BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15/BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15.7z
 ```
-Inventaire : `explore/02_bdtopo_inventaire.ipynb`.
+Inventaire : `explore/02_bdtopo_inventaire.ipynb`. Table `objets_ign` (outil de l'agent) :
+`python -m lidar_arch.db.objets_ign`, après `dalles`. Toponymes à retirer : liste privée
+`data/external/prive/toponymes_exclus.txt`, un nom par ligne, `#` pour un commentaire.
 
 **Mérimée** : fichier remplacé à chaque mise à jour de la base (date d'export dans le nom,
 constante `MERIMEE_CSV`) ; export utilisé : MD5 `ff4de08728cf18f125619f694787d02c`,
 100 222 717 octets. Séparateur `|`, 78 colonnes, 46 785 notices (2 278 sans coordonnées) ;
 `coordonnees_au_format_WGS84` (`lat,lon`), `COG_Insee_lors_de_la_protection` (codes séparés
-par `;`). Analyse : `explore/03_merimee.ipynb`.
+par `;`). Analyse : `explore/03_merimee.ipynb`. Table `monuments` (notices et emprises AC1) :
+`python -m lidar_arch.db.monuments`, après `sites`.
 ```bash
 curl -f -o data/external/merimee/merimee_2026-11-26.csv \
   https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv
@@ -262,6 +265,7 @@ DuckDB. Accès contributeur et OAuth : `README.md`, « Contribuer ».
 - Textes sous droits (l'index RAG public ne contient que des textes sous licence ouverte ou CC non commerciale),
   figures *Gallia*.
 - Toute image d'anomalie inconnue, même sans coordonnées.
+- Liste des toponymes retirés de la BD TOPO (`data/external/prive/`).
 
 ## Stockage local
 

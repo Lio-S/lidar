@@ -32,8 +32,8 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
   `langchain-mcp-adapters`) ; LLM Mistral à poids ouverts par Ollama (local), API Mistral pour la
   vitrine si retenue en S3 ; embeddings `multilingual-e5-small` (`fastembed`)
 - **Vitrine** : Streamlit Community Cloud
-- **Base** : DuckDB (`dalles`, `sites`, `detections`, `chunks`, `mentions_lieu`,
-  `mentions_periode` ; extension `fts` ; `vss` et `spatial` si besoin)
+- **Base** : DuckDB (`dalles`, `sites`, `monuments`, `objets_ign`, `detections`, `chunks`,
+  `mentions_lieu`, `mentions_periode` ; extension `fts` ; `vss` et `spatial` si besoin)
 - **MLOps** : DVC (`dvc repro` ; Google Drive public + privé), MLflow 3 (traçage, évaluation de
   l'agent ; PostgreSQL sur minikube)
 - **Infrastructure** : Docker, Kubernetes (minikube local : MLflow, Prometheus, Grafana),
