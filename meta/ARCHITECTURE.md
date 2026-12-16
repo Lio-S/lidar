@@ -66,8 +66,9 @@ flowchart LR
   V -- non --> REF["Refus ou « rien de connu ici »"]
 ```
 
-- **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : chaque outil est défini une
-  fois, testable seul, consommé par LangGraph via `langchain-mcp-adapters`. Serveur `lidar-arch`
+- **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : l'agent n'accède aux données que
+  par les outils ; outils testables sans l'agent avec tout client MCP, consommés par LangGraph via
+  `langchain-mcp-adapters` (`DECISIONS.md`, « Recentrage », point 15). Serveur `lidar-arch`
   en stdio (`python -m lidar_arch.agent.serveur`), base ouverte en lecture seule à chaque appel.
 - Outils sur les sites connus (`agent/outils_sites.py`, réponses typées) : `chercher_sites` (mots
   du nom, du type ou de l'ensemble → sites du meilleur score), `sites_autour` (point Lambert 93 +
