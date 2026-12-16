@@ -392,7 +392,7 @@ Les pages de tourisme utiles sont ajoutées à la main, en lien.
 **Décisions** :
 1. **Abandon du ML supervisé mono-site** (CNN ResNet/EfficientNet, PointNet++) : trop peu d'exemples, tous sur un site fouillé depuis 1935 (ruines dégagées → biais). Remplacé par une détection non supervisée suivie de P(historique).
 2. **Méthodes** : v1 = (a) hasard, (b) relief local (MNT − MNT lissé), (c) **une seule** méthode entre Isolation Forest sur indicateurs RVT et autoencodeur convolutif (patches 64 × 64, multi-échelle 0,5 / 1 / 2 / 4 m). Autres méthodes et embeddings préentraînés (ImageNet / DINOv2) : v2. Entrées : couches RVT indépendantes de l'éclairage (SVF, openness, relief local, pente), **jamais d'ombrage** (biais directionnel).
-3. **Tri des anomalies** : connue (`sites`, Mérimée, AC1) / cartographiée IGN (BD TOPO `construction_lineaire`) / moderne / inconnue.
+3. **Tri des anomalies** : connue (`sites`, Mérimée, AC1) / cartographiée IGN (BD TOPO `construction_lineaire`) / moderne / inconnue. Tolérance de « cartographiée IGN » à fixer en S4 : les tracés de ruines sont imprécis de plusieurs mètres (« Masque bâti »).
 4. **P(historique)** (v2 : il faut des labels de relecture) : classifieur calibré. Positifs = sites connus + relecture `anthropique_ancien` ; négatifs = relecture `naturel` / `artefact_mnt` / `anthropique_recent` + éléments modernes BD TOPO. Variable « distance aux sites connus » **exclue** (elle mesure l'intensité des recherches passées). Validation par blocs spatiaux.
 5. **Périmètre chronologique** : jusqu'au XIXe siècle inclus (restanques, charbonnières, bories). Remplace « avant 1800 ».
 6. **Évaluation** : v1 = gain de Kvamme, qui compare les méthodes sans relecture. Précision@k sur un lot commun relu en aveugle, kappa sur 50 doubles relectures, taux de confirmation terrain : v2 (`THEORY.md` §5).
@@ -478,7 +478,7 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 | Couche ou source | Exclusion | Protection | Ni l'un ni l'autre (v1) | Reste à régler |
 |---|---|---|---|---|
 | `batiment` (BD TOPO + classe LiDAR 6) | Indifférenciée, Industriel/agricole/commercial, Serre, Tribune, Arène (Fos), Fort/blockhaus, Chapelle/Eglise **couvertes** | Chapelle/Eglise **en ruine**, Tour/donjon de l'Hauture | — | couvert ou en ruine : points classe 6 dans l'emprise |
-| `construction_lineaire` | — | Ruines, Mur/Rempart (lignes + tampon) | Mur de pierres sèches, Mur de soutènement | revus d'après les erreurs |
+| `construction_lineaire` | — | — (tracés imprécis : voir « Décision ») | tout | revus d'après les erreurs |
 | `terrain_de_sport`, `cimetiere`, `reservoir` | tout, dont le cimetière de l'Hauture | — | — | — |
 | objets ponctuels fictifs | — | emprise de la table `sites` | — | — |
 | Monuments historiques (AC1, 9/9) | couverts : églises Saint-Sauveur et Saint-Blaise, Notre-Dame de la Mer, maison des consuls | oppidum entier ; Hauture : bande du mur ; Saint-Mitre : ressaut sud-est ; chapelle Saint-Michel (ruines) | — | — |
@@ -486,7 +486,8 @@ Remplacée par « Recentrage » (décision 5 : jusqu'au XIXe siècle inclus). Co
 
 **Décision** :
 - **Source externe autorisée si datée** : BD TOPO v3.3, édition 2023-03-15, première après la fin du vol (2022-09-01).
-- **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (BD TOPO « Ruines » / « Rempart », emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`. Première mise en œuvre : « Masque : terrains de sport exclus, sites protégés dès maintenant ».
+- **Deux couches** : exclusion = bâti moderne ; protection = monuments et vestiges connus (emprises AC1, table `sites`), limitée à ce que le MNT montre. `masque_final = exclusion ET NON protection`. Première mise en œuvre : « Masque : terrains de sport exclus, sites protégés dès maintenant ».
+- **Tracés « Ruines » et « Mur » de la BD TOPO non utilisés** (2026-12-16, `explore/02_bdtopo_inventaire.ipynb`) : sur l'oppidum, les 30 tracés (1 170 m, saisis surtout en 2006, précision annoncée de 2,5 m) ne sont pas décalés en bloc (meilleure translation commune : 0,9 m), mais 8 seulement sont nettement posés sur un mur du MNT, mieux placés que 90 % de leurs translations à ± 6 m ; 10 sont plus mal placés que la moitié des leurs. L'emprise AC1 de l'oppidum, protégée en entier, contient déjà ces ruines.
 - **Tampon** : valeur fixe documentée en v1 (S4) ; la calibration par la mesure (rugosité du MNT en fonction de la distance au bâti) passe en v2. Première mesure (2026-12-11, 56 dalles, `explore/06_marge_masque.ipynb`) : le relief n'est pas plus perturbé près des bâtiments classés 6 qu'à 20 m (écart local moyen de 12,7 cm à 3 m, 12,5 cm à 10 m et à 20 m), et 10 m retirent 13,2 % du relief, contre 6,8 % pour 3 m et 8,9 % pour 5 m. **Valeur retenue : 2 m** (5,7 % du relief retiré, écart local moyen de 12,8 cm, soit 0,3 cm de plus qu'à 20 m). À revoir en S4 : emprises de la BD TOPO moins précises que les points, et 2 m font moins d'un pixel sur les couches à 4 m.
 
 **Références** :

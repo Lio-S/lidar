@@ -25,14 +25,9 @@ Chemins depuis Windows : préfixe `\\wsl.localhost\Ubuntu-24.04\home\zelion\lida
   ```bash
   mkdir -p data/external/qgis
   ogr2ogr -f FlatGeobuf data/external/qgis/merimee_emprise_l93.fgb data/external/merimee/merimee_emprise_l93.gpkg
-  B=data/external/bdtopo/1_DONNEES_LIVRAISON_2023-03-00245/BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15/BDT_3-3_GPKG_LAMB93_D013-ED2023-03-15.gpkg
-  ogr2ogr -f FlatGeobuf -spat 857000 6261000 867000 6267000 -where "nature IN ('Chapelle','Eglise','Tour, donjon','Fort, blockhaus, casemate','Arène ou théâtre antique')" data/external/qgis/bdtopo_batiment_anciens.fgb "$B" batiment
-  ogr2ogr -f FlatGeobuf -spat 857000 6261000 867000 6267000 -where "nature IN ('Mur','Ruines','Mur de soutènement')" data/external/qgis/bdtopo_construction_lineaire.fgb "$B" construction_lineaire
   ```
 - [x] Mérimée (points) `data\external\qgis\merimee_emprise_l93.fgb` — étiquette `titre` (étiquettes en double avec AC1 : n'en garder qu'une)
-- [x] BD TOPO `data\external\qgis\bdtopo_batiment_anciens.fgb` (déjà filtré : chapelles, églises, tours, blockhaus, arène — 14 objets)
-- [x] BD TOPO `data\external\qgis\bdtopo_construction_lineaire.fgb` (déjà filtré : murs, ruines, soutènements)
-  - facultatif : style Catégorisé sur `coalesce("nature_detaillee", "nature")`, utile seulement si 1.6 est revu
+- Couches BD TOPO `bdtopo_batiment_anciens` et `bdtopo_construction_lineaire` : chargées pour 1.2 à 1.7, retirées le 2026-12-16. Aucun code ne les lit, et les tracés « Ruines » de l'oppidum sont imprécis (`meta/DECISIONS.md`, « Masque bâti : sources externes datées et couche de protection des monuments »)
 - [x] Sites : `data\external\qgis\sites_lignes.fgb` (rempart en rouge, voies à ornières en double trait bleu, route supposée en violet) et `sites_zones.fgb` (Tholon en jaune, Castelveyre en vert, nécropole en orange). Le style se charge tout seul. Dans le container, après chaque changement des CSV :
   ```bash
   uv run jupyter nbconvert --to notebook --execute --inplace explore/09_couches_qgis.ipynb
