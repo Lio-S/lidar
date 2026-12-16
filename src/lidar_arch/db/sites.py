@@ -85,7 +85,10 @@ _SIECLE = r"(\d+)\s*(?:er|e|è)?\s*s\."
 
 
 def siecles_en_annees(siecles: pd.Series) -> pd.DataFrame:
-    """Intervalle d'années couvert par les siècles d'un texte Mérimée.
+    """Convertit les siècles d'un texte Mérimée en intervalle d'années [début, fin].
+
+    Le Ne siècle couvre les années 100(N−1)+1 à 100N : « 11e s.;12e s. » donne [1001, 1200].
+    Les mots de période (« Moyen Age ») sont ignorés.
 
     Parameters
     ----------
@@ -103,7 +106,9 @@ def siecles_en_annees(siecles: pd.Series) -> pd.DataFrame:
     >>> siecles_en_annees(pd.Series(["11e s.;12e s.;Moyen Age"])).iloc[0].tolist()
     [1001, 1200]
     """
+    # Numéro de chaque siècle trouvé, une ligne par siècle (texte d'origine en premier niveau)
     numeros = siecles.str.extractall(_SIECLE)[0].astype(int)
+    # Premier et dernier siècle de chaque texte
     bornes = numeros.groupby(level=0).agg(["min", "max"])
     annees = pd.DataFrame(
         {
@@ -111,11 +116,16 @@ def siecles_en_annees(siecles: pd.Series) -> pd.DataFrame:
             "fin": bornes["max"] * ANNEES_PAR_SIECLE,
         }
     )
+    # Texte sans siècle : absent de `bornes`, il revient avec des bornes vides
     return annees.reindex(siecles.index).astype("Int64")
 
 
 def lire_ac1(chemin: Path) -> gpd.GeoDataFrame:
-    """Générateurs AC1 en Lambert 93, un par monument (parties fusionnées).
+    """Lit les générateurs AC1 (emprises des Monuments historiques), un par monument.
+
+    AC1 : servitude d'utilité publique de protection des monuments, publiée par le Géoportail de
+    l'urbanisme (GPU). Un monument en plusieurs parties a plusieurs générateurs, fusionnés ici ;
+    les géométries sont passées en Lambert 93.
 
     Returns
     -------
@@ -128,6 +138,7 @@ def lire_ac1(chemin: Path) -> gpd.GeoDataFrame:
     ac1["extrait_le"] = pd.to_datetime(ac1["extrait_le"]).dt.strftime("%Y-%m-%d")
     ac1["datesrcgen"] = ac1["datesrcgen"].astype(str)
     colonnes = ["reference", "idgen", "srcgeogen", "datesrcgen", "extrait_le", "geometry"]
+    # Une ligne par monument : géométries réunies, identifiants des parties mis bout à bout
     return ac1[colonnes].dissolve(
         by="reference",
         aggfunc={
@@ -140,7 +151,8 @@ def lire_ac1(chemin: Path) -> gpd.GeoDataFrame:
 
 
 def lire_merimee(chemin: Path, references: Sequence[str]) -> pd.DataFrame:
-    """Notices Mérimée des références demandées (index ``reference``)."""
+    """Lit dans l'export Mérimée les notices des références demandées (index ``reference``)."""
+    # Seules les colonnes utiles sont lues, renommées (`_MERIMEE_COLONNES`)
     merimee = pd.read_csv(
         chemin, sep=MERIMEE_SEP, dtype=str, usecols=list(_MERIMEE_COLONNES)
     ).rename(columns=_MERIMEE_COLONNES)
@@ -148,7 +160,10 @@ def lire_merimee(chemin: Path, references: Sequence[str]) -> pd.DataFrame:
 
 
 def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFrame:
-    """Lignes ``sites`` des Monuments historiques : emprise AC1, attributs Mérimée.
+    """Prépare les lignes ``sites`` des Monuments historiques : emprise AC1, attributs Mérimée.
+
+    Nom, type et siècles viennent de la notice Mérimée, l'emprise du générateur AC1 ; l'ensemble
+    est donné par ``ENSEMBLES_MONUMENTS``. Confiance haute : emprise officielle.
 
     Raises
     ------
@@ -161,8 +176,10 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
     sans_ensemble = sorted(set(ac1.index) - set(ENSEMBLES_MONUMENTS))
     if sans_ensemble:
         raise ValueError(f"Monuments sans ensemble (ENSEMBLES_MONUMENTS) : {sans_ensemble}")
+    # Notices dans l'ordre des emprises
     notices = merimee.loc[ac1.index]
     annees = siecles_en_annees(notices["periode_texte"])
+    # Provenance de l'emprise, ex. « AC1 AC1-… (GPU, RGE 20180101, extrait le 2026-11-29) »
     geometrie_source = (
         "AC1 "
         + ac1["idgen"]
@@ -179,18 +196,19 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
             "id": ac1.index,
             "nom": notices["nom"],
             "ensemble": ac1.index.map(ENSEMBLES_MONUMENTS),
-            "type": notices["type"].str.replace(_MERIMEE_LISTE_SEP, ", "),
+            "type": notices["type"].str.replace(_MERIMEE_LISTE_SEP, ", "),  # liste Mérimée
             "debut": annees["debut"],
             "fin": annees["fin"],
             "periode_texte": notices["periode_texte"],
             "periode_source": "Mérimée, siècles de construction",
+            # Coordonnées arrondies au centimètre
             "geometrie_wkt": shapely.to_wkt(
                 ac1.geometry.to_numpy(), rounding_precision=WKT_DECIMALES
             ),
             "geometrie_source": geometrie_source,
             "source": "Mérimée " + ac1.index,
             "confiance": "haute",
-            "visible_mnt": None,
+            "visible_mnt": None,  # contrôlé en S4
             "notes": None,
         },
         index=ac1.index,
@@ -198,7 +216,9 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
 
 
 def lire_sites_manuels(chemin: Path) -> pd.DataFrame:
-    """Sites hors Mérimée (fichier versionné), aux colonnes de la table.
+    """Lit les sites hors Mérimée du fichier versionné, aux colonnes de la table.
+
+    ``visible_mnt`` n'est pas dans le fichier : il reste vide jusqu'au contrôle sur le MNT (S4).
 
     Raises
     ------
@@ -207,6 +227,7 @@ def lire_sites_manuels(chemin: Path) -> pd.DataFrame:
     """
     manuels = pd.read_csv(chemin, dtype={"debut": "Int64", "fin": "Int64"})
     attendues = [col for col in SITES_COLONNES if col != "visible_mnt"]
+    # Toutes les colonnes, dans n'importe quel ordre ; remises dans l'ordre de la table ensuite
     if sorted(manuels.columns) != sorted(attendues):
         raise ValueError(f"{chemin} : colonnes {list(manuels.columns)}, attendues {attendues}")
     return manuels.assign(visible_mnt=None)[list(SITES_COLONNES)]
@@ -217,11 +238,13 @@ def upsert_sites(conn: duckdb.DuckDBPyConnection, sites: pd.DataFrame) -> None:
     if sites.empty:
         return
     colonnes = list(SITES_COLONNES)
+    # ON CONFLICT : site déjà présent (même id) → toutes ses colonnes sauf l'id remplacées
     maj = ", ".join(f"{col} = excluded.{col}" for col in colonnes if col != "id")
     sql = (
         f"INSERT INTO sites ({', '.join(colonnes)}) VALUES ({', '.join('?' * len(colonnes))}) "
         f"ON CONFLICT (id) DO UPDATE SET {maj}"
     )
+    # Valeurs manquantes de pandas (NaN, <NA>) → None, écrit NULL par DuckDB
     valeurs = sites[colonnes].astype(object).where(sites[colonnes].notna(), None)
     conn.executemany(sql, valeurs.to_numpy().tolist())
 
@@ -229,7 +252,11 @@ def upsert_sites(conn: duckdb.DuckDBPyConnection, sites: pd.DataFrame) -> None:
 def sites_proches(
     conn: duckdb.DuckDBPyConnection, x: float, y: float, rayon_m: float
 ) -> pd.DataFrame:
-    """Sites connus à moins de ``rayon_m`` d'un point Lambert 93, du plus proche au plus loin.
+    """Liste les sites connus à moins de ``rayon_m`` d'un point Lambert 93, du plus proche.
+
+    La distance est mesurée jusqu'au bord de l'emprise ou du tracé du site, pas jusqu'à son
+    centre : un point dans l'emprise est à 0 m. La table est petite : toutes les géométries sont
+    lues et mesurées avec shapely, sans index spatial.
 
     Parameters
     ----------
@@ -254,6 +281,7 @@ def sites_proches(
         raise ValueError(f"Rayon négatif : {rayon_m}")
     sites = conn.execute(f"SELECT {', '.join(COLONNES_REPONSE)}, geometrie_wkt FROM sites").df()
     geometries = shapely.from_wkt(sites["geometrie_wkt"].to_numpy())
+    # Distance de chaque géométrie au point, d'un seul appel vectorisé
     distances = shapely.distance(geometries, shapely.Point(x, y))
     return (
         sites.assign(distance_m=distances)
@@ -289,7 +317,7 @@ def populate_sites(ac1_path: Path, merimee_csv: Path, manuels_path: Path, db_pat
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI."""
+    """Point d'entrée CLI : remplit la table ``sites``."""
     parser = argparse.ArgumentParser(description="Remplit la table DuckDB `sites`")
     parser.add_argument("--ac1", type=Path, default=AC1_GEOJSON)
     parser.add_argument("--merimee", type=Path, default=MERIMEE_CSV)

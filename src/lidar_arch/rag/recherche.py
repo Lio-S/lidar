@@ -47,8 +47,13 @@ _EXTRAIT = 400
 def plein_texte(
     conn: duckdb.DuckDBPyConnection, question: str, k: int = RAG_PROFONDEUR
 ) -> list[str]:
-    """Identifiants des k passages les mieux classés par BM25 (aucun si aucun mot ne correspond)."""
+    """Classe les passages par BM25 et renvoie les ``k`` premiers (aucun si aucun mot commun).
+
+    BM25 : score plein texte qui compte les mots de la question présents dans le passage, en
+    donnant plus de poids aux mots rares du corpus.
+    """
     conn.execute("INSTALL fts; LOAD fts")
+    # Score vide : aucun mot de la question dans le passage
     lignes = conn.execute(
         "SELECT id FROM (SELECT id, fts_main_chunks.match_bm25(id, ?) AS score FROM chunks) "
         "WHERE score IS NOT NULL ORDER BY score DESC, id LIMIT ?",
@@ -60,7 +65,12 @@ def plein_texte(
 def vectorielle(
     conn: duckdb.DuckDBPyConnection, vecteur: npt.NDArray[np.float32], k: int = RAG_PROFONDEUR
 ) -> list[str]:
-    """Identifiants des k passages les plus proches du vecteur (similarité cosinus)."""
+    """Classe les passages par proximité de sens avec la question et renvoie les ``k`` premiers.
+
+    Proximité : similarité cosinus entre l'embedding du passage et celui de la question. Le calcul
+    est exact, sur tous les passages, sans index approché (``DECISIONS.md``, « Recherche RAG »).
+    """
+    # Le vecteur passé en paramètre est converti au type de la colonne pour être comparé
     lignes = conn.execute(
         "SELECT id FROM chunks WHERE embedding IS NOT NULL "
         f"ORDER BY array_cosine_similarity(embedding, CAST(? AS FLOAT[{EMBEDDING_DIM}])) DESC, id "
@@ -71,7 +81,11 @@ def vectorielle(
 
 
 def fusion_rrf(classements: Sequence[Sequence[str]], k: int = RRF_K) -> list[tuple[str, float]]:
-    """Fusion par rang réciproque : score = somme de 1 / (k + rang) sur les classements.
+    """Fusionne plusieurs classements par rang réciproque (RRF).
+
+    Score d'un passage : somme de 1 / (k + rang) sur les classements où il figure. Seuls les rangs
+    comptent, pas les scores d'origine, qui ne sont pas comparables (BM25 et cosinus) ; un passage
+    bien placé dans les deux classements passe devant un passage premier d'un seul.
 
     Returns
     -------
@@ -92,7 +106,11 @@ def rechercher(
     n: int = RAG_RESULTATS,
     profondeur: int = RAG_PROFONDEUR,
 ) -> pd.DataFrame:
-    """Passages les plus pertinents pour la question, avec leur source.
+    """Cherche les passages les plus pertinents pour la question, avec leur source.
+
+    Deux classements, plein texte (mots exacts) et vectoriel (sens), fusionnés par rang
+    réciproque : le premier retrouve un nom propre rare, le second une question formulée
+    autrement que le texte.
 
     Parameters
     ----------
@@ -118,17 +136,19 @@ def rechercher(
         vectorielle(conn, embedder.question(question), profondeur),
     ]
     meilleurs = pd.DataFrame(fusion_rrf(classements)[:n], columns=["id", "score"])
+    # Texte, pages et source des passages retenus ; `s.corpus` écarte un texte retiré du corpus
     detail = conn.execute(
         "SELECT c.id, c.source_id, s.titre, s.auteur, s.annee, s.licence, s.url, c.imprimee_debut, "
         "c.imprimee_fin, c.page_debut, c.page_fin, c.texte FROM chunks c "
         "JOIN sources s ON s.id = c.source_id WHERE s.corpus AND list_contains(?, c.id)",
         [meilleurs["id"].tolist()],
     ).df()
+    # La jointure garde l'ordre de la fusion
     return meilleurs.merge(detail, on="id")[list(RESULTATS_COLONNES)]
 
 
 def pages(ligne: pd.Series) -> str:
-    """Pages d'un résultat : pagination imprimée si connue, sinon pages du fichier ; vide pour un texte brut."""
+    """Écrit les pages d'un résultat : imprimées si connues, sinon du fichier ; vide sans pages."""
     if pd.isna(ligne["page_debut"]):
         return ""
     if pd.notna(ligne["imprimee_debut"]):
@@ -151,6 +171,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         resultats = rechercher(conn, args.question, ModeleOuvert(), args.n)
     finally:
         conn.close()
+    # Pour chaque passage : score, citation et pages, licence et adresse, début du texte
     for _, ligne in resultats.iterrows():
         citation = f"{ligne['auteur']}, {ligne['titre']} ({ligne['annee']})"
         print(f"\n[{ligne['score']:.4f}] " + ", ".join(filter(None, [citation, pages(ligne)])))

@@ -83,12 +83,12 @@ class Ecart:
 
     @property
     def lien(self) -> str:
-        """Page Wikipédia qui montre les changements entre la version citée et la courante."""
+        """Renvoie le lien de la page qui montre les changements depuis la version citée."""
         return lien_differences(self.titre, self.citee, self.courante.revid)
 
 
 def titre_et_version(url: str) -> tuple[str, int]:
-    """Titre et numéro de version (``oldid``) d'un lien permanent Wikipédia.
+    """Extrait d'un lien permanent Wikipédia le titre de la page et son numéro de version.
 
     Raises
     ------
@@ -99,21 +99,22 @@ def titre_et_version(url: str) -> tuple[str, int]:
     requete = parse_qs(adresse.query)
     if adresse.hostname != WIKIPEDIA_HOTE or not {"title", "oldid"} <= requete.keys():
         raise ValueError(f"lien permanent attendu (…/w/index.php?title=…&oldid=…) : {url}")
+    # Dans l'adresse, `_` remplace l'espace du titre
     return requete["title"][0].replace("_", " "), int(requete["oldid"][0])
 
 
 def _titre_url(titre: str) -> str:
-    """Titre tel qu'il s'écrit dans une adresse Wikipédia (espaces en ``_``, encodé)."""
+    """Écrit le titre comme dans une adresse Wikipédia (espaces en ``_``, caractères encodés)."""
     return quote(titre.replace(" ", "_"), safe="")
 
 
 def lien_permanent(titre: str, revid: int) -> str:
-    """Lien permanent d'une version de la page, au format de ``sources.csv``."""
+    """Construit le lien permanent d'une version de la page, au format de ``sources.csv``."""
     return f"https://{WIKIPEDIA_HOTE}/w/index.php?title={_titre_url(titre)}&oldid={revid}"
 
 
 def lien_differences(titre: str, ancienne: int, nouvelle: int) -> str:
-    """Page Wikipédia qui montre les changements entre deux versions."""
+    """Construit le lien de la page Wikipédia qui montre les changements entre deux versions."""
     return (
         f"https://{WIKIPEDIA_HOTE}/w/index.php?title={_titre_url(titre)}"
         f"&diff={nouvelle}&oldid={ancienne}"
@@ -121,11 +122,12 @@ def lien_differences(titre: str, ancienne: int, nouvelle: int) -> str:
 
 
 def interroger_api(titre: str) -> dict[str, Any]:
-    """Texte brut, numéro et date de la version courante de la page, par l'API (réponse JSON).
+    """Demande à l'API le texte brut, le numéro et la date de la version courante de la page.
 
     Une réponse 429 (trop de requêtes) est retentée après l'attente demandée, jusqu'à
     ``WIKIPEDIA_ESSAIS`` essais en tout.
     """
+    # `extracts` : texte brut, titres de section en « == … == » ; `revisions` : numéro et date
     parametres = {
         "action": "query",
         "prop": "extracts|revisions",
@@ -139,6 +141,7 @@ def interroger_api(titre: str) -> dict[str, Any]:
     requete = Request(
         f"{WIKIPEDIA_API}?{urlencode(parametres)}", headers={"User-Agent": USER_AGENT}
     )
+    # Avant le dernier essai, une réponse 429 est retentée ; toute autre erreur remonte
     for _ in range(WIKIPEDIA_ESSAIS - 1):
         try:
             return _lire_json(requete)
@@ -148,24 +151,25 @@ def interroger_api(titre: str) -> dict[str, Any]:
             attente = _attente_demandee(erreur)
             logger.info("%s : trop de requêtes, nouvel essai dans %.0f s", titre, attente)
             time.sleep(attente)
-    return _lire_json(requete)
+    return _lire_json(requete)  # dernier essai : une erreur remonte, quelle qu'elle soit
 
 
 def _lire_json(requete: Request) -> dict[str, Any]:
-    """Réponse JSON de la requête."""
+    """Envoie la requête et lit sa réponse JSON."""
     with urlopen(requete, timeout=WIKIPEDIA_DELAI_S) as reponse:
         donnees: dict[str, Any] = json.load(reponse)
     return donnees
 
 
 def _attente_demandee(erreur: HTTPError) -> float:
-    """Attente demandée par l'en-tête ``Retry-After`` en secondes, sinon ``WIKIPEDIA_ATTENTE_S``."""
+    """Lit l'attente demandée par l'en-tête ``Retry-After`` ; ``WIKIPEDIA_ATTENTE_S`` à défaut."""
+    # L'en-tête peut aussi donner une date : seule une durée en secondes est lue
     valeur = erreur.headers.get("Retry-After", "") if erreur.headers else ""
     return float(valeur) if valeur.isdecimal() else WIKIPEDIA_ATTENTE_S
 
 
 def version_courante(titre: str, interroger: Interroger = interroger_api) -> Version:
-    """Version courante de la page.
+    """Lit la version courante de la page : numéro, date et texte brut.
 
     Raises
     ------
@@ -176,29 +180,34 @@ def version_courante(titre: str, interroger: Interroger = interroger_api) -> Ver
     if page.get("missing"):
         raise ValueError(f"page absente de Wikipédia : {titre}")
     revision = page["revisions"][0]
+    # Date : les dix premiers caractères de l'horodatage, AAAA-MM-JJ
     return Version(int(revision["revid"]), str(revision["timestamp"])[:10], str(page["extract"]))
 
 
 def sans_sections(texte: str, exclues: Collection[str] = WIKIPEDIA_SECTIONS_EXCLUES) -> str:
-    """Texte sans les sections exclues ni leurs sous-sections, lignes vides retirées.
+    """Retire du texte les sections exclues, leurs sous-sections et les lignes vides.
 
     Les titres gardés deviennent des phrases (« Le rempart hellénistique. ») : ils restent en
     tête des passages qu'ils introduisent sans se fondre dans la phrase suivante.
     """
     lignes: list[str] = []
     niveau_exclu: int | None = None
+    # Niveau de la section exclue en cours (None : aucune)
     for ligne in texte.splitlines():
         titre = _TITRE.match(ligne)
+        # Ligne de texte : gardée si elle n'est pas dans une section exclue
         if titre is None:
             if niveau_exclu is None and ligne.strip():
                 lignes.append(ligne.strip())
             continue
-        niveau = len(titre[1])
+        niveau = len(titre[1])  # nombre de « = »
+        # Sous-section d'une section exclue : exclue aussi
         if niveau_exclu is not None and niveau > niveau_exclu:
             continue
+        # Titre de même niveau ou plus haut : clôt la section exclue, peut en ouvrir une autre
         niveau_exclu = niveau if titre[2] in exclues else None
         if niveau_exclu is None:
-            lignes.append(f"{titre[2]}.")
+            lignes.append(f"{titre[2]}.")  # titre gardé, écrit comme une phrase
     return "\n".join(lignes) + "\n"
 
 
@@ -209,7 +218,10 @@ def telecharger_page(
     interroger: Interroger = interroger_api,
     force: bool = False,
 ) -> bool:
-    """Écrit ``<source_id>.txt`` si la version courante est la version citée.
+    """Écrit ``<source_id>.txt`` si la version courante de la page est la version citée.
+
+    La version citée est celle du lien permanent de ``sources.csv``. Une page modifiée depuis
+    n'est pas écrite, car son texte ne correspondrait plus à la citation : l'écart est signalé.
 
     Returns
     -------
@@ -217,9 +229,11 @@ def telecharger_page(
         True si le texte de la page est présent dans le dossier à la fin.
     """
     chemin = dossier / f"{source_id}.txt"
+    # Texte déjà présent : gardé, sauf avec `force`
     if chemin.is_file() and not force:
         return True
     titre, citee = titre_et_version(url)
+    # Page illisible ou modifiée : un texte déjà présent (version citée) reste en place
     try:
         version = version_courante(titre, interroger)
     except (URLError, ValueError) as erreur:
@@ -247,7 +261,7 @@ def ecrire_texte(chemin: Path, titre: str, version: Version) -> None:
 
 
 def pages_wikipedia(sources: pd.DataFrame) -> pd.DataFrame:
-    """Sources admises dans le corpus dont l'adresse est sur Wikipédia."""
+    """Sélectionne les sources admises dans le corpus dont l'adresse est sur Wikipédia."""
     hote = sources["url"].map(lambda url: urlparse(str(url)).hostname)
     return sources[sources["corpus"] & (hote == WIKIPEDIA_HOTE)]
 
@@ -259,7 +273,7 @@ def telecharger_tout(
     force: bool = False,
     pause_s: float = WIKIPEDIA_PAUSE_S,
 ) -> tuple[int, int]:
-    """Télécharge les pages Wikipédia du corpus, une à la fois.
+    """Télécharge les pages Wikipédia du corpus, une à la fois, avec une pause entre deux requêtes.
 
     Returns
     -------
@@ -270,6 +284,8 @@ def telecharger_tout(
     dossier.mkdir(parents=True, exist_ok=True)
     presentes, requetes = 0, 0
     for source_id, url in zip(pages["id"], pages["url"], strict=True):
+        # Pause avant chaque requête sauf la première, pour ménager l'API ; une page déjà
+        # présente ne fait pas de requête
         if force or not (dossier / f"{source_id}.txt").is_file():
             if requetes:
                 time.sleep(pause_s)
@@ -282,7 +298,7 @@ def telecharger_tout(
 def verifier(
     sources_csv: Path, interroger: Interroger = interroger_api, pause_s: float = WIKIPEDIA_PAUSE_S
 ) -> tuple[list[Ecart], list[str]]:
-    """Pages du corpus modifiées depuis leur version citée ; rien n'est écrit.
+    """Liste les pages du corpus modifiées depuis leur version citée ; rien n'est écrit.
 
     Returns
     -------
@@ -293,7 +309,7 @@ def verifier(
     ecarts, non_lues = [], []
     for rang, (source_id, url) in enumerate(zip(pages["id"], pages["url"], strict=True)):
         if rang:
-            time.sleep(pause_s)
+            time.sleep(pause_s)  # pause entre deux requêtes
         titre, citee = titre_et_version(url)
         try:
             version = version_courante(titre, interroger)
@@ -308,7 +324,7 @@ def verifier(
 
 
 def afficher_ecarts(ecarts: Sequence[Ecart]) -> None:
-    """Pages modifiées, lien des changements, puis commande de mise à jour."""
+    """Affiche les pages modifiées, le lien de leurs changements et la commande de mise à jour."""
     for ecart in ecarts:
         print(
             f"{ecart.source_id} : version citée {ecart.citee}, courante {ecart.courante.revid} "
@@ -320,12 +336,13 @@ def afficher_ecarts(ecarts: Sequence[Ecart]) -> None:
 
 
 def ligne_a_jour(ligne: Sequence[str], titre: str, version: Version, verifiee_le: str) -> list[str]:
-    """Ligne du registre pour la version donnée : lien permanent, année, vérification, remarque."""
+    """Met à jour une ligne du registre pour la version : lien, année, vérification, remarque."""
     nouvelle = list(ligne)
     nouvelle[_COLONNE["url"]] = lien_permanent(titre, version.revid)
     nouvelle[_COLONNE["annee"]] = version.date[:4]
     nouvelle[_COLONNE["statut"]] = "vérifiée"
     nouvelle[_COLONNE["verifiee_le"]] = verifiee_le
+    # Remarque : « Version du … » remplacée si elle y est, sinon ajoutée devant
     remarque, mention = ligne[_COLONNE["remarque"]], f"Version du {version.date}"
     nouvelle[_COLONNE["remarque"]] = (
         _VERSION_DU.sub(mention, remarque)
@@ -336,7 +353,9 @@ def ligne_a_jour(ligne: Sequence[str], titre: str, version: Version, verifiee_le
 
 
 def remplacer_lignes(chemin: Path, nouvelles: dict[str, list[str]]) -> None:
-    """Réécrit les lignes du registre dont l'identifiant est donné ; les autres restent identiques."""
+    """Réécrit les lignes du registre dont l'identifiant est donné ; les autres ne changent pas."""
+    # Ligne à ligne : les lignes non touchées gardent leur forme exacte (guillemets compris), et
+    # le changement dans Git se limite aux lignes mises à jour
     sortie = []
     for brute in chemin.read_text(encoding="utf-8").splitlines(keepends=True):
         champs = next(csv.reader([brute]), [])
@@ -367,6 +386,7 @@ def mettre_a_jour(
         Nombre de pages mises à jour.
     """
     admises = set(pages_wikipedia(lire_sources(sources_csv))["id"])
+    # Lignes brutes du registre, par identifiant
     with sources_csv.open(encoding="utf-8", newline="") as fichier:
         lignes = {champs[0]: champs for champs in csv.reader(fichier) if champs}
     dossier.mkdir(parents=True, exist_ok=True)
@@ -377,7 +397,7 @@ def mettre_a_jour(
             logger.warning("%s : pas une page Wikipédia du corpus (%s)", source_id, sources_csv)
             continue
         if requetes:
-            time.sleep(pause_s)
+            time.sleep(pause_s)  # pause entre deux requêtes
         requetes += 1
         titre, citee = titre_et_version(lignes[source_id][_COLONNE["url"]])
         try:
@@ -390,13 +410,17 @@ def mettre_a_jour(
             lignes[source_id], titre, version, verifiee_le or date.today().isoformat()
         )
         logger.info("%s : oldid %d → %d dans %s", source_id, citee, version.revid, sources_csv)
+    # Registre réécrit une seule fois, à la fin
     if nouvelles:
         remplacer_lignes(sources_csv, nouvelles)
     return len(nouvelles)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : code de sortie 1 si une page manque, a changé ou n'a pas pu être lue."""
+    """Point d'entrée CLI : télécharge, vérifie ou met à jour les pages Wikipédia du corpus.
+
+    Code de sortie 1 si une page manque, a changé ou n'a pas pu être lue.
+    """
     parser = argparse.ArgumentParser(description="Pages Wikipédia du corpus RAG")
     parser.add_argument("--sources", type=Path, default=SOURCES_CSV)
     parser.add_argument("--corpus", type=Path, default=CORPUS_DIR)
@@ -416,6 +440,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     configure_logging()
+    # Trois modes exclusifs : vérifier, mettre à jour, ou télécharger (par défaut)
     if args.verifier:
         ecarts, non_lues = verifier(args.sources)
         afficher_ecarts(ecarts)

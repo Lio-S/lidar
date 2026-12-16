@@ -73,79 +73,111 @@ class Zones(NamedTuple):
 
 
 def read_zones(path: Path) -> Zones:
-    """Lit ``masque_zones.csv`` et réunit les zones de chaque rôle."""
+    """Lit ``masque_zones.csv`` et fusionne les zones de chaque rôle en une seule géométrie.
+
+    Rôle ``exclusion`` : zone ajoutée au masque (terrain de sport) ; rôle ``protection`` : zone
+    retirée du masque (site connu qui doit rester visible).
+
+    Raises
+    ------
+    ValueError
+        Si un rôle du fichier n'est ni ``exclusion`` ni ``protection``.
+    """
     table = pd.read_csv(path)
     inconnus = set(table["role"]) - set(Zones._fields)
     if inconnus:
         raise ValueError(f"{path} : rôle inconnu {sorted(inconnus)}")
     geometries = shapely.from_wkt(table["geometrie_wkt"].to_numpy())
+    # Une géométrie par rôle, dans l'ordre des champs de `Zones`
     return Zones(*(shapely.union_all(geometries[table["role"] == role]) for role in Zones._fields))
 
 
 def building_mask_path(out_dir: Path, code: str) -> Path:
-    """Chemin du GeoTIFF masque d'une dalle (``code`` = ``XXXX_YYYY``)."""
+    """Renvoie le chemin du GeoTIFF masque d'une dalle (``code`` = ``XXXX_YYYY``)."""
     return out_dir / f"masque_bati_{code}.tif"
 
 
 def rasterize_points(points: FloatArray, bounds: TileBounds, resolution: float) -> BoolArray:
-    """Grille booléenne (nord en haut) : pixel vrai s'il contient au moins un point."""
+    """Marque les pixels qui contiennent au moins un point (grille booléenne, nord en haut)."""
     n_cols = round((bounds.xmax - bounds.xmin) / resolution)
     n_rows = round((bounds.ymax - bounds.ymin) / resolution)
     grid = np.zeros((n_rows, n_cols), dtype=bool)
+    # Pixel de chaque point : colonne comptée depuis le bord ouest, ligne depuis le bord nord
     cols = np.floor((points[:, 0] - bounds.xmin) / resolution).astype(np.int64)
     rows = np.floor((bounds.ymax - points[:, 1]) / resolution).astype(np.int64)
+    # Les points hors de la grille sont ignorés
     inside = (cols >= 0) & (cols < n_cols) & (rows >= 0) & (rows < n_rows)
     grid[rows[inside], cols[inside]] = True
     return grid
 
 
 def _disk(radius_px: int) -> BoolArray:
-    """Élément structurant circulaire de rayon ``radius_px`` pixels."""
+    """Construit un disque de rayon ``radius_px`` pixels, forme utilisée par la fermeture."""
     offsets = np.arange(-radius_px, radius_px + 1)
+    # Vrai pour chaque décalage (dx, dy) à moins de `radius_px` du centre
     return np.hypot(*np.meshgrid(offsets, offsets)) <= radius_px
 
 
 def building_footprint(
     occupancy: BoolArray, resolution: float, closing_m: float, min_area_m2: float
 ) -> BoolArray:
-    """Emprise du bâti : fermeture morphologique puis suppression des petites emprises."""
+    """Comble les trous des toits, puis retire les emprises trop petites pour être du bâti.
+
+    La fermeture morphologique (dilatation puis érosion par un disque de ``closing_m``) relie les
+    pixels de toit restés vides : à 0,5 m, les points ne tombent pas dans chaque pixel. Une emprise
+    de moins de ``min_area_m2`` vient de points isolés mal classés (rocher, muret) : retirée.
+    """
     closed = ndimage.binary_closing(occupancy, structure=_disk(round(closing_m / resolution)))
+    # Numérote les emprises (pixels voisins, diagonales comprises) et mesure leur surface
     labels, _ = ndimage.label(closed, structure=np.ones((3, 3), dtype=bool))
     areas_m2 = np.bincount(labels.ravel()) * resolution**2
     keep = areas_m2 >= min_area_m2
     keep[0] = False  # étiquette 0 = fond
+    # Chaque pixel reçoit la décision prise pour son emprise
     return np.asarray(keep[labels], dtype=bool)
 
 
 def buffer_mask(footprint: BoolArray, resolution: float, buffer_m: float) -> BoolArray:
-    """Pixels à moins de ``buffer_m`` mètres d'un pixel de ``footprint`` (inclus)."""
+    """Élargit l'emprise de ``buffer_m`` mètres dans toutes les directions (tampon).
+
+    Le tampon est rond : un angle de bâtiment devient un arc de cercle dans le masque.
+    """
+    # Sans bâti, la distance n'aurait aucun pixel de départ : masque vide
     if not footprint.any():
         return np.zeros_like(footprint)
+    # Distance de chaque pixel au pixel d'emprise le plus proche, en mètres
     distance_m = ndimage.distance_transform_edt(~footprint, sampling=resolution)
     return np.asarray(distance_m <= buffer_m, dtype=bool)
 
 
 def compute_building_mask(points: FloatArray, bounds: TileBounds, resolution: float) -> BoolArray:
-    """Masque d'exclusion d'une dalle à partir des points bâtiment (marge comprise).
+    """Calcule le masque d'exclusion d'une dalle à partir de ses points bâtiment.
 
     ``points`` doit couvrir ``bounds`` élargi de la marge (tampon + fermeture) : la
-    grille de calcul est élargie d'autant, puis découpée à ``bounds``.
+    grille de calcul est élargie d'autant, puis découpée à ``bounds``. Un bâtiment de la dalle
+    voisine déborde ainsi par son tampon, et le masque reste continu d'une dalle à l'autre.
     """
     margin_px = round((BUILDING_BUFFER_M + BUILDING_CLOSING_M) / resolution)
     extended = bounds.buffered(margin_px * resolution)
     occupancy = rasterize_points(points, extended, resolution)
     footprint = building_footprint(occupancy, resolution, BUILDING_CLOSING_M, MIN_BUILDING_AREA_M2)
     mask = buffer_mask(footprint, resolution, BUILDING_BUFFER_M)
+    # Retire la marge : retour à l'emprise de la dalle
     n_rows, n_cols = mask.shape[0] - 2 * margin_px, mask.shape[1] - 2 * margin_px
     return mask[margin_px : margin_px + n_rows, margin_px : margin_px + n_cols]
 
 
 def apply_zones(mask: BoolArray, bounds: TileBounds, resolution: float, zones: Zones) -> BoolArray:
-    """Retire du masque les sites protégés, puis y ajoute les zones à exclure."""
+    """Retire du masque les sites protégés, puis y ajoute les zones à exclure.
+
+    Un pixel à la fois dans une zone protégée et dans une zone à exclure est exclu.
+    """
+    # Position des pixels : coin nord-ouest de la dalle et taille du pixel
     transform = from_origin(bounds.xmin, bounds.ymax, resolution, resolution)
 
     def inside(zone: shapely.Geometry) -> BoolArray:
-        """Pixels dont le centre est dans la zone."""
+        """Marque les pixels dont le centre est dans la zone."""
+        # Zone vide ou hors de la dalle : aucun pixel, sans passer par `geometry_mask`
         if not zone.intersects(shapely.box(bounds.xmin, bounds.ymin, bounds.xmax, bounds.ymax)):
             return np.zeros_like(mask)
         return np.asarray(geometry_mask([zone], mask.shape, transform, invert=True), dtype=bool)
@@ -169,6 +201,7 @@ def write_mask(mask: BoolArray, bounds: TileBounds, resolution: float, path: Pat
     }
     with rasterio.open(path, "w", **profile) as dst:
         dst.write(np.where(mask, MASK_EXCLUDED, 0).astype(np.uint8), 1)
+        # Aperçus pour l'affichage à petite échelle (QGIS) ; pas plus grands que la grille
         factors = [f for f in DTM_OVERVIEW_FACTORS if f <= min(mask.shape)]
         if factors:
             dst.build_overviews(factors, Resampling.mode)  # valeur majoritaire : reste 0/1
@@ -181,7 +214,11 @@ def generate_tile_mask(
     zones: Zones,
     overwrite: bool = False,
 ) -> Path:
-    """Génère le masque d'une dalle et retourne le chemin du GeoTIFF."""
+    """Génère le masque d'une dalle et renvoie le chemin du GeoTIFF.
+
+    Un masque déjà écrit est gardé, sauf avec ``overwrite``. ``tiles`` donne l'emprise de toutes
+    les dalles : les points de la marge sont lus dans les dalles voisines.
+    """
     out_path = building_mask_path(out_dir, tile_id(tile_path))
     if out_path.exists() and not overwrite:
         logger.info("Masque déjà présent, ignoré : %s", out_path.name)
@@ -189,6 +226,7 @@ def generate_tile_mask(
 
     start = time.perf_counter()
     bounds = tiles[tile_path]
+    # Points bâtiment de la dalle et d'une marge prise sur ses voisines
     margin_m = BUILDING_BUFFER_M + BUILDING_CLOSING_M
     points = read_class_points(tiles, bounds.buffered(margin_m), BUILDING_CLASSES)
     mask = compute_building_mask(points, bounds, DTM_RESOLUTION_M)
@@ -212,7 +250,7 @@ def generate_building_mask(
     tile_ids: Sequence[str] | None = None,
     zones_csv: Path = MASQUE_ZONES_CSV,
 ) -> Path:
-    """Génère le masque des dalles de ``raw_dir`` et la mosaïque .vrt.
+    """Génère le masque des dalles demandées (toutes par défaut), puis la mosaïque .vrt.
 
     Returns
     -------
@@ -224,6 +262,7 @@ def generate_building_mask(
     for path in tqdm(selected, "Masque bâti"):
         generate_tile_mask(path, tiles, out_dir, zones, overwrite)
 
+    # La mosaïque reprend tous les masques du dossier, pas seulement ceux générés ici
     tif_paths = sorted(out_dir.glob("masque_bati_*.tif"))
     vrt_path = out_dir / BUILDING_MASK_VRT_NAME
     build_vrt(tif_paths, vrt_path)
@@ -232,7 +271,7 @@ def generate_building_mask(
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI."""
+    """Point d'entrée CLI : génère les masques des dalles demandées et la mosaïque."""
     parser = argparse.ArgumentParser(description="Masque d'exclusion bâti (classe 6 + tampon)")
     parser.add_argument("--raw-dir", type=Path, default=RAW_LIDAR_DIR)
     parser.add_argument("--out-dir", type=Path, default=BUILDING_MASK_DIR)

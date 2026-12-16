@@ -66,7 +66,14 @@ IMAGES_COLONNES = (
 
 
 def lire_csv(chemin: Path, colonnes: Sequence[str]) -> pd.DataFrame:
-    """Fichier versionné lu en texte, colonnes contrôlées."""
+    """Lit un fichier versionné en texte et vérifie qu'il a exactement les colonnes attendues.
+
+    Raises
+    ------
+    ValueError
+        Si les colonnes du fichier ne sont pas ``colonnes``, dans cet ordre.
+    """
+    # Tout en texte : pandas ne devine aucun type (un code « 01 » garde son zéro)
     lignes = pd.read_csv(chemin, dtype=str)
     if list(lignes.columns) != list(colonnes):
         raise ValueError(f"{chemin} : colonnes {list(lignes.columns)}, attendues {list(colonnes)}")
@@ -74,7 +81,7 @@ def lire_csv(chemin: Path, colonnes: Sequence[str]) -> pd.DataFrame:
 
 
 def lire_sources(chemin: Path) -> pd.DataFrame:
-    """Registre des sources (``SOURCES_COLONNES``).
+    """Lit le registre des sources (``SOURCES_COLONNES``) : année en entier, ``corpus`` en booléen.
 
     Raises
     ------
@@ -82,29 +89,33 @@ def lire_sources(chemin: Path) -> pd.DataFrame:
         Si les colonnes du fichier ne sont pas celles attendues.
     """
     sources = lire_csv(chemin, SOURCES_COLONNES).astype({"annee": "Int64"})
-    sources["corpus"] = sources["corpus"].map({"oui": True, "non": False})
+    sources["corpus"] = sources["corpus"].map({"oui": True, "non": False})  # texte admis au RAG
     return sources
 
 
 def lire_images(chemin: Path) -> pd.DataFrame:
-    """Images du fichier versionné, avec la colonne ``affichable`` déduite de la licence.
+    """Lit les images du fichier versionné et déduit ``affichable`` de leur licence.
 
     Raises
     ------
     ValueError
         Si les colonnes ne sont pas celles attendues, ou si une licence est inconnue.
     """
+    # `affichable` est calculée, jamais saisie dans le fichier
     lues = [col for col in IMAGES_COLONNES if col != "affichable"]
     images = lire_csv(chemin, lues).astype({"annee": "Int64"})
+    # Une licence doit être classée (libre ou lien seul) avant qu'une image puisse l'utiliser
     inconnues = set(images["licence"]) - {*LICENCES_LIBRES, *LICENCES_LIEN_SEUL}
     if inconnues:
         raise ValueError(f"{chemin} : licences inconnues {sorted(map(str, inconnues))}")
+    # Licence libre : image montrée avec son auteur et sa licence ; sinon, lien vers sa page
     images["affichable"] = images["licence"].isin(list(LICENCES_LIBRES))
     return images[list(IMAGES_COLONNES)]
 
 
 def supprimer_absents(conn: duckdb.DuckDBPyConnection, table: str, ids: pd.Series) -> None:
     """Supprime les lignes dont l'identifiant n'est plus dans le fichier."""
+    # `list_contains(?, id)` : l'identifiant est-il dans la liste lue dans le fichier ?
     conn.execute(f"DELETE FROM {table} WHERE NOT list_contains(?, id)", [ids.tolist()])
 
 
@@ -113,11 +124,13 @@ def inserer(conn: duckdb.DuckDBPyConnection, table: str, lignes: pd.DataFrame) -
     if lignes.empty:
         return
     colonnes = list(lignes.columns)
+    # ON CONFLICT : ligne déjà présente (même id) → toutes ses colonnes sauf l'id remplacées
     maj = ", ".join(f"{col} = excluded.{col}" for col in colonnes if col != "id")
     sql = (
         f"INSERT INTO {table} ({', '.join(colonnes)}) VALUES ({', '.join('?' * len(colonnes))}) "
         f"ON CONFLICT (id) DO UPDATE SET {maj}"
     )
+    # Valeurs manquantes de pandas (NaN, <NA>) → None, écrit NULL par DuckDB
     valeurs = lignes.astype(object).where(lignes.notna(), None)
     conn.executemany(sql, valeurs.to_numpy().tolist())
 
@@ -126,6 +139,8 @@ def aligner_tables(
     conn: duckdb.DuckDBPyConnection, sources: pd.DataFrame, images: pd.DataFrame
 ) -> None:
     """Aligne les deux tables sur les fichiers : ajoute, met à jour, supprime les absents."""
+    # Ordre imposé par la clé étrangère images → sources : une source encore citée par une
+    # image ne peut pas être supprimée, une image ne peut pas citer une source pas encore écrite
     supprimer_absents(conn, "images", images["id"])
     supprimer_absents(conn, "sources", sources["id"])
     inserer(conn, "sources", sources)
@@ -133,7 +148,7 @@ def aligner_tables(
 
 
 def images_du_site(conn: duckdb.DuckDBPyConnection, site_id: str) -> pd.DataFrame:
-    """Images d'un site et leur source : les affichables d'abord, puis par sujet et par année.
+    """Lit les images d'un site et le titre de leur source : affichables d'abord, puis par sujet.
 
     Parameters
     ----------
@@ -159,7 +174,7 @@ def images_du_site(conn: duckdb.DuckDBPyConnection, site_id: str) -> pd.DataFram
 def images_de_contexte(
     conn: duckdb.DuckDBPyConnection, commune: str, departement: str
 ) -> pd.DataFrame:
-    """Images sans site : celles de la commune d'abord, puis celles du seul département.
+    """Lit les images sans site d'une commune, puis celles qui couvrent tout le département.
 
     Parameters
     ----------
@@ -187,7 +202,7 @@ def images_de_contexte(
 
 
 def populate_images(sources_csv: Path, images_csv: Path, db_path: Path) -> int:
-    """Remplit les tables ``sources`` et ``images`` depuis les fichiers versionnés.
+    """Remplit les tables ``sources`` et ``images`` à partir des fichiers versionnés.
 
     Returns
     -------
@@ -212,7 +227,7 @@ def populate_images(sources_csv: Path, images_csv: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI."""
+    """Point d'entrée CLI : remplit les tables ``sources`` et ``images``."""
     parser = argparse.ArgumentParser(description="Remplit les tables `sources` et `images`")
     parser.add_argument("--sources", type=Path, default=SOURCES_CSV)
     parser.add_argument("--images", type=Path, default=IMAGES_CSV)
