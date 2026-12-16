@@ -117,6 +117,10 @@ ombré, `.points` versionnés.
   un plafond de dépenses (clé dans les secrets Streamlit) ou fiche sans rédaction, passages cités
   (`DECISIONS.md`, « Modèles en local »)
 - [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée, visible et encore enfoui
+- [ ] Capture de la vitrine publiée, mise à jour automatiquement : workflow GitHub Actions (à chaque
+  fusion dans `main` et chaque semaine), Playwright dans la CI seulement, app réveillée si elle est
+  en veille ; image poussée sur une branche `captures` (`main` est protégée) et affichée dans le
+  README. Vitrine publiée seulement, jamais l'ébauche (tombes de la Fig. 1 de *Gallia*)
 - [ ] Optionnel, premier à sauter si S3 déborde : modèle local vs API Mistral sur le même jeu, si
   l'API est retenue
 
