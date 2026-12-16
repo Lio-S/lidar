@@ -2,6 +2,41 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Serveur MCP : trois outils sur les sites connus
+
+**Décision** :
+
+- Serveur `lidar-arch` (SDK `mcp` 2.3, classe `MCPServer`), transport stdio, lancé depuis la racine
+  du projet par `python -m lidar_arch.agent.serveur`. La logique est dans `agent/outils_sites.py`,
+  testable sans MCP ; `agent/serveur.py` ne fait qu'enregistrer les outils.
+- Trois outils en lecture seule : `chercher_sites` (mots → sites), `sites_autour` (point Lambert 93
+  et rayon → sites), `fiche_site` (identifiant → fiche). Le modèle passe d'un nom à l'identifiant,
+  puis à la fiche ; un clic sur la carte donne directement le point.
+- Réponses typées (pydantic) : chaque outil publie le schéma de sa sortie.
+- Entrée en Lambert 93, comme la base : la vitrine convertira le clic (S3).
+- `sites_autour` dit si le point est dans l'une des 56 dalles (`dans_emprise`) au lieu de refuser :
+  hors de l'emprise, aucun site n'est inventorié, et l'agent doit le dire.
+- `chercher_sites` ne rend que les sites qui contiennent le plus de mots de la recherche (accents et
+  majuscules ignorés, début de mot) : « chapelle de Saint-Blaise » donne la seule chapelle, et non
+  les 12 sites dont un mot commence par « saint » ou « blaise ».
+- `fiche_site` : 10 images au plus (`IMAGES_PAR_FICHE`), affichables d'abord, avec le total ;
+  l'adresse du fichier seulement pour une image sous licence libre, la page pour les autres ; les
+  sources de toutes les images du site, avec leur statut. Ni `notes` ni `geometrie_source` (« Table
+  `sites` minimale »). Fiche du rempart : 7 000 caractères pour 54 images.
+- Base ouverte en lecture seule à chaque appel : les outils synchrones tournent chacun dans un fil, et
+  une connexion DuckDB ne se partage pas entre fils.
+- Aucune coordonnée dans les journaux ni dans les messages d'erreur : le point demandé peut être celui
+  d'une anomalie inconnue. Vérifié par un test, serveur lancé en sous-processus avec
+  `LOG_LEVEL=DEBUG`.
+
+**Raison** : un outil par question garde des schémas d'entrée simples pour le modèle. Les champs
+transmis sont ceux qu'une réponse peut citer.
+
+**Écarté** : un seul outil `sites` à plusieurs modes (arguments facultatifs qui s'excluent) ;
+toutes les images dans la fiche (54 pour le rempart, surtout des liens).
+
+---
+
 ## 2026-12 — Notebooks : figures versionnées, sorties filtrées
 
 **Décision** :

@@ -14,6 +14,8 @@ dependencies = [
     "geopandas==1.2.0",  # lecture vecteur BD TOPO (inventaire, masque bâti) ; table sites
     "pypdf==7.3.1",  # texte des PDF du corpus RAG
     "fastembed==0.9.1",  # embeddings du corpus RAG, modèle ouvert sur processeur (ONNX, sans PyTorch)
+    "mcp==2.3.0",  # serveur des outils de l'agent (Model Context Protocol)
+    "pydantic==2.14.4",  # réponses typées des outils de l'agent (schéma publié par MCP)
 ]
 
 [project.optional-dependencies]

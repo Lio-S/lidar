@@ -51,7 +51,8 @@ lidar/
 ├── dvc.yaml, dvc.lock          ← chaîne de données
 ├── Dockerfile, docker/, .devcontainer/, .github/workflows/
 ├── meta/                       ← ROADMAP, ARCHITECTURE, DATA, DECISIONS, THEORY, GLOSSARY
-├── src/lidar_arch/             ← data/ (MNT, masque), db/ (DuckDB), evaluation/ (métriques)
+├── src/lidar_arch/             ← data/ (MNT, masque), db/ (DuckDB), rag/ (corpus), agent/ (serveur
+│                                 MCP), evaluation/ (métriques)
 ├── tests/                      ← pytest
 ├── explore/                    ← notebooks d'exploration (figures), checklist QGIS
 ├── data/                       ← raw (DVC), reference (Git), external, processed (non versionnés)

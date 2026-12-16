@@ -67,7 +67,14 @@ flowchart LR
 ```
 
 - **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : chaque outil est défini une
-  fois, testable seul, consommé par LangGraph via `langchain-mcp-adapters`.
+  fois, testable seul, consommé par LangGraph via `langchain-mcp-adapters`. Serveur `lidar-arch`
+  en stdio (`python -m lidar_arch.agent.serveur`), base ouverte en lecture seule à chaque appel.
+- Outils sur les sites connus (`agent/outils_sites.py`, réponses typées) : `chercher_sites` (mots
+  du nom, du type ou de l'ensemble → sites du meilleur score), `sites_autour` (point Lambert 93 +
+  rayon → sites du plus proche au plus loin, et si le point est dans les 56 dalles), `fiche_site`
+  (nature, période et source, confiance, 10 images au plus avec le total, sources des images).
+  Ni `notes` ni `geometrie_source` ; une image sous droits est donnée par sa page, jamais par son
+  fichier ; aucune coordonnée journalisée (`DECISIONS.md`, « Serveur MCP »).
 - Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
 - LLM : modèle Mistral à poids ouverts exécuté par Ollama, en local (développement, évaluation).
   Vitrine : API Mistral avec plafond de dépenses, ou fiche sans rédaction ; choix en S3
@@ -138,6 +145,7 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
 | `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
+| `src/lidar_arch/agent/serveur.py` | serveur MCP (stdio) et ses outils sur les sites connus |
 | `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon) |
 | `data/reference/saint_blaise/masque_zones.csv` | zones du masque : terrains de sport à exclure, sites à protéger |
 | `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |
