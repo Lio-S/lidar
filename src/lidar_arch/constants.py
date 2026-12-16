@@ -178,6 +178,12 @@ WIKIPEDIA_SECTIONS_EXCLUES = frozenset(
     }
 )
 
+# --- Outils de l'agent (serveur MCP) -------------------------------------------
+# Fiche d'un site : images envoyées au modèle, les affichables d'abord ; le total est donné
+IMAGES_PAR_FICHE = 10
+# Recherche de sites par mots : les mots plus courts sont ignorés (« de », « la », « l' »)
+MOT_RECHERCHE_LONGUEUR_MIN = 3
+
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5
 # Tampon lu sur les dalles voisines : évite les artefacts TIN aux raccords de dalles

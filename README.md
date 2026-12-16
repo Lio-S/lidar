@@ -94,7 +94,7 @@ rm .dvc/tmp/gdrive-user-credentials.json
 
 ```
 ├── meta/        # ROADMAP, ARCHITECTURE, DATA (sources), DECISIONS (historique des choix), THEORY, GLOSSARY
-├── src/         # code (lidar_arch : data, db, evaluation)
+├── src/         # code (lidar_arch : data, db, rag, agent, evaluation)
 ├── tests/       # pytest
 ├── explore/     # notebooks d'exploration, checklist QGIS
 ├── data/        # raw (DVC), reference (Git), external et processed (non versionnés)

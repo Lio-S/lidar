@@ -85,7 +85,9 @@ ombré, `.points` versionnés.
   `sources.csv` — *manuel*
 - [ ] `mentions_lieu` (passage → site) et `mentions_periode` (passage → intervalle PACTOLS,
   chaque borne avec sa source)
-- [ ] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale, images et sources du site), testé seul
+- [x] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale, images et sources du site), testé seul :
+  `chercher_sites`, `sites_autour`, `fiche_site` (`src/lidar_arch/agent/`), testés en mémoire et en
+  sous-processus stdio
 - [ ] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul
 - [ ] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul
 - [ ] Ollama et un modèle Mistral à poids ouverts (licence, taille : ~12 milliards de paramètres
