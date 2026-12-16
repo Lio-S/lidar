@@ -2,6 +2,28 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Traces de l'agent : privées
+
+**Constat** : une trace MLflow enregistre les arguments et les résultats de chaque appel d'outil.
+Pour `sites_autour`, ce sont les coordonnées demandées ; en S5, l'outil « contexte d'une
+détection » recevra la position d'anomalies inconnues.
+
+**Décision** :
+
+- Traces enregistrées seulement dans le MLflow local (minikube, PostgreSQL) : jamais exportées,
+  versionnées ni publiées. Le traçage refuse de démarrer si l'adresse de suivi n'est pas locale.
+- Vitrine : aucun traçage MLflow.
+- Rapport d'évaluation (S3) : métriques et questions du jeu d'évaluation (sites connus), aucune
+  trace brute.
+- Outil « contexte d'une détection » (S5) : avec le modèle local seulement, jamais avec l'API
+  Mistral, qui recevrait les arguments et les résultats des outils ; coordonnées masquées dans ses
+  traces.
+
+**Raison** : modèle de menace (`CLAUDE.md`) : aucune coordonnée d'anomalie inconnue dans un fichier
+versionné, un log ou un rapport. Une trace est un log.
+
+---
+
 ## 2026-12 — Serveur MCP : trois outils sur les sites connus
 
 **Décision** :

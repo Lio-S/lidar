@@ -120,7 +120,9 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 ## Supervision
 
 - **MLflow 3** : traçage de l'agent (`mlflow.langchain.autolog()`), évaluation
-  (`mlflow.genai.evaluate()`), métriques système par exécution.
+  (`mlflow.genai.evaluate()`), métriques système par exécution. Traces privées : MLflow local
+  seulement, jamais exportées ni publiées, aucun traçage sur la vitrine (`DECISIONS.md`,
+  « Traces de l'agent »).
 - **Prometheus + Grafana** : en v1, job de scrape du processus agent (latence, tokens,
   erreurs ; `prometheus_client`) via `host.minikube.internal`, si le scrape marche sous WSL2.
 - v2 : cAdvisor, `nvidia_gpu_exporter`, source PostgreSQL Grafana en lecture seule.

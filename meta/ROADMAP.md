@@ -94,14 +94,17 @@ ombré, `.points` versionnés.
   quantifié pour 12 Go) sur la RTX 5070 Ti
 - [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction
   par le modèle local → contrôle (sources citées, aucune anomalie inconnue) → réponse ou refus
-- [ ] Traçage MLflow 3 (`mlflow.langchain.autolog()`) vers le MLflow de minikube
+- [ ] Traçage MLflow 3 (`mlflow.langchain.autolog()`) vers le MLflow de minikube, **traces
+  privées** : refus de démarrer si l'adresse de suivi n'est pas locale, test à l'appui
+  (`DECISIONS.md`, « Traces de l'agent »)
 - [ ] 10 sites connus interrogés : réponses sourcées vérifiées
 
 ### S3 — Évaluation de l'agent, vitrine ⬜
 
 - [ ] Jeu d'évaluation versionné (~30 questions) : fidélité des citations, période, refus hors
   sujet, **refus de toute localisation d'anomalie inconnue**
-- [ ] Évaluation `mlflow.genai.evaluate()` et rapport d'évaluation
+- [ ] Évaluation `mlflow.genai.evaluate()` et rapport d'évaluation (métriques et questions, aucune
+  trace brute)
 - [ ] Métriques de l'agent (latence, tokens, erreurs ; `prometheus_client`) et job de scrape
   Prometheus via `host.minikube.internal` ; si le scrape ne marche pas sous WSL2, traces MLflow
   seules
@@ -149,7 +152,8 @@ ombré, `.points` versionnés.
 - [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu (tolérance de « cartographié IGN » à fixer : tracés BD TOPO imprécis de plusieurs mètres, `DECISIONS.md`, « Masque bâti »)
 - [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
   aux sites connus
-- [ ] Outil MCP « contexte d'une détection », **local uniquement**
+- [ ] Outil MCP « contexte d'une détection », **local uniquement** : avec le modèle local seulement,
+  jamais l'API Mistral ; coordonnées masquées dans les traces
 
 ### S6 — Finitions, gel ⬜
 
