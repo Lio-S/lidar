@@ -216,6 +216,8 @@ murs hauts. La répartition décidée en novembre prévoyait les deux cas, mais 
 - **Protection** : oppidum (emprise AC1), rempart, Castelveyre et Tholon, **moins les bâtiments de la
   BD TOPO**. La chapelle Saint-Blaise et une petite construction, couvertes, restent donc exclues. La
   nécropole n'est pas protégée : zone large et peu sûre, où rien n'est masqué aujourd'hui.
+  - Exception (2026-12-16) : le « bâtiment » de la BD TOPO au sud-ouest de l'oppidum est la source de la
+    Fig. 1 de *Gallia* 2026. Il reste protégé (`PAS_DES_BATIMENTS`, `explore/08_zones_masque.ipynb`).
 - **Règle** : `masque = (bâti + tampon, hors protection) OU terrains de sport`.
 - **Zones versionnées** dans `data/reference/saint_blaise/masque_zones.csv`, produites par
   `explore/08_zones_masque.ipynb` : `dvc repro` et la CI n'ont pas besoin de la BD TOPO.
