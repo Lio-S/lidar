@@ -144,7 +144,7 @@ ombré, `.points` versionnés.
 - [ ] Patches qui touchent un site connu retirés de l'apprentissage (filtre automatique, testé), puis
   notés avec le reste du terrain (`DECISIONS.md`, « Place des sites connus »)
 - [ ] Score par patch 64 × 64, exécutions suivies dans MLflow, sorties sur le remote privé
-- [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu
+- [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu (tolérance de « cartographié IGN » à fixer : tracés BD TOPO imprécis de plusieurs mètres, `DECISIONS.md`, « Masque bâti »)
 - [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
   aux sites connus
 - [ ] Outil MCP « contexte d'une détection », **local uniquement**
