@@ -88,8 +88,10 @@ ombré, `.points` versionnés.
 - [x] Serveur MCP (SDK `mcp`), outil `sites` (requête spatiale, images et sources du site), testé seul :
   `chercher_sites`, `sites_autour`, `fiche_site` (`src/lidar_arch/agent/`), testés en mémoire et en
   sous-processus stdio
-- [ ] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul
-- [ ] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul
+- [x] Outil MCP Mérimée / AC1 (notice, protection, emprise), testé seul : `notice_monument`,
+  table `monuments` (9 notices)
+- [x] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul : `objets_ign_autour`,
+  table `objets_ign` (18 432 objets), liste privée de toponymes retirés
 - [ ] Ollama et un modèle Mistral à poids ouverts (licence, taille : ~12 milliards de paramètres
   quantifié pour 12 Go) sur la RTX 5070 Ti
 - [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction

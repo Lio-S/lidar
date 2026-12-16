@@ -76,6 +76,11 @@ flowchart LR
   (nature, période et source, confiance, 10 images au plus avec le total, sources des images).
   Ni `notes` ni `geometrie_source` ; une image sous droits est donnée par sa page, jamais par son
   fichier ; aucune coordonnée journalisée (`DECISIONS.md`, « Serveur MCP »).
+- Outils Mérimée et BD TOPO (`agent/outils_monuments.py`, `agent/outils_ign.py`) :
+  `notice_monument` (référence Mérimée → protection, dates, statut, historique, emprise AC1,
+  adresse POP), `objets_ign_autour` (point + rayon → objets nommés et le plus proche de chaque type
+  sans nom ; routes et bâtiments ordinaires comptés seulement). La BD TOPO ne date rien ; liste
+  privée de toponymes retirés (`DECISIONS.md`, « Outils Mérimée et BD TOPO »).
 - Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
 - LLM : modèle Mistral à poids ouverts exécuté par Ollama, en local (développement, évaluation).
   Vitrine : API Mistral avec plafond de dépenses, ou fiche sans rédaction ; choix en S3
@@ -100,6 +105,8 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 | `sources` | id, titre, auteur, année, adresse, licence, texte admis dans le RAG, statut et date de vérification | ✅ 67 sources, dont 49 textes admis dans le corpus (`sources.csv`) |
 | `images` | lieu (site, sinon commune, sinon département), sujet, type, légende, année, auteur, source et repère, adresses, licence, `affichable` (déduit de la licence) | ✅ 216 images, 80 affichables (`images.csv`) |
 | `itineraires` | id, nom, certitude, période, source, tracé Lambert 93 (WKT) ; carte et agent, jamais vérité terrain | ✅ 1 route (`itineraires.csv`) |
+| `monuments` | id (référence Mérimée, clé de `sites`), titre, protection et dates, statut juridique, historique, siècles, mise à jour, adresse POP, surface et source de l'emprise AC1 | ✅ 9 notices |
+| `objets_ign` | id IGN (`cleabs`), couche, nature, toponyme, précision, géométrie Lambert 93 (WKT) et rectangle englobant ; toponymes de la liste privée retirés | ✅ 18 432 objets BD TOPO, 16 couches |
 | `detections` | dalle, géométrie, score, méthode, `run_id` MLflow, statut de tri ; `p_historique` et label de relecture prévus, **vides en v1** | S5, privée |
 | `chunks` | source (licence lue dans `sources`), rang, pages du fichier et pages imprimées (vides pour un texte brut), texte, empreinte, embedding `multilingual-e5-small` | ✅ 471 passages des 21 textes présents (`db/chunks.py`, `rag/`) |
 | `mentions_lieu` | chunk → site | S1–S2 |
@@ -108,7 +115,7 @@ rattachés à `sites`) et des périodes (`mentions_periode`, normalisées PACTOL
 Extensions : `fts` ; `vss` (index HNSW) et `spatial` seulement si le volume l'exige (`sites` : WKT +
 shapely ; recherche vectorielle : `DECISIONS.md`, « Recherche RAG »).
 Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `dalles.py`,
-`sites.py`, `images.py`, `chunks.py` ; découpage, embeddings, recherche et pages Wikipédia : `src/lidar_arch/rag/`).
+`sites.py`, `images.py`, `monuments.py`, `objets_ign.py`, `chunks.py` ; découpage, embeddings, recherche et pages Wikipédia : `src/lidar_arch/rag/`).
 
 ## Interfaces
 
@@ -148,7 +155,7 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
 | `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
-| `src/lidar_arch/agent/serveur.py` | serveur MCP (stdio) et ses outils sur les sites connus |
+| `src/lidar_arch/agent/serveur.py` | serveur MCP (stdio) : outils sur les sites connus, les monuments et la BD TOPO |
 | `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon) |
 | `data/reference/saint_blaise/masque_zones.csv` | zones du masque : terrains de sport à exclure, sites à protéger |
 | `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |

@@ -2,6 +2,53 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Outils Mérimée et BD TOPO
+
+**Décision** :
+
+- Deux tables, remplies hors DVC comme `sites` :
+  - `monuments` (`python -m lidar_arch.db.monuments`, après `sites`) : notice Mérimée des
+    9 Monuments historiques de `sites` (protection et dates, précision, statut juridique,
+    observations, historique, siècles, date de mise à jour), surface de l'emprise AC1 et date
+    d'extraction ;
+  - `objets_ign` (`python -m lidar_arch.db.objets_ign`, après `dalles`) : 18 432 objets de 16 couches
+    de la BD TOPO qui touchent les 56 dalles (bâtiments, routes, constructions, lieux nommés, plans
+    d'eau…), géométrie au centimètre et rectangle englobant pour le pré-filtre.
+- `notice_monument` : référence `PA…` → notice, emprise, adresse de la notice sur POP, sources
+  `merimee` et `gpu-ac1`. Les sites hors Mérimée (`SB-…`) n'ont pas de notice : le message d'erreur
+  renvoie vers `chercher_sites`.
+- Adresse POP vérifiée par le titre de la page, pour les 9 monuments : POP répond 200 même pour une
+  notice absente. Archiv-MH, derrière une page anti-robots, n'a pas pu être vérifié : pas de lien.
+- `objets_ign_autour` : point Lambert 93 et rayon → objets du plus proche au plus loin.
+  - Listés : chaque objet nommé, plus le plus proche de chaque type sans nom ; 20 au plus
+    (`OBJETS_IGN_MAX`), avec le total.
+  - Comptés seulement, par type : routes, voies ferrées, bâtiments ordinaires (indifférenciés,
+    industriels, agricoles ou commerciaux, serres).
+  - Couche donnée par un libellé (« construction linéaire »), pas par le nom de la table ;
+    `dans_emprise` comme `sites_autour`.
+  - Autour de la chapelle Saint-Blaise (300 m) : 9 objets listés sur 34, dont le site archéologique,
+    les deux étangs et la source de la Tourtoulane ; 3 460 caractères.
+- La BD TOPO ne date rien : « Ruines » ou « Vestige archéologique » dit qu'un objet est cartographié,
+  pas de quand il date. Les instructions du serveur et la description de l'outil le disent au
+  modèle.
+- Liste privée de toponymes retirés de `objets_ign` (`data/external/prive/toponymes_exclus.txt`,
+  hors Git) : lieux qu'aucun fichier versionné ne doit localiser. Seul leur nombre est journalisé ;
+  sans le fichier, rien n'est retiré.
+- Aucune coordonnée dans les journaux ni dans les messages d'erreur, comme pour les sites connus.
+
+**Raison** :
+
+- Monuments : la notice dit ce qui est protégé, depuis quand et à qui appartient l'édifice ; la fiche
+  du site ne le dit pas. Table à part plutôt que colonnes de `sites` : les sites hors Mérimée n'ont
+  pas de notice.
+- BD TOPO : dire à l'agent ce qui est déjà cartographié autour d'un point, puisqu'un relief peut
+  venir d'une route, d'un mur ou d'un bâtiment. Copie en base : le GeoPackage (343 Mo) n'ira pas sur
+  la vitrine.
+- Liste : sur l'oppidum, 23 « Ruines » sans nom remplissaient les 20 places et cachaient le vestige
+  nommé ; d'où la règle « objets nommés, plus un par type sans nom ».
+
+---
+
 ## 2026-12 — Traces de l'agent : privées
 
 **Constat** : une trace MLflow enregistre les arguments et les résultats de chaque appel d'outil.
