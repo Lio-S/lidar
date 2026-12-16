@@ -1,4 +1,4 @@
-"""Tests du schéma DuckDB (tables dalles, sites, sources, images, itineraires, detections)."""
+"""Tests du schéma DuckDB : création des tables et contraintes."""
 
 import runpy
 from collections.abc import Iterator
@@ -9,7 +9,17 @@ import pytest
 
 from lidar_arch.db.schema import init_db
 
-EXPECTED_TABLES = {"dalles", "sites", "sources", "images", "itineraires", "chunks", "detections"}
+EXPECTED_TABLES = {
+    "dalles",
+    "sites",
+    "sources",
+    "images",
+    "itineraires",
+    "monuments",
+    "objets_ign",
+    "chunks",
+    "detections",
+}
 
 
 @pytest.fixture

@@ -21,6 +21,8 @@ USER_AGENT = "lidar-arch/1.0"
 BDTOPO_DIR = EXTERNAL_DIR / "bdtopo"
 # Première édition BD TOPO publiée après la fin du vol LiDAR (2022-09-01), voir DATA.md
 BDTOPO_EDITION = "BDTOPO_3-3_TOUSTHEMES_GPKG_LAMB93_D013_2023-03-15"
+# GeoPackage de cette édition dans BDTOPO_DIR (archive IGN décompressée telle quelle)
+BDTOPO_GPKG_GLOB = "*_D013-ED2023-03-15.gpkg"
 MERIMEE_DIR = EXTERNAL_DIR / "merimee"
 # Export Mérimée (data.gouv.fr), base mise à jour en continu : date d'export dans le nom, voir DATA.md
 MERIMEE_CSV = MERIMEE_DIR / "merimee_2026-11-26.csv"
@@ -183,6 +185,40 @@ WIKIPEDIA_SECTIONS_EXCLUES = frozenset(
 IMAGES_PAR_FICHE = 10
 # Recherche de sites par mots : les mots plus courts sont ignorés (« de », « la », « l' »)
 MOT_RECHERCHE_LONGUEUR_MIN = 3
+# Page publique d'une notice Mérimée. POP répond 200 même pour une notice absente : liens vérifiés
+# le 2026-12-16 par le titre de la page, égal à celui de la notice pour les 9 monuments
+POP_NOTICE_URL = "https://pop.culture.gouv.fr/notice/merimee/{reference}"
+# Couches de la BD TOPO lues dans la table `objets_ign`, avec le libellé donné à l'agent : lieux
+# nommés, constructions, relief et eau, et ce qui signale le moderne (bâti, routes, stades)
+BDTOPO_COUCHES = {
+    "batiment": "bâtiment",
+    "construction_lineaire": "construction linéaire",
+    "construction_ponctuelle": "construction ponctuelle",
+    "construction_surfacique": "construction surfacique",
+    "cimetiere": "cimetière",
+    "reservoir": "réservoir",
+    "terrain_de_sport": "terrain de sport",
+    "ligne_orographique": "ligne de relief",
+    "troncon_de_route": "route ou chemin",
+    "troncon_de_voie_ferree": "voie ferrée",
+    "zone_d_activite_ou_d_interet": "lieu d'activité ou d'intérêt",
+    "zone_d_habitation": "lieu habité",
+    "lieu_dit_non_habite": "lieu-dit",
+    "detail_orographique": "relief nommé",
+    "plan_d_eau": "plan d'eau",
+    "detail_hydrographique": "point d'eau",
+}
+# Objets seulement comptés par l'outil, jamais listés un à un (des milliers de maisons et de
+# tronçons) : couches entières, et bâtiments de ces natures
+BDTOPO_COUCHES_COMPTEES = ("troncon_de_route", "troncon_de_voie_ferree")
+BDTOPO_BATIMENTS_COMPTES = ("Indifférenciée", "Industriel, agricole ou commercial", "Serre")
+OBJETS_IGN_MAX = 20  # objets listés au plus, du plus proche au plus loin
+# Sources citées par les outils (identifiants de `sources.csv`)
+SOURCES_MONUMENT = ("merimee", "gpu-ac1")  # notice, emprise protégée
+SOURCE_BDTOPO = "ign-bdtopo"
+# Toponymes retirés de `objets_ign` (un par ligne) : liste privée, hors Git, car la nommer dans le
+# dépôt désignerait les lieux qu'elle protège (DECISIONS.md, « Outils Mérimée et BD TOPO »)
+TOPONYMES_EXCLUS = EXTERNAL_DIR / "prive" / "toponymes_exclus.txt"
 
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5

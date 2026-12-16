@@ -1,10 +1,13 @@
-"""Serveur MCP des outils de l'agent (SDK ``mcp``) : sites connus de l'emprise.
+"""Serveur MCP des outils de l'agent (SDK ``mcp``) : sites connus, monuments, objets IGN.
 
-Outils, en lecture seule, sans aucune détection (``agent.outils_sites``) :
+Outils, en lecture seule, sans aucune détection :
 
 - ``chercher_sites`` : sites dont le nom, le type ou l'ensemble contient des mots ;
 - ``sites_autour`` : sites à moins d'un rayon d'un point Lambert 93 ;
-- ``fiche_site`` : nature, période et sources, images d'un site.
+- ``fiche_site`` : nature, période et sources, images d'un site (``agent.outils_sites``) ;
+- ``notice_monument`` : protection et emprise d'un Monument historique
+  (``agent.outils_monuments``) ;
+- ``objets_ign_autour`` : objets de la BD TOPO autour d'un point (``agent.outils_ign``).
 
 La base DuckDB est ouverte en lecture seule à chaque appel : les outils synchrones tournent chacun
 dans un fil d'exécution, et une connexion DuckDB ne se partage pas entre fils.
@@ -29,9 +32,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from lidar_arch.agent import outils_sites
+from lidar_arch.agent import outils_ign, outils_monuments, outils_sites
+from lidar_arch.agent.outils_ign import ObjetsIGN
+from lidar_arch.agent.outils_monuments import NoticeMonument
 from lidar_arch.agent.outils_sites import FicheSite, SiteResume, SitesAutour
-from lidar_arch.constants import IMAGES_PAR_FICHE
+from lidar_arch.constants import IMAGES_PAR_FICHE, OBJETS_IGN_MAX
 from lidar_arch.db.schema import DB_PATH
 from lidar_arch.logging_config import configure_logging
 
@@ -40,9 +45,10 @@ NOM_SERVEUR = "lidar-arch"
 INSTRUCTIONS = (
     "Sites archéologiques et monuments connus autour de l'oppidum de Saint-Blaise "
     "(Saint-Mitre-les-Remparts, Bouches-du-Rhône) : Monuments historiques (Mérimée) et sites "
-    "publiés. Coordonnées en Lambert 93 (EPSG:2154, mètres). Citer la source de chaque fait ; "
-    "une image non affichable se donne par le lien vers sa page, une source « à vérifier » est "
-    "signalée comme telle."
+    "publiés ; objets cartographiés par l'IGN (BD TOPO) : noms de lieux, constructions en service "
+    "ou en ruine, sans datation. Coordonnées en Lambert 93 (EPSG:2154, mètres). Citer la source "
+    "de chaque fait ; une image non affichable se donne par le lien vers sa page, une source "
+    "« à vérifier » est signalée comme telle."
 )
 # Outils sans effet sur la base, au résultat fixé par leurs arguments, sans accès extérieur
 LECTURE_SEULE = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
@@ -71,12 +77,13 @@ def lecture(db_path: Path) -> Generator[duckdb.DuckDBPyConnection, None, None]:
 
 
 def creer_serveur(db_path: Path = DB_PATH) -> MCPServer:
-    """Crée le serveur MCP et y enregistre les outils sur les sites connus.
+    """Crée le serveur MCP et y enregistre les outils : sites connus, monuments, objets IGN.
 
     Parameters
     ----------
     db_path : Path
-        Base DuckDB remplie (tables ``sites``, ``images``, ``sources``, ``dalles``).
+        Base DuckDB remplie (tables ``sites``, ``images``, ``sources``, ``dalles``,
+        ``monuments``, ``objets_ign``).
 
     Returns
     -------
@@ -94,7 +101,7 @@ def creer_serveur(db_path: Path = DB_PATH) -> MCPServer:
 
     # Chaque outil : sa docstring est la description que lit le modèle pour le choisir, chaque
     # `Field(description=…)` décrit un argument ; le type de retour (pydantic) donne le schéma de
-    # la réponse. Le travail est fait dans `outils_sites`, testable sans MCP.
+    # la réponse. Le travail est fait dans les modules `outils_*`, testables sans MCP.
 
     @serveur.tool(annotations=LECTURE_SEULE)
     def chercher_sites(
@@ -135,6 +142,38 @@ def creer_serveur(db_path: Path = DB_PATH) -> MCPServer:
         """
         with lecture(db_path) as conn:
             return outils_sites.fiche_site(conn, site_id, nb_images)
+
+    @serveur.tool(annotations=LECTURE_SEULE)
+    def notice_monument(
+        reference: Annotated[
+            str, Field(description="Référence Mérimée (PA…), identifiant donné par chercher_sites")
+        ],
+    ) -> NoticeMonument:
+        """Donne la protection d'un Monument historique : classé ou inscrit, date, parties.
+
+        Donne aussi son propriétaire, ses siècles de construction, la surface protégée et le
+        lien vers sa notice publique.
+        """
+        with lecture(db_path) as conn:
+            return outils_monuments.notice_monument(conn, reference)
+
+    @serveur.tool(annotations=LECTURE_SEULE)
+    def objets_ign_autour(
+        x: Annotated[float, Field(description="Abscisse Lambert 93 (m)")],
+        y: Annotated[float, Field(description="Ordonnée Lambert 93 (m)")],
+        rayon_m: Annotated[float, Field(ge=0, description="Distance maximale à l'objet (m)")],
+        nb_objets: Annotated[
+            int, Field(ge=0, description="Nombre maximal d'objets listés, les plus proches d'abord")
+        ] = OBJETS_IGN_MAX,
+    ) -> ObjetsIGN:
+        """Liste ce que l'IGN cartographie autour d'un point Lambert 93 (BD TOPO).
+
+        Lieux nommés, ruines, murs, chapelles, reliefs et points d'eau, du plus proche au plus
+        loin ; maisons et routes comptées sans être listées. La BD TOPO ne date rien :
+        « Ruines » ou « Vestige archéologique » ne dit pas l'époque de l'objet.
+        """
+        with lecture(db_path) as conn:
+            return outils_ign.objets_ign_autour(conn, x, y, rayon_m, nb_objets)
 
     return serveur
 

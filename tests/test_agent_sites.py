@@ -251,10 +251,16 @@ def _appeler(db: Path, outil: str, arguments: dict[str, Any]) -> CallToolResult:
     return _executer(lambda client: client.call_tool(outil, arguments), creer_serveur(db))
 
 
-def test_serveur_publie_trois_outils_en_lecture_seule(db: Path) -> None:
+def test_serveur_publie_ses_outils_en_lecture_seule(db: Path) -> None:
     outils: ListToolsResult = _executer(lambda client: client.list_tools(), creer_serveur(db))
     par_nom = {outil.name: outil for outil in outils.tools}
-    assert sorted(par_nom) == ["chercher_sites", "fiche_site", "sites_autour"]
+    assert sorted(par_nom) == [
+        "chercher_sites",
+        "fiche_site",
+        "notice_monument",
+        "objets_ign_autour",
+        "sites_autour",
+    ]
     assert all(outil.annotations and outil.annotations.read_only_hint for outil in outils.tools)
     assert all(outil.output_schema for outil in outils.tools)
     assert par_nom["sites_autour"].input_schema["required"] == ["x", "y", "rayon_m"]
