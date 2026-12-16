@@ -85,7 +85,7 @@ class ImageSite(BaseModel):
 
 
 class SourceDocument(BaseModel):
-    """Document d'où viennent des images."""
+    """Document ou base d'où viennent des images ou des données (licence, adresse, statut)."""
 
     id: str
     titre: str

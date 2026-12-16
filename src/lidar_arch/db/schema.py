@@ -1,4 +1,5 @@
-"""Initialisation du schéma DuckDB — tables dalles, sites, sources, images, itineraires, chunks, detections."""
+"""Initialisation du schéma DuckDB — tables dalles, sites, sources, images, itineraires, monuments,
+objets_ign, chunks, detections."""
 
 from pathlib import Path
 
@@ -112,6 +113,40 @@ _TABLES = [
         notes          VARCHAR,
         geometrie_wkt  VARCHAR NOT NULL,     -- tracé en WKT, Lambert 93
         CHECK (certitude IN ('certain', 'supposé', 'hypothétique'))
+    )
+    """,
+    """
+    -- Notices Mérimée des Monuments historiques de `sites`, pour l'outil notice_monument
+    CREATE TABLE IF NOT EXISTS monuments (
+        id                   VARCHAR PRIMARY KEY REFERENCES sites(id),  -- référence Mérimée
+        titre                VARCHAR NOT NULL,
+        protection           VARCHAR NOT NULL,  -- classé MH, inscrit MH, … partiellement
+        dates_protection     VARCHAR NOT NULL,  -- « 1943/09/16 : classé MH », texte de la notice
+        precision_protection VARCHAR,           -- parties protégées, parcelles, arrêté
+        statut_juridique     VARCHAR,           -- propriétaire : commune, État, propriété privée
+        observations         VARCHAR,
+        historique           VARCHAR,
+        siecles              VARCHAR,           -- campagne principale de construction
+        domaine              VARCHAR,
+        mise_a_jour          DATE,              -- dernière mise à jour de la notice
+        notice_url           VARCHAR NOT NULL,  -- page POP de la notice
+        emprise_m2           DOUBLE NOT NULL,   -- surface de l'emprise AC1
+        emprise_source       VARCHAR NOT NULL   -- servitude AC1 et date d'extraction
+    )
+    """,
+    """
+    -- Objets de la BD TOPO sur les dalles (couches BDTOPO_COUCHES), pour l'outil objets_ign_autour
+    CREATE TABLE IF NOT EXISTS objets_ign (
+        id            VARCHAR PRIMARY KEY,  -- identifiant BD TOPO (cleabs)
+        couche        VARCHAR NOT NULL,     -- table de la BD TOPO, ex : construction_lineaire
+        nature        VARCHAR,
+        toponyme      VARCHAR,              -- null si la couche ou l'objet n'a pas de nom
+        precision_m   DOUBLE,               -- précision planimétrique annoncée par l'IGN
+        geometrie_wkt VARCHAR NOT NULL,     -- WKT 2D, Lambert 93
+        x_min         DOUBLE NOT NULL,      -- rectangle englobant : premier tri, avant shapely
+        y_min         DOUBLE NOT NULL,
+        x_max         DOUBLE NOT NULL,
+        y_max         DOUBLE NOT NULL
     )
     """,
     f"""
