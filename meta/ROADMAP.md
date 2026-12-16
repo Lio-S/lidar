@@ -150,6 +150,10 @@ ombré, `.points` versionnés.
   notés avec le reste du terrain (`DECISIONS.md`, « Place des sites connus »)
 - [ ] Score par patch 64 × 64, exécutions suivies dans MLflow, sorties sur le remote privé
 - [ ] Table `detections` et tri connu / cartographié IGN / moderne / inconnu (tolérance de « cartographié IGN » à fixer : tracés BD TOPO imprécis de plusieurs mètres, `DECISIONS.md`, « Masque bâti »)
+- [ ] Critère « moderne probable » : marche nette, droite et de hauteur régulière, à 5 m au plus du
+  masque bâti ou en bord de route BD TOPO (essai sur un muret : `explore/12_murs_modernes.ipynb`) ;
+  seuils à valider sur d'autres murets connus ; critère du tri, jamais ajouté au masque (une
+  restanque du XIXe siècle ou un mur restauré peuvent être aussi nets)
 - [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
   aux sites connus
 - [ ] Outil MCP « contexte d'une détection », **local uniquement** : avec le modèle local seulement,
