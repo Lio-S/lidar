@@ -112,7 +112,7 @@ n'est pas utilisée) ; son nom contient l'identifiant agrégé Mérimée (ex. `I
   de près de 5 ha, muraille hellénistique de plus de 450 m. Chronologie : première muraille fin
   VIIe s. av. J.-C., réfection hellénistique, castrum de Castelveyre XIe–XIVe s.
 - **`sites_manuels.csv`** : sites absents de Mérimée, une ligne par site (colonnes de la table
-  `sites`, dont l'ensemble ; celui des Monuments historiques est dans `ENSEMBLES_MONUMENTS` ; géométrie en WKT Lambert 93, sources de la période et de la géométrie) ; contrôlé par
+  `sites`, dont l'ensemble ; celui des Monuments historiques est dans `ENSEMBLES_MONUMENTS` ; géométrie en WKT Lambert 93, sources de la période et de la géométrie ; `source` : référence courte, transmise à l'agent, détaillée dans ce fichier) ; contrôlé par
   `tests/test_sites.py`. Aujourd'hui : rempart de l'oppidum, Castelveyre, voies à ornières,
   nécropole (zone large), agglomération antique de Tholon (`DECISIONS.md`, « Table `sites` minimale »).
 - **`masque_zones.csv`** : zones ajoutées au masque, une par ligne (`role` : `exclusion` ou `protection`,
