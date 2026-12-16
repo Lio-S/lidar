@@ -53,7 +53,9 @@ _KEY_COLUMNS = ("id", "nom", "code")
 
 
 def stable_id(code: str) -> int:
-    """Identifiant entier stable d'une dalle.
+    """Calcule l'identifiant entier d'une dalle à partir de son code ``XXXX_YYYY``.
+
+    Stable : il ne dépend que de la position de la dalle, pas de l'ordre de chargement.
 
     Examples
     --------
@@ -65,8 +67,9 @@ def stable_id(code: str) -> int:
 
 
 def count_classes(laz_path: Path) -> npt.NDArray[np.int64]:
-    """Nombre de points par code de classification (tableau indexé par la classe)."""
+    """Compte les points de chaque classe (tableau indexé par le code de classification)."""
     counts = np.zeros(LAS_CLASS_COUNT, dtype=np.int64)
+    # Lecture par paquets de points : la dalle entière ne tient pas toujours en mémoire
     with laspy.open(laz_path) as reader:
         for chunk in reader.chunk_iterator(LAS_CHUNK_POINTS):
             classes = np.asarray(chunk.classification, dtype=np.int64)
@@ -75,16 +78,21 @@ def count_classes(laz_path: Path) -> npt.NDArray[np.int64]:
 
 
 def dtm_nodata_pct(tif_path: Path) -> float:
-    """Pourcentage de pixels nodata d'un MNT GeoTIFF."""
+    """Calcule le pourcentage de pixels sans altitude (nodata) d'un MNT GeoTIFF."""
     with rasterio.open(tif_path) as src:
         valid = src.read_masks(1)  # 0 = nodata, 255 = valeur
     return float(100.0 * np.mean(valid == 0))
 
 
 def dalle_record(laz_path: Path, dtm_dir: Path) -> DalleRecord:
-    """Ligne de la table ``dalles`` pour une dalle LiDAR (et son MNT s'il existe)."""
+    """Prépare la ligne de la table ``dalles`` d'une dalle LiDAR (et de son MNT s'il existe).
+
+    Emprise lue dans le nom, altitudes extrêmes dans l'en-tête LAS, nombres de points par classe
+    en lisant tous les points ; part de nodata du MNT s'il est généré.
+    """
     code = tile_id(laz_path)
     bounds = tile_bounds_from_name(laz_path)
+    # L'en-tête suffit pour les altitudes extrêmes, sans lire les points
     with laspy.open(laz_path) as reader:
         z_min, z_max = float(reader.header.mins[2]), float(reader.header.maxs[2])
     counts = count_classes(laz_path)
@@ -109,7 +117,7 @@ def dalle_record(laz_path: Path, dtm_dir: Path) -> DalleRecord:
         "nb_vegetation": int(counts[list(VEGETATION_CLASSES)].sum()),
         "nb_batiment": int(counts[CLASS_BATIMENT]),
         "nb_eau": int(counts[CLASS_EAU]),
-        "densite_sol": float(counts[list(GROUND_CLASSES)].sum() / area_m2),
+        "densite_sol": float(counts[list(GROUND_CLASSES)].sum() / area_m2),  # points sol par m²
         "taille_mo": laz_path.stat().st_size / BYTES_PER_MB,
         "chemin_laz": str(laz_path),
         "chemin_mnt": str(tif_path) if has_dtm else None,
@@ -123,6 +131,7 @@ def upsert_dalles(conn: duckdb.DuckDBPyConnection, records: Sequence[Mapping[str
     if not records:
         return
     columns = list(records[0])
+    # Mise à jour de tout sauf l'identifiant, le nom et le code, et date de mise à jour
     updates = [f"{col} = excluded.{col}" for col in columns if col not in _KEY_COLUMNS]
     sql = (
         f"INSERT INTO dalles ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))}) "
@@ -132,7 +141,7 @@ def upsert_dalles(conn: duckdb.DuckDBPyConnection, records: Sequence[Mapping[str
 
 
 def populate_dalles(raw_dir: Path, dtm_dir: Path, db_path: Path) -> int:
-    """Remplit la table ``dalles`` depuis toutes les dalles de ``raw_dir``.
+    """Remplit la table ``dalles`` à partir de toutes les dalles de ``raw_dir``.
 
     Returns
     -------
@@ -160,7 +169,7 @@ def populate_dalles(raw_dir: Path, dtm_dir: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI."""
+    """Point d'entrée CLI : remplit la table ``dalles``."""
     parser = argparse.ArgumentParser(description="Remplit la table DuckDB `dalles`")
     parser.add_argument("--raw-dir", type=Path, default=RAW_LIDAR_DIR)
     parser.add_argument("--dtm-dir", type=Path, default=DTM_DIR)

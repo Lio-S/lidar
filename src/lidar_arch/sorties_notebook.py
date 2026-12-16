@@ -32,12 +32,15 @@ INDENTATION_JSON = 1
 
 
 def sorties_versionnees(notebook: Notebook) -> bool:
-    """Vrai si le notebook est marqué pour garder ses sorties dans Git."""
+    """Dit si le notebook est marqué pour garder ses sorties dans Git.
+
+    Marque : ``"lidar_arch": {"sorties_versionnees": true}`` dans les métadonnées du notebook.
+    """
     return bool(notebook.get("metadata", {}).get(CLE_PROJET, {}).get(CLE_SORTIES, False))
 
 
 def a_des_sorties(notebook: Notebook) -> bool:
-    """Vrai si une cellule de code a des sorties ou un numéro d'exécution."""
+    """Dit si une cellule de code a des sorties ou un numéro d'exécution."""
     return any(
         cellule.get("outputs") or cellule.get("execution_count") is not None
         for cellule in notebook.get("cells", [])
@@ -46,34 +49,41 @@ def a_des_sorties(notebook: Notebook) -> bool:
 
 
 def sans_sorties(notebook: Notebook) -> Notebook:
-    """Copie du notebook sans sorties, numéros d'exécution ni horodatages d'exécution."""
+    """Renvoie une copie du notebook sans sorties, numéros ni horodatages d'exécution."""
     cellules = []
     for cellule in notebook.get("cells", []):
         if cellule.get("cell_type") == "code":
+            # Horodatages : clé `execution` des métadonnées de la cellule (ajoutée par JupyterLab)
             metadonnees = {k: v for k, v in cellule.get("metadata", {}).items() if k != "execution"}
+            # `|` crée une copie modifiée : le notebook reçu n'est pas changé
             cellule = cellule | {"outputs": [], "execution_count": None, "metadata": metadonnees}
         cellules.append(cellule)
     return notebook | {"cells": cellules}
 
 
 def ecrire(notebook: Notebook) -> str:
-    """Texte JSON du notebook, au format de Jupyter."""
+    """Écrit le notebook en texte JSON, au format d'enregistrement de Jupyter."""
     texte = json.dumps(notebook, indent=INDENTATION_JSON, ensure_ascii=False, sort_keys=True)
     return texte + "\n"
 
 
 def filtrer(texte: str) -> str:
-    """Version commitée d'un notebook : inchangée s'il est marqué, sinon sans sorties."""
+    """Prépare la version commitée d'un notebook : inchangée s'il est marqué, sinon sans sorties.
+
+    Git l'appelle à chaque ``git add`` d'un notebook (filtre ``clean``, ``.gitattributes``).
+    """
+    # Fichier vide (notebook en cours de création) : rendu tel quel
     if not texte.strip():
         return texte
     notebook = json.loads(texte)
+    # Rien à retirer : le texte est rendu à l'identique, sans réécrire le JSON
     if sorties_versionnees(notebook) or not a_des_sorties(notebook):
         return texte
     return ecrire(sans_sorties(notebook))
 
 
 def fautifs(chemins: Sequence[Path]) -> list[Path]:
-    """Notebooks qui ont des sorties sans être marqués."""
+    """Liste les notebooks qui ont des sorties sans être marqués (contrôle de la CI)."""
     return [
         chemin
         for chemin in chemins
@@ -83,10 +93,11 @@ def fautifs(chemins: Sequence[Path]) -> list[Path]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Filtre (entrée standard → sortie standard) ou contrôle des fichiers donnés."""
+    """Point d'entrée : filtre Git (entrée → sortie standard), ou contrôle avec ``--verifier``."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--verifier", nargs="*", type=Path, metavar="NOTEBOOK")
     args = parser.parse_args(argv)
+    # Sans `--verifier` : appelé par Git comme filtre
     if args.verifier is None:
         sys.stdout.write(filtrer(sys.stdin.read()))
         return 0

@@ -16,32 +16,36 @@ class _JsonFormatter(logging.Formatter):
     """Formatte les logs en JSON structuré — compatible Grafana Loki."""
 
     def format(self, record: logging.LogRecord) -> str:
+        """Écrit un message de journal en une ligne JSON : date UTC, niveau, journal, message."""
         payload: dict[str, Any] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
         }
+        # Exception en cours : sa trace complète est ajoutée
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False)
 
 
 def configure_logging() -> None:
-    """Configure le logger racine.
+    """Configure le journal racine : JSON sur la sortie d'erreur, et dans un fichier si demandé.
 
-    - Console (stdout, JSON) : toujours actif → capturé par Docker/K8s
+    - Sortie d'erreur (stderr, JSON) : toujours active → capturée par Docker/K8s ; la sortie
+      standard reste libre (protocole MCP en stdio, ``agent.serveur``)
     - Fichier rotatif (minuit, 30 jours) : activé si LOG_FILE est défini
     """
     root = logging.getLogger()
     root.setLevel(LOG_LEVEL)
 
+    # Déjà configuré (second appel, ou pytest qui capture les journaux) : rien n'est ajouté
     if root.handlers:
         return
 
     formatter = _JsonFormatter()
 
-    console = logging.StreamHandler()
+    console = logging.StreamHandler()  # sortie d'erreur par défaut
     console.setFormatter(formatter)
     root.addHandler(console)
 
@@ -59,5 +63,5 @@ def configure_logging() -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Retourne un logger nommé. Appeler configure_logging() une fois au démarrage."""
+    """Renvoie le journal nommé ``name`` ; appeler ``configure_logging`` une fois au démarrage."""
     return logging.getLogger(name)

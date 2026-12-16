@@ -152,7 +152,11 @@ _TABLES = [
 
 
 def init_db(db_path: Path = DB_PATH) -> duckdb.DuckDBPyConnection:
-    """Crée les tables si elles n'existent pas et retourne la connexion."""
+    """Ouvre la base (créée si besoin) et crée les tables qui manquent ; renvoie la connexion.
+
+    Les tables déjà présentes ne sont pas modifiées (``CREATE TABLE IF NOT EXISTS``) : un
+    changement de schéma demande de supprimer la table, ou la base, puis de la remplir à nouveau.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = duckdb.connect(str(db_path))
     for ddl in _TABLES:

@@ -105,7 +105,11 @@ DALLES = [
 
 
 def url_dalle(nom: str, bloc: str = IGN_BLOC) -> str:
-    """URL d'une dalle : Géoplateforme si son édition y est notée, sinon OVH (dalles d'origine)."""
+    """Renvoie l'adresse d'une dalle : Géoplateforme si son édition est notée, sinon OVH.
+
+    OVH sert les dalles d'origine ; une dalle publiée dans une édition plus récente
+    (``GEOPF_EDITIONS``) se télécharge sur la Géoplateforme.
+    """
     edition = GEOPF_EDITIONS.get(nom)
     if edition is None:
         return BASE_URL.format(bloc=bloc, nom=nom)
@@ -121,10 +125,13 @@ def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
         ``True`` si la dalle est présente à la fin (déjà là ou téléchargée).
     """
     chemin = output_dir / nom
+    # Un fichier vide vient d'un essai interrompu : il est retéléchargé
     if chemin.exists() and chemin.stat().st_size > 0:
         logger.info("Déjà présente : %s", nom)
         return True
 
+    # Téléchargement dans un fichier à part, renommé à la fin : une dalle coupée en cours de
+    # route ne prend jamais le nom d'une dalle complète
     partiel = chemin.with_name(chemin.name + PART_SUFFIX)
     try:
         urlretrieve(url_dalle(nom, bloc), partiel)
@@ -139,7 +146,7 @@ def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
 
 
 def annoncer_client() -> None:
-    """Envoie ``USER_AGENT`` avec les requêtes suivantes du module."""
+    """Fait envoyer ``USER_AGENT`` (nom générique du client) avec les requêtes qui suivent."""
     client = build_opener()
     client.addheaders = [("User-Agent", USER_AGENT)]
     install_opener(client)
@@ -149,13 +156,13 @@ def download_all(output_dir: Path, noms: Sequence[str] = DALLES) -> int:
     """Télécharge toutes les dalles manquantes ; renvoie le nombre de dalles présentes."""
     output_dir.mkdir(parents=True, exist_ok=True)
     logger.info("%d dalles (bloc %s) → %s", len(noms), IGN_BLOC, output_dir)
-    presentes = sum(download_dalle(nom, output_dir) for nom in noms)
+    presentes = sum(download_dalle(nom, output_dir) for nom in noms)  # somme de vrai / faux
     logger.info("%d/%d dalles présentes", presentes, len(noms))
     return presentes
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : code de sortie 1 si au moins une dalle a échoué."""
+    """Point d'entrée CLI : télécharge les dalles ; code de sortie 1 si une dalle a échoué."""
     parser = argparse.ArgumentParser(description="Téléchargement des dalles IGN LiDAR HD")
     parser.add_argument("--out-dir", type=Path, default=RAW_LIDAR_DIR)
     args = parser.parse_args(argv)

@@ -44,12 +44,13 @@ EXTENSIONS = (".pdf", ".txt")
 
 
 def empreinte(texte: str) -> str:
-    """Empreinte SHA-256 du texte d'un passage."""
+    """Calcule l'empreinte SHA-256 du texte d'un passage, qui reconnaît un passage inchangé."""
     return hashlib.sha256(texte.encode("utf-8")).hexdigest()
 
 
 def fichier_du_texte(dossier: Path, source_id: str) -> Path | None:
-    """Fichier ``<source_id>.pdf`` ou ``<source_id>.txt`` du dossier, ou None."""
+    """Cherche le fichier ``<source_id>.pdf`` ou ``<source_id>.txt`` ; None s'il manque."""
+    # Le PDF d'abord, s'il y a les deux
     chemins = [dossier / f"{source_id}{ext}" for ext in EXTENSIONS]
     return next((chemin for chemin in chemins if chemin.is_file()), None)
 
@@ -57,7 +58,7 @@ def fichier_du_texte(dossier: Path, source_id: str) -> Path | None:
 def passages_du_corpus(
     conn: duckdb.DuckDBPyConnection, dossier: Path
 ) -> tuple[pd.DataFrame, list[str]]:
-    """Passages des textes admis dans le corpus et présents dans le dossier.
+    """Découpe en passages les textes admis dans le corpus et présents dans le dossier.
 
     Parameters
     ----------
@@ -82,12 +83,14 @@ def passages_du_corpus(
         if chemin is None:
             absents.append(source_id)
             continue
+        # Identifiant d'un passage : source et rang sur 4 chiffres (« gallia2026:0012 »)
         lignes += [
             (f"{source_id}:{p.rang:04d}", source_id, p.rang, p.page_debut, p.page_fin)
             + (p.imprimee_debut, p.imprimee_fin, p.texte, empreinte(p.texte))
             for p in decouper(lire_document(chemin))
         ]
     passages = pd.DataFrame(lignes, columns=list(PASSAGES_COLONNES))
+    # Pages en entiers qui acceptent le vide : un texte brut n'a pas de pages
     pages = ["page_debut", "page_fin", "imprimee_debut", "imprimee_fin"]
     return passages.astype(dict.fromkeys(pages, "Int64")), absents
 
@@ -95,7 +98,7 @@ def passages_du_corpus(
 def aligner_chunks(
     conn: duckdb.DuckDBPyConnection, passages: pd.DataFrame, embedder: Embedder
 ) -> int:
-    """Réécrit la table ``chunks`` ; embeddings repris s'ils sont connus, calculés sinon.
+    """Réécrit la table ``chunks`` : embeddings repris s'ils sont connus, calculés sinon.
 
     Les embeddings sont calculés avant toute écriture : en cas d'erreur, la table reste inchangée.
 
@@ -104,16 +107,21 @@ def aligner_chunks(
     int
         Nombre d'embeddings calculés.
     """
+    # Embeddings déjà calculés par ce modèle, par empreinte du texte
     connus: dict[str, list[float]] = dict(
         conn.execute(
             "SELECT empreinte, embedding FROM chunks WHERE modele = ?", [embedder.modele]
         ).fetchall()
     )
+    # Passages sans embedding connu ; un texte présent deux fois n'est calculé qu'une fois
     nouveaux = passages.loc[~passages["empreinte"].isin(list(connus))].drop_duplicates("empreinte")
     vecteurs = embedder.passages(nouveaux["texte"].tolist())
     connus.update(zip(nouveaux["empreinte"], vecteurs.tolist(), strict=True))
+    # Chaque passage reçoit l'embedding de son empreinte
     lignes = passages.assign(embedding=passages["empreinte"].map(connus), modele=embedder.modele)
     conn.execute("DELETE FROM chunks")
+    # Insertion depuis le DataFrame, vu comme une table par DuckDB (`register`) ; la liste de
+    # flottants devient un tableau de taille fixe (CAST)
     conn.register("lignes_chunks", lignes)
     colonnes = ", ".join(PASSAGES_COLONNES)
     conn.execute(
@@ -125,8 +133,13 @@ def aligner_chunks(
 
 
 def indexer_plein_texte(conn: duckdb.DuckDBPyConnection) -> None:
-    """(Re)construit l'index plein texte de ``chunks`` : racines françaises, sans accents, mots vides retirés."""
+    """Reconstruit l'index plein texte de ``chunks``, interrogé par BM25 (``rag.recherche``).
+
+    Les mots sont réduits à leur racine française (« remparts » → « rempart »), sans accents ni
+    majuscules ; les mots vides (``MOTS_VIDES`` : « le », « de »…) ne sont pas indexés.
+    """
     conn.execute("INSTALL fts; LOAD fts")
+    # L'extension lit les mots vides dans une table
     conn.execute("CREATE OR REPLACE TABLE mots_vides (sw VARCHAR)")
     conn.executemany("INSERT INTO mots_vides VALUES (?)", [(mot,) for mot in MOTS_VIDES])
     conn.execute(
@@ -136,7 +149,10 @@ def indexer_plein_texte(conn: duckdb.DuckDBPyConnection) -> None:
 
 
 def type_embedding(conn: duckdb.DuckDBPyConnection) -> str | None:
-    """Type de la colonne ``chunks.embedding`` (ex. ``FLOAT[384]``), ou None sans table."""
+    """Lit le type de la colonne ``chunks.embedding`` (ex. ``FLOAT[384]``) ; None sans table.
+
+    La taille du tableau est la dimension des vecteurs : elle change avec le modèle.
+    """
     ligne = conn.execute(
         "SELECT data_type FROM information_schema.columns "
         "WHERE table_name = 'chunks' AND column_name = 'embedding'"
@@ -145,7 +161,7 @@ def type_embedding(conn: duckdb.DuckDBPyConnection) -> str | None:
 
 
 def populate_chunks(db_path: Path, dossier: Path, embedder: Embedder) -> int:
-    """Remplit la table ``chunks`` et son index plein texte depuis les textes du corpus.
+    """Remplit la table ``chunks`` et son index plein texte à partir des textes du corpus.
 
     Si la dimension des vecteurs a changé (autre modèle), la table, dérivée, est recréée.
 
@@ -155,6 +171,7 @@ def populate_chunks(db_path: Path, dossier: Path, embedder: Embedder) -> int:
         Nombre de passages enregistrés.
     """
     conn = init_db(db_path)
+    # La colonne a une taille fixe : un modèle d'une autre dimension impose de recréer la table
     if type_embedding(conn) != f"FLOAT[{EMBEDDING_DIM}]":
         logger.info("Dimension des embeddings changée : table chunks recréée")
         conn.execute("DROP TABLE chunks")
@@ -182,7 +199,7 @@ def populate_chunks(db_path: Path, dossier: Path, embedder: Embedder) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI."""
+    """Point d'entrée CLI : remplit la table ``chunks`` avec le modèle ouvert d'embeddings."""
     parser = argparse.ArgumentParser(
         description="Remplit la table `chunks` (passages du corpus RAG)"
     )

@@ -17,7 +17,7 @@ def courbe_gain(
     emprise: npt.ArrayLike,
     seuil: float = SEUIL_EMPRISE,
 ) -> tuple[FloatArray, FloatArray]:
-    """Courbe de gain : part de surface retenue contre part de structures retrouvées.
+    """Calcule la courbe de gain : part de surface retenue contre part de structures retrouvées.
 
     Les patches sont retenus par score décroissant. Après chaque patch, ``pa`` est la part
     cumulée de la surface utile retenue et ``ps`` la part des structures connues dont au
@@ -55,15 +55,19 @@ def courbe_gain(
     emprise_totale = emprise_.sum(axis=0)
     if emprise_.shape[1] == 0 or aire_.sum() <= 0 or np.any(emprise_totale <= 0):
         raise ValueError("aucune structure, surface utile nulle ou structure sans emprise")
+    # Patches du plus anormal au moins anormal ; à score égal, ordre d'origine
     ordre = np.argsort(-score_, kind="stable")
+    # Surface retenue après chaque patch, en part de la surface utile
     pa = np.cumsum(aire_[ordre]) / aire_.sum()
+    # Part de l'emprise de chaque structure couverte après chaque patch, forme (n, m)
     part_retenue = np.cumsum(emprise_[ordre], axis=0) / emprise_totale
+    # Part des structures couvertes à au moins `seuil` de leur emprise
     ps = (part_retenue >= seuil).mean(axis=1)
     return pa.astype(np.float64), ps.astype(np.float64)
 
 
 def gain_kvamme(pa: npt.ArrayLike, ps: npt.ArrayLike, budget: float = BUDGET_SURFACE) -> float:
-    """Gain de Kvamme ``G = 1 - pa / ps`` au budget de surface donné.
+    """Calcule le gain de Kvamme ``G = 1 - pa / ps`` au budget de surface donné.
 
     Le point retenu est le premier de la courbe où ``pa`` atteint ``budget`` (le dernier si
     la courbe ne l'atteint pas).
@@ -94,14 +98,16 @@ def gain_kvamme(pa: npt.ArrayLike, ps: npt.ArrayLike, budget: float = BUDGET_SUR
     ps_ = np.asarray(ps, dtype=np.float64)
     if pa_.size == 0 or pa_.shape != ps_.shape:
         raise ValueError("courbe vide ou pa et ps de formes différentes")
+    # Premier point où `pa` atteint le budget ; le dernier si la courbe ne l'atteint pas
     i = min(int(np.searchsorted(pa_, budget)), pa_.size - 1)
+    # Aucune structure retrouvée : division par zéro, gain infiniment mauvais
     if ps_[i] == 0:
         return float("-inf")
     return float(1.0 - pa_[i] / ps_[i])
 
 
 def kappa_cohen(a: npt.ArrayLike, b: npt.ArrayLike) -> float:
-    """Kappa de Cohen entre deux séries de labels portant sur les mêmes anomalies.
+    """Calcule le kappa de Cohen, accord entre deux relectures des mêmes anomalies.
 
     ``κ = (po - pe) / (1 - pe)`` : ``po`` est l'accord observé, ``pe`` l'accord attendu
     par hasard d'après la fréquence de chaque catégorie chez chaque relecteur.
@@ -126,12 +132,14 @@ def kappa_cohen(a: npt.ArrayLike, b: npt.ArrayLike) -> float:
     b_ = np.asarray(b)
     if a_.ndim != 1 or a_.shape != b_.shape or a_.size == 0:
         raise ValueError("deux séries de labels non vides et de même longueur attendues")
+    # Catégories numérotées de 0 à k − 1, les mêmes pour les deux séries
     _, codes = np.unique(np.concatenate([a_, b_]), return_inverse=True)
     n = a_.size
     k = int(codes.max()) + 1
+    # Table de contingence k × k en proportions : ligne = label de `a`, colonne = label de `b`
     table = np.bincount(codes[:n] * k + codes[n:], minlength=k * k).reshape(k, k) / n
-    po = float(np.trace(table))
-    pe = float(table.sum(axis=1) @ table.sum(axis=0))
+    po = float(np.trace(table))  # diagonale : même label chez les deux relecteurs
+    pe = float(table.sum(axis=1) @ table.sum(axis=0))  # produit des fréquences de chacun
     if pe == 1.0:
         return float("nan")
     return (po - pe) / (1.0 - pe)

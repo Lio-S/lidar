@@ -34,16 +34,21 @@ class Embedder(Protocol):
     modele: str
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
-        """Vecteurs des passages, une ligne par passage, dans l'ordre."""
+        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre."""
         ...
 
     def question(self, texte: str) -> Vecteurs:
-        """Vecteur d'une question (une dimension)."""
+        """Calcule le vecteur d'une question (tableau à une dimension)."""
         ...
 
 
 def declarer(modele: str) -> None:
-    """Déclare à fastembed un modèle absent de son catalogue : export ONNX de son dépôt Hugging Face."""
+    """Déclare à fastembed un modèle absent de son catalogue, à partir de son export ONNX.
+
+    fastembed ne charge que les modèles de sa liste : celui-ci y est ajouté avec ses réglages
+    (moyenne des vecteurs de mots, normalisation, dimension, fichier ONNX du dépôt Hugging Face).
+    """
+    # Rien à faire si le modèle est déjà dans le catalogue, ou déjà déclaré
     if modele not in {
         description["model"] for description in TextEmbedding.list_supported_models()
     }:
@@ -58,7 +63,11 @@ def declarer(modele: str) -> None:
 
 
 class ModeleOuvert:
-    """Modèle d'embeddings ouvert, préfixes « question » et « passage » ajoutés au texte.
+    """Calcule les embeddings avec un modèle ouvert, en préfixant chaque texte par son rôle.
+
+    Les modèles E5 sont entraînés avec « query: » devant une question et « passage: » devant un
+    passage (``EMBEDDING_PREFIXES``) : sans ces préfixes, questions et passages se comparent moins
+    bien.
 
     Parameters
     ----------
@@ -73,27 +82,33 @@ class ModeleOuvert:
     def __init__(
         self, modele: str = EMBEDDING_MODELE, dossier: Path = MODELES_DIR, fils: int | None = None
     ) -> None:
+        """Déclare le modèle s'il le faut et le charge ; il est téléchargé au premier usage."""
         declarer(modele)
         self.modele = modele
         self._question, self._passage = EMBEDDING_PREFIXES
         self._onnx = TextEmbedding(modele, cache_dir=str(dossier), threads=fils)
 
     def _vecteurs(self, textes: list[str]) -> Vecteurs:
+        """Calcule des vecteurs de norme 1, une ligne par texte (préfixes déjà ajoutés)."""
+        # Aucun texte : tableau vide, mais de la bonne largeur
         if not textes:
             return np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
         v = np.asarray(list(self._onnx.embed(textes, batch_size=EMBEDDING_LOT)), dtype=np.float32)
+        # Contrôle : un autre modèle donnerait une autre dimension
         if v.shape != (len(textes), EMBEDDING_DIM):
             raise ValueError(
                 f"{self.modele} : vecteurs {v.shape}, attendus {(len(textes), EMBEDDING_DIM)}"
             )
+        # Norme 1 : le produit scalaire de deux vecteurs est alors leur similarité cosinus
         normes: Vecteurs = np.linalg.norm(v, axis=1, keepdims=True)
         return v / normes
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
-        """Vecteurs des passages, une ligne par passage, dans l'ordre."""
+        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre."""
         return self._vecteurs([self._passage + texte for texte in textes])
 
     def question(self, texte: str) -> Vecteurs:
-        """Vecteur d'une question (une dimension)."""
+        """Calcule le vecteur d'une question (tableau à une dimension)."""
+        # Seule ligne du tableau
         vecteur: Vecteurs = self._vecteurs([self._question + texte])[0]
         return vecteur
