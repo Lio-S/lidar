@@ -22,7 +22,7 @@ Justifications : `DECISIONS.md` (« 2026-12 — Recentrage »). Statuts : ✅ fa
 |------|-------|-------|-------------------|
 | S1 🔄 | 7–13 déc. | Sites connus, corpus RAG | requête `sites` et recherche RAG testées (`pytest`) ; chaque enregistrement ArkeOpen rattaché ou exclu avec motif |
 | S2 ⬜ | 14–20 déc. | Sites de la Fig. 1, serveur MCP, agent | l'agent répond avec sources sur 10 sites connus, en disant ce qui est visible et ce qui reste enfoui |
-| S3 ⬜ | 4–10 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → explication sourcée, visible et encore enfoui |
+| S3 ⬜ | 4–10 janv. | Évaluation de l'agent, vitrine | **démo en ligne + rapport d'évaluation** ; clic sur 5 sites connus → fiche sourcée à toute heure, explication de l'agent (visible et encore enfoui) quand le poste est allumé |
 | S4 ⬜ | 11–17 janv. | Sites complets, couches RVT, référence | gain de la référence mesuré |
 | S5 ⬜ | 18–24 janv. | Détection et tri | courbes de gain comparées ; une figure |
 | S6 ⬜ | 25–31 janv. | Finitions, gel | projet figé |
@@ -105,6 +105,9 @@ ombré, `.points` versionnés.
 
 ### S3 — Évaluation de l'agent, vitrine ⬜
 
+Montage mixte (`DECISIONS.md`, « Vitrine : montage mixte ») : carte et fiches sur Streamlit Community
+Cloud à toute heure, agent servi depuis le poste quand il est allumé.
+
 - [ ] Jeu d'évaluation versionné (~30 questions) : fidélité des citations, période, refus hors
   sujet, **refus de toute localisation d'anomalie inconnue**
 - [ ] Évaluation `mlflow.genai.evaluate()` et rapport d'évaluation (métriques et questions, aucune
@@ -114,19 +117,27 @@ ombré, `.points` versionnés.
   seules
 - [ ] Fond de carte : ombrage multidirectionnel tiré du MNT, emprise des 56 dalles, fichiers
   allégés pour Streamlit Cloud
-- [ ] Application Streamlit : carte cliquable → agent (outils interrogés par point + rayon)
-- [ ] Fiche d'un site : images libres affichées avec auteur et licence, les autres en lien ; sources de
-  la fiche et liste complète des sources
-- [ ] Streamlit Community Cloud relié à GitHub — *manuel* ; rédaction de la vitrine : API Mistral avec
-  un plafond de dépenses (clé dans les secrets Streamlit) ou fiche sans rédaction, passages cités
-  (`DECISIONS.md`, « Modèles en local »)
-- [ ] Démo en ligne : clic sur 5 sites connus → explication sourcée, visible et encore enfoui
+- [ ] Base publique de la vitrine : tables publiques seulement (sites, monuments, sources, images,
+  itinéraires, passages qui citent un site), allégée pour Streamlit Cloud ; moyen de la livrer à
+  choisir
+- [ ] Application Streamlit : carte cliquable → fiche sans rédaction, à toute heure ; agent appelé
+  s'il répond, sinon fiche seule avec « agent hors ligne » ; questions libres seulement si l'agent
+  répond
+- [ ] Fiche d'un site : images libres affichées avec auteur et licence, les autres en lien ; passages
+  qui citent le site ; sources de la fiche et liste complète des sources
+- [ ] Service de l'agent sur le poste : question, ou point + rayon → réponse sourcée ; base publique,
+  outils des sites connus seulement ; jeton partagé avec la vitrine, limite de débit ; aucun traçage
+  MLflow des requêtes
+- [ ] Tunnel sortant vers le service, aucun port ouvert sur la box : Cloudflare Tunnel ou Tailscale
+  Funnel, conditions et gratuité à vérifier ; compte — *manuel*
+- [ ] Streamlit Community Cloud relié à GitHub, adresse du service et jeton dans les secrets Streamlit
+  — *manuel*
+- [ ] Démo en ligne : clic sur 5 sites connus → fiche sourcée à toute heure ; explication de l'agent,
+  visible et encore enfoui, quand le poste est allumé
 - [ ] Capture de la vitrine publiée, mise à jour automatiquement : workflow GitHub Actions (à chaque
   fusion dans `main` et chaque semaine), Playwright dans la CI seulement, app réveillée si elle est
   en veille ; image poussée sur une branche `captures` (`main` est protégée) et affichée dans le
   README. Vitrine publiée seulement, jamais l'ébauche (tombes de la Fig. 1 de *Gallia*)
-- [ ] Optionnel, premier à sauter si S3 déborde : modèle local vs API Mistral sur le même jeu, si
-  l'API est retenue
 
 ### S4 — Sites complets, couches RVT, référence ⬜
 
@@ -165,7 +176,7 @@ ombré, `.points` versionnés.
 - [ ] Courbes de gain comparées (hasard, relief local, méthode retenue) ; une figure limitée
   aux sites connus
 - [ ] Outil MCP « contexte d'une détection », **local uniquement** : avec le modèle local seulement,
-  jamais l'API Mistral ; coordonnées masquées dans les traces
+  jamais l'API Mistral ni dans le service de la vitrine ; coordonnées masquées dans les traces
 
 ### S6 — Finitions, gel ⬜
 
@@ -199,7 +210,8 @@ ombré, `.points` versionnés.
 - P(historique) calibré : apprentissage sur les traces visibles (`visible_mnt`), pondérées par leur
   confiance, sans leur position ; test sur un ensemble de sites jamais vu
 - Interface pro de relecture, lot commun relu en aveugle, kappa, confirmation terrain
-- Modèle local vs API Mistral (si non fait en S3)
+- Agent à toute heure, si d'autres personnes le demandent : API Mistral avec plafond de dépenses ou
+  GPU loué ; modèle local vs API sur le jeu d'évaluation
 - cAdvisor, `nvidia_gpu_exporter`, tableaux Grafana (dont source PostgreSQL MLflow)
 - Photos historiques par millésime, Nakala, ZPPA
 - Voies (squelettisation + chemins de moindre coût) ; photogrammétrie sur clichés anciens
