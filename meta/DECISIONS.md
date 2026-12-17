@@ -2,6 +2,53 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Vitrine : montage mixte, fiches sur Streamlit, agent servi depuis le poste
+
+**Constat** : Streamlit Community Cloud ne peut pas faire tourner un LLM (« Modèles en local »). Le
+poste fait tourner Ministral 3 14B (« Modèle local ») et reste allumé au moins 16 heures par jour.
+Rédiger à toute heure demanderait de payer l'API Mistral ou un GPU loué.
+
+**Décision** :
+
+- **Streamlit Community Cloud, à toute heure** : carte du relief cliquable et fiche sans rédaction
+  d'un site (nature, période, images, sources, passages du corpus qui citent le site). Ni LLM ni
+  modèle d'embeddings sur Streamlit.
+- **Agent servi depuis le poste, quand il est allumé** : la vitrine lui envoie une question libre,
+  ou un point et un rayon, et affiche sa réponse sourcée. Sans réponse dans le délai, la fiche
+  s'affiche seule, avec la mention « agent hors ligne ». Les questions libres ne sont proposées que
+  si l'agent répond.
+- **Exposition du poste** :
+  - tunnel sortant (Cloudflare Tunnel ou Tailscale Funnel, conditions à vérifier en S3) ; aucun
+    port ouvert sur la box ;
+  - un seul point d'entrée, une question ou un point et un rayon, une réponse ; jeton partagé avec
+    la vitrine (secrets Streamlit) et limite de débit ;
+  - le service lit une base publique, sans tables privées, et n'a que les outils sur les sites
+    connus. L'outil sur les détections (S5) n'est jamais dans ce processus ;
+  - aucun traçage MLflow des requêtes de la vitrine (« Traces de l'agent ») ; métriques agrégées
+    seulement.
+- **GPU partagé** : pendant un entraînement sur le GPU (S4, S5), le service de l'agent est arrêté ;
+  la vitrine affiche les fiches seules.
+- **Accès à l'agent à toute heure** (API Mistral avec plafond de dépenses, GPU loué) : pas en v1,
+  seulement si d'autres personnes le demandent.
+- **Embeddings** : le choix de `multilingual-e5-small` ne dépend plus de Streamlit. Il reste retenu
+  parce qu'il a fait aussi bien que les modèles plus gros (« Recherche RAG »).
+
+**Raison** :
+
+- 0 €, et aucun modèle bridé pour tenir dans Streamlit.
+- La démo montre le système complet (Ollama, MCP, LangGraph) plutôt qu'une API distante.
+- La partie sur Streamlit garde une démo en ligne quand le poste est éteint, et la capture
+  automatique de la vitrine (S3) fonctionne à toute heure.
+- Le poste n'expose qu'un point d'entrée étroit, pas toute l'application.
+
+**Écarté** :
+
+- tout sur Streamlit avec l'API Mistral : payant, sans demande pour l'instant ;
+- tout sur le poste : vitrine hors ligne 8 heures par jour, application entière exposée ;
+- fiche sans rédaction seule : l'agent, cœur de la démo, ne serait jamais visible en ligne.
+
+---
+
 ## 2026-12 — Modèle local : Ministral 3 14B par Ollama, dans Docker
 
 **Décision** :
@@ -305,7 +352,7 @@ sur 70.
 **Limite** : ces pages relaient parfois des hypothèses anciennes (« comptoir étrusque »). Quand
 une publication répond aussi, l'agent la privilégie (S2).
 
-## 2026-12 — Modèles en local ; API seulement pour la vitrine, à décider en S3
+## 2026-12 — Modèles en local
 
 **Constat** (2026-12-14) : le plan gratuit de Mistral ne donne plus accès à l'API (erreur 402 ; la
 console demande d'activer « API Pay-As-You-Go »). Prix lus le même jour
@@ -319,13 +366,10 @@ application (API facturée à part). Streamlit Community Cloud n'offre ni GPU ni
 - Développement, indexation et évaluation **en local et sans frais** : embeddings par un modèle
   ouvert (« Recherche RAG ») ; rédaction par un modèle Mistral à poids ouverts exécuté par Ollama
   sur la RTX 5070 Ti (12 Go : un modèle d'environ 12 milliards de paramètres quantifié).
-- Vitrine publique : choix en S3 entre la rédaction par l'API Mistral avec un plafond de dépenses,
-  et une fiche sans rédaction (passages trouvés, avec leurs citations), à 0 €.
-- Le modèle d'embeddings tourne aussi sur Streamlit Community Cloud, pour les questions des
-  visiteurs : il est choisi petit dès maintenant, sinon tout serait à réindexer au déploiement.
+- Vitrine publique (API Mistral ou fiche sans rédaction, embeddings sur Streamlit) : remplacé par
+  « Vitrine : montage mixte » (2026-12).
 
-**Raison** : le projet ne doit rien coûter jusqu'à la mise en ligne ; le choix de payer ne porte
-que sur la vitrine, et la fiche sans rédaction reste possible. Remplace la décision 7 de
+**Raison** : le projet ne doit rien coûter jusqu'à la mise en ligne. Remplace la décision 7 de
 « Recentrage » pour le LLM.
 
 ## 2026-12 — Recherche RAG : passages, embeddings ouverts, plein texte et recherche vectorielle exacte
@@ -564,14 +608,14 @@ Les pages de tourisme utiles sont ajoutées à la main, en lien.
 5. **Périmètre chronologique** : jusqu'au XIXe siècle inclus (restanques, charbonnières, bories). Remplace « avant 1800 ».
 6. **Évaluation** : v1 = gain de Kvamme, qui compare les méthodes sans relecture. Précision@k sur un lot commun relu en aveugle, kappa sur 50 doubles relectures, taux de confirmation terrain : v2 (`THEORY.md` §5).
 7. **Agent** : LangGraph ; LLM et embeddings en local (remplacé : « Modèles en local », 2026-12). RAG dans DuckDB (`fts` + recherche vectorielle exacte, « Recherche RAG »). Périodes normalisées avec PACTOLS en intervalles [début, fin], chaque borne avec sa source.
-8. **Vitrine publique** : Streamlit Community Cloud. Sites connus uniquement, LLM par API.
+8. **Vitrine publique** : Streamlit Community Cloud. Sites connus uniquement, LLM par API (remplacé : « Vitrine : montage mixte », 2026-12).
 9. **Outils retirés** : Prefect (`dvc repro` + LangGraph suffisent), BentoML (aucun modèle servi en ligne), Evidently (v2 : contrôle ponctuel avant un nouveau département), `terraform/gcs/` (supprimé), export vers HF Hub.
 10. **Supervision locale** : Prometheus + Grafana (déployés sur minikube). En v1, un seul ajout : le job de scrape du processus agent (`prometheus_client`, S3), si le scrape depuis minikube marche sous WSL2 ; sinon traces MLflow seules. v2 : cAdvisor, `nvidia_gpu_exporter`, source PostgreSQL Grafana en lecture seule sur la base MLflow, tableaux Grafana. MLflow passe en 3.x : traçage LangGraph (`mlflow.langchain.autolog()`), `mlflow.genai.evaluate()`, métriques système par exécution.
 11. **Modèle de menace** : ci-dessous.
 12. **Stockage** : l'IGN sert d'archive. Au-delà de Saint-Blaise, traitement dalle par dalle sans conserver les données brutes. Deux remotes DVC : **public** (LiDAR brut) et **privé** (annotations, détections, modèles), créé avant la première sortie de détection (S4).
 13. **v2** : voies (squelettisation + chemins de moindre coût) ; photogrammétrie sur clichés anciens ; prévision des vestiges enfouis (Patriarche via un partenaire) ; passage au département (MNT IGN 50 cm) ; 3D (iTowns). Liste complète : `ROADMAP.md`.
 14. **Ordre de livraison** : agent sur sites connus (S1–S3), puis détection (S4–S5). L'agent ne dépend que des sites connus : une démo utilisable arrive plus tôt.
-15. **Outils de l'agent exposés par un serveur MCP** (SDK Python `mcp`), consommés par LangGraph (`langchain-mcp-adapters`). L'agent fonctionnerait sans : appeler directement les fonctions Python suffit à un agent à trois outils. Le serveur sert de connecteur entre les données et l'agent : l'agent n'accède à la base que par les outils, et chaque outil ne transmet que les champs de sa réponse typée ; un outil sur les détections (S5) peut rester dans un serveur lancé en local, auquel la vitrine n'est pas reliée. Les outils se testent sans l'agent, avec n'importe quel client MCP (inspecteur MCP, Claude Code), et servent quel que soit le modèle (Ollama, API Mistral). Coût : un sous-processus et une sérialisation JSON par appel, négligeables devant le temps du modèle ; lancement depuis la vitrine à vérifier en S3.
+15. **Outils de l'agent exposés par un serveur MCP** (SDK Python `mcp`), consommés par LangGraph (`langchain-mcp-adapters`). L'agent fonctionnerait sans : appeler directement les fonctions Python suffit à un agent à trois outils. Le serveur sert de connecteur entre les données et l'agent : l'agent n'accède à la base que par les outils, et chaque outil ne transmet que les champs de sa réponse typée ; un outil sur les détections (S5) peut rester dans un serveur lancé en local, auquel la vitrine n'est pas reliée. Les outils se testent sans l'agent, avec n'importe quel client MCP (inspecteur MCP, Claude Code), et servent quel que soit le modèle (Ollama, API Mistral). Coût : un sous-processus et une sérialisation JSON par appel, négligeables devant le temps du modèle. Le serveur tourne sur le poste, avec l'agent (« Vitrine : montage mixte »).
 16. **Vitrine = carte du relief cliquable + agent** : au clic, l'agent explique ce qui est connu autour du point, sources citées ; s'il n'y a rien de connu, il le dit sans spéculer. Positionnement : questions libres, sources citées et lecture du relief sous la végétation, ce que ne proposent pas les parcours rédigés (Archistoire des CAUE, base POP).
 
 **Modèle de menace** :

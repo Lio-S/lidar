@@ -11,6 +11,7 @@ flowchart LR
     DB[("DuckDB<br/>dalles · sites · detections · chunks")]
     MCP["Serveur MCP<br/>outils de l'agent"]
     AGENT["Agent LangGraph"]
+    SVC["Service public de l'agent<br/>base publique, sites connus"]
     subgraph K8S["minikube"]
       MLF["MLflow 3 + PostgreSQL"]
       PROM["Prometheus"] --> GRAF["Grafana"]
@@ -28,7 +29,7 @@ flowchart LR
   CHAINE <--> DRIVEPRIV[("Drive DVC privé<br/>annotations, détections, modèles")]
   LOCAL -- git push --> GH["GitHub : code, CI,<br/>Terraform (protection de main)"]
   GH --> ST["Streamlit Community Cloud<br/>vitrine publique"]
-  ST -.->|si retenu en S3| MISTRAL["API Mistral<br/>(plafond de dépenses)"]
+  ST -.->|tunnel sortant, poste allumé| SVC --> AGENT
 ```
 
 Ce qui est public : code, docs, LiDAR brut, sites connus et protégés. Ce qui reste privé
@@ -86,10 +87,11 @@ flowchart LR
   `lidar-ollama` (`docker/ollama.sh`), en local : développement, évaluation. Port sur 127.0.0.1,
   modèles distants d'Ollama désactivés, 16 384 tokens de contexte sur le GPU (`DECISIONS.md`,
   « Modèle local »).
-  Vitrine : API Mistral avec plafond de dépenses, ou fiche sans rédaction ; choix en S3
-  (`DECISIONS.md`, « Modèles en local »).
+  Vitrine : le même modèle, servi depuis le poste par un tunnel quand il est allumé ; sinon fiche
+  sans rédaction (`DECISIONS.md`, « Vitrine : montage mixte »).
 - Embeddings : `intfloat/multilingual-e5-small` (MIT, 384 dimensions, ONNX par `fastembed`, sans
-  PyTorch), le même en local et sur Streamlit Community Cloud pour les questions des visiteurs.
+  PyTorch), en local seulement : Streamlit n'en a pas besoin, les questions libres passent par
+  l'agent.
 
 ## Indexation RAG
 
@@ -122,10 +124,13 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 
 ## Interfaces
 
-- **v1 — vitrine publique** (Streamlit Community Cloud) : carte du relief cliquable (ombrage
-  multidirectionnel tiré du MNT, emprise des 56 dalles, fichiers allégés) + agent. Sites connus
-  uniquement ; rédaction par l'API Mistral (clé dans les secrets Streamlit) ou fiche sans rédaction,
-  choix en S3.
+- **v1 — vitrine publique**, en montage mixte (`DECISIONS.md`, « Vitrine : montage mixte ») :
+  - Streamlit Community Cloud, à toute heure : carte du relief cliquable (ombrage multidirectionnel
+    tiré du MNT, emprise des 56 dalles, fichiers allégés) et fiche sans rédaction d'un site, lue
+    dans une base publique ; ni LLM ni embeddings ;
+  - service de l'agent sur le poste, quand il est allumé : question, ou point + rayon → réponse
+    sourcée ; tunnel sortant, jeton partagé, limite de débit ; base publique et outils des sites
+    connus seulement ; sinon « agent hors ligne » et fiche seule.
 - **v2 — interface pro de relecture** : vignettes pré-calculées, touches 1–5, labels privés.
 
 ## Supervision
