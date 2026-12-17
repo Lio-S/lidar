@@ -34,6 +34,13 @@ ITINERAIRES_COLONNES = (
 def populate_itineraires(itineraires_csv: Path, db_path: Path) -> int:
     """Aligne la table ``itineraires`` sur le fichier versionné : ajoute, met à jour, supprime.
 
+    Parameters
+    ----------
+    itineraires_csv : Path
+        Fichier versionné des itinéraires (``itineraires.csv``).
+    db_path : Path
+        Base DuckDB, créée si besoin.
+
     Returns
     -------
     int
@@ -51,7 +58,13 @@ def populate_itineraires(itineraires_csv: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``itineraires``."""
+    """Point d'entrée CLI : remplit la table ``itineraires``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit la table `itineraires`")
     parser.add_argument("--itineraires", type=Path, default=ITINERAIRES_CSV)
     parser.add_argument("--db", type=Path, default=DB_PATH)

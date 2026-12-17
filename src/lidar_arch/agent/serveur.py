@@ -69,6 +69,16 @@ def lecture(db_path: Path) -> Generator[duckdb.DuckDBPyConnection, None, None]:
     le SDK transmet son message au modèle, qui peut corriger son appel. Toute autre exception
     n'arrive au modèle que sous la forme « Error executing tool … », sans son message.
 
+    Parameters
+    ----------
+    db_path : Path
+        Base DuckDB.
+
+    Yields
+    ------
+    duckdb.DuckDBPyConnection
+        Connexion en lecture seule, fermée à la sortie du bloc.
+
     Raises
     ------
     ToolError
@@ -113,7 +123,13 @@ def creer_serveur(db_path: Path = DB_PATH, embedder: Embedder | None = None) -> 
     verrou = threading.Lock()
 
     def embeddings() -> Embedder:
-        """Renvoie le modèle d'embeddings, chargé au premier appel."""
+        """Renvoie le modèle d'embeddings, chargé au premier appel.
+
+        Returns
+        -------
+        Embedder
+            Modèle donné à ``creer_serveur``, sinon ``ModeleOuvert`` chargé une seule fois.
+        """
         with verrou:
             if not modele:
                 modele.append(ModeleOuvert())
@@ -121,7 +137,9 @@ def creer_serveur(db_path: Path = DB_PATH, embedder: Embedder | None = None) -> 
 
     # Chaque outil : sa docstring est la description que lit le modèle pour le choisir, chaque
     # `Field(description=…)` décrit un argument ; le type de retour (pydantic) donne le schéma de
-    # la réponse. Le travail est fait dans les modules `outils_*`, testables sans MCP.
+    # la réponse. Le travail est fait dans les modules `outils_*`, testables sans MCP, où entrées et
+    # sorties sont décrites. Ici, pas de sections Parameters ni Returns : elles allongeraient la
+    # description envoyée au modèle à chaque appel.
 
     @serveur.tool(annotations=LECTURE_SEULE)
     def chercher_sites(
@@ -214,7 +232,13 @@ def creer_serveur(db_path: Path = DB_PATH, embedder: Embedder | None = None) -> 
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : lance le serveur MCP en stdio."""
+    """Point d'entrée CLI : lance le serveur MCP en stdio.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Serveur MCP des outils de l'agent (stdio)")
     parser.add_argument("--db", type=Path, default=DB_PATH)
     args = parser.parse_args(argv)

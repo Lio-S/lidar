@@ -68,6 +68,18 @@ IMAGES_COLONNES = (
 def lire_csv(chemin: Path, colonnes: Sequence[str]) -> pd.DataFrame:
     """Lit un fichier versionné en texte et vérifie qu'il a exactement les colonnes attendues.
 
+    Parameters
+    ----------
+    chemin : Path
+        Fichier CSV versionné.
+    colonnes : Sequence[str]
+        Colonnes attendues, dans l'ordre.
+
+    Returns
+    -------
+    pd.DataFrame
+        Lignes du fichier, toutes les valeurs en texte.
+
     Raises
     ------
     ValueError
@@ -83,6 +95,16 @@ def lire_csv(chemin: Path, colonnes: Sequence[str]) -> pd.DataFrame:
 def lire_sources(chemin: Path) -> pd.DataFrame:
     """Lit le registre des sources (``SOURCES_COLONNES``) : année en entier, ``corpus`` en booléen.
 
+    Parameters
+    ----------
+    chemin : Path
+        Registre des sources (``sources.csv``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Colonnes ``SOURCES_COLONNES`` ; ``annee`` en ``Int64``, ``corpus`` en booléen.
+
     Raises
     ------
     ValueError
@@ -95,6 +117,16 @@ def lire_sources(chemin: Path) -> pd.DataFrame:
 
 def lire_images(chemin: Path) -> pd.DataFrame:
     """Lit les images du fichier versionné et déduit ``affichable`` de leur licence.
+
+    Parameters
+    ----------
+    chemin : Path
+        Fichier des images (``images.csv``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Colonnes ``IMAGES_COLONNES`` ; ``affichable`` vrai pour une licence libre.
 
     Raises
     ------
@@ -114,13 +146,33 @@ def lire_images(chemin: Path) -> pd.DataFrame:
 
 
 def supprimer_absents(conn: duckdb.DuckDBPyConnection, table: str, ids: pd.Series) -> None:
-    """Supprime les lignes dont l'identifiant n'est plus dans le fichier."""
+    """Supprime les lignes dont l'identifiant n'est plus dans le fichier.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    table : str
+        Table à aligner (``sources`` ou ``images``).
+    ids : pd.Series
+        Identifiants lus dans le fichier.
+    """
     # `list_contains(?, id)` : l'identifiant est-il dans la liste lue dans le fichier ?
     conn.execute(f"DELETE FROM {table} WHERE NOT list_contains(?, id)", [ids.tolist()])
 
 
 def inserer(conn: duckdb.DuckDBPyConnection, table: str, lignes: pd.DataFrame) -> None:
-    """Insère les lignes, ou met à jour celles déjà présentes (même id)."""
+    """Insère les lignes, ou met à jour celles déjà présentes (même id).
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    table : str
+        Table cible (``sources`` ou ``images``).
+    lignes : pd.DataFrame
+        Lignes aux colonnes de la table, dont ``id``.
+    """
     if lignes.empty:
         return
     colonnes = list(lignes.columns)
@@ -138,7 +190,17 @@ def inserer(conn: duckdb.DuckDBPyConnection, table: str, lignes: pd.DataFrame) -
 def aligner_tables(
     conn: duckdb.DuckDBPyConnection, sources: pd.DataFrame, images: pd.DataFrame
 ) -> None:
-    """Aligne les deux tables sur les fichiers : ajoute, met à jour, supprime les absents."""
+    """Aligne les deux tables sur les fichiers : ajoute, met à jour, supprime les absents.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    sources : pd.DataFrame
+        Registre des sources (``lire_sources``).
+    images : pd.DataFrame
+        Images (``lire_images``).
+    """
     # Ordre imposé par la clé étrangère images → sources : une source encore citée par une
     # image ne peut pas être supprimée, une image ne peut pas citer une source pas encore écrite
     supprimer_absents(conn, "images", images["id"])
@@ -204,6 +266,15 @@ def images_de_contexte(
 def populate_images(sources_csv: Path, images_csv: Path, db_path: Path) -> int:
     """Remplit les tables ``sources`` et ``images`` à partir des fichiers versionnés.
 
+    Parameters
+    ----------
+    sources_csv : Path
+        Registre des sources.
+    images_csv : Path
+        Fichier des images.
+    db_path : Path
+        Base DuckDB, créée si besoin.
+
     Returns
     -------
     int
@@ -227,7 +298,13 @@ def populate_images(sources_csv: Path, images_csv: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit les tables ``sources`` et ``images``."""
+    """Point d'entrée CLI : remplit les tables ``sources`` et ``images``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit les tables `sources` et `images`")
     parser.add_argument("--sources", type=Path, default=SOURCES_CSV)
     parser.add_argument("--images", type=Path, default=IMAGES_CSV)

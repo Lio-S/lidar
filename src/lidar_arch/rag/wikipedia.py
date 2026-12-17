@@ -90,6 +90,16 @@ class Ecart:
 def titre_et_version(url: str) -> tuple[str, int]:
     """Extrait d'un lien permanent Wikipédia le titre de la page et son numéro de version.
 
+    Parameters
+    ----------
+    url : str
+        Lien permanent d'une version de la page.
+
+    Returns
+    -------
+    tuple[str, int]
+        Titre de la page (espaces rétablies) et numéro de la version citée (``oldid``).
+
     Raises
     ------
     ValueError
@@ -104,17 +114,54 @@ def titre_et_version(url: str) -> tuple[str, int]:
 
 
 def _titre_url(titre: str) -> str:
-    """Écrit le titre comme dans une adresse Wikipédia (espaces en ``_``, caractères encodés)."""
+    """Écrit le titre comme dans une adresse Wikipédia (espaces en ``_``, caractères encodés).
+
+    Parameters
+    ----------
+    titre : str
+        Titre de la page, avec ses espaces.
+
+    Returns
+    -------
+    str
+        Titre encodé pour une adresse.
+    """
     return quote(titre.replace(" ", "_"), safe="")
 
 
 def lien_permanent(titre: str, revid: int) -> str:
-    """Construit le lien permanent d'une version de la page, au format de ``sources.csv``."""
+    """Construit le lien permanent d'une version de la page, au format de ``sources.csv``.
+
+    Parameters
+    ----------
+    titre : str
+        Titre de la page, avec ses espaces.
+    revid : int
+        Numéro de la version.
+
+    Returns
+    -------
+    str
+        Adresse ``https://fr.wikipedia.org/w/index.php?title=…&oldid=…``.
+    """
     return f"https://{WIKIPEDIA_HOTE}/w/index.php?title={_titre_url(titre)}&oldid={revid}"
 
 
 def lien_differences(titre: str, ancienne: int, nouvelle: int) -> str:
-    """Construit le lien de la page Wikipédia qui montre les changements entre deux versions."""
+    """Construit le lien de la page Wikipédia qui montre les changements entre deux versions.
+
+    Parameters
+    ----------
+    titre : str
+        Titre de la page, avec ses espaces.
+    ancienne, nouvelle : int
+        Numéros de la version citée et de la version courante.
+
+    Returns
+    -------
+    str
+        Adresse ``…/w/index.php?title=…&diff=<nouvelle>&oldid=<ancienne>``.
+    """
     return (
         f"https://{WIKIPEDIA_HOTE}/w/index.php?title={_titre_url(titre)}"
         f"&diff={nouvelle}&oldid={ancienne}"
@@ -126,6 +173,23 @@ def interroger_api(titre: str) -> dict[str, Any]:
 
     Une réponse 429 (trop de requêtes) est retentée après l'attente demandée, jusqu'à
     ``WIKIPEDIA_ESSAIS`` essais en tout.
+
+    Parameters
+    ----------
+    titre : str
+        Titre de la page, avec ses espaces.
+
+    Returns
+    -------
+    dict[str, Any]
+        Réponse JSON de l'API (``query.pages[0]`` : ``extract``, ``revisions``, ou
+        ``missing``).
+
+    Raises
+    ------
+    urllib.error.URLError
+        Si la requête échoue (réseau, erreur HTTP autre que 429, 429 après le dernier
+        essai).
     """
     # `extracts` : texte brut, titres de section en « == … == » ; `revisions` : numéro et date
     parametres = {
@@ -155,14 +219,36 @@ def interroger_api(titre: str) -> dict[str, Any]:
 
 
 def _lire_json(requete: Request) -> dict[str, Any]:
-    """Envoie la requête et lit sa réponse JSON."""
+    """Envoie la requête et lit sa réponse JSON.
+
+    Parameters
+    ----------
+    requete : Request
+        Requête HTTP prête à envoyer.
+
+    Returns
+    -------
+    dict[str, Any]
+        Corps de la réponse, décodé.
+    """
     with urlopen(requete, timeout=WIKIPEDIA_DELAI_S) as reponse:
         donnees: dict[str, Any] = json.load(reponse)
     return donnees
 
 
 def _attente_demandee(erreur: HTTPError) -> float:
-    """Lit l'attente demandée par l'en-tête ``Retry-After`` ; ``WIKIPEDIA_ATTENTE_S`` à défaut."""
+    """Lit l'attente demandée par l'en-tête ``Retry-After`` ; ``WIKIPEDIA_ATTENTE_S`` à défaut.
+
+    Parameters
+    ----------
+    erreur : HTTPError
+        Réponse 429 de l'API.
+
+    Returns
+    -------
+    float
+        Attente en secondes.
+    """
     # L'en-tête peut aussi donner une date : seule une durée en secondes est lue
     valeur = erreur.headers.get("Retry-After", "") if erreur.headers else ""
     return float(valeur) if valeur.isdecimal() else WIKIPEDIA_ATTENTE_S
@@ -170,6 +256,19 @@ def _attente_demandee(erreur: HTTPError) -> float:
 
 def version_courante(titre: str, interroger: Interroger = interroger_api) -> Version:
     """Lit la version courante de la page : numéro, date et texte brut.
+
+    Parameters
+    ----------
+    titre : str
+        Titre de la page, avec ses espaces.
+    interroger : Interroger
+        Fonction qui interroge l'API pour un titre (``interroger_api`` ; remplacée dans les
+        tests).
+
+    Returns
+    -------
+    Version
+        Numéro (``revid``), date (AAAA-MM-JJ) et texte brut de la version courante.
 
     Raises
     ------
@@ -189,6 +288,18 @@ def sans_sections(texte: str, exclues: Collection[str] = WIKIPEDIA_SECTIONS_EXCL
 
     Les titres gardés deviennent des phrases (« Le rempart hellénistique. ») : ils restent en
     tête des passages qu'ils introduisent sans se fondre dans la phrase suivante.
+
+    Parameters
+    ----------
+    texte : str
+        Texte brut de l'API, titres en « == … == ».
+    exclues : Collection[str]
+        Titres des sections à retirer (« Notes et références », « Voir aussi »…).
+
+    Returns
+    -------
+    str
+        Lignes gardées, sans lignes vides, titres gardés changés en phrases.
     """
     lignes: list[str] = []
     niveau_exclu: int | None = None
@@ -223,6 +334,20 @@ def telecharger_page(
     La version citée est celle du lien permanent de ``sources.csv``. Une page modifiée depuis
     n'est pas écrite, car son texte ne correspondrait plus à la citation : l'écart est signalé.
 
+    Parameters
+    ----------
+    source_id : str
+        Identifiant de la source dans ``sources.csv``.
+    url : str
+        Lien permanent de la version citée.
+    dossier : Path
+        Dossier des textes du corpus (``<source_id>.txt``).
+    interroger : Interroger
+        Fonction qui interroge l'API pour un titre (``interroger_api`` ; remplacée dans les
+        tests).
+    force : bool
+        Retélécharge le texte s'il est déjà présent.
+
     Returns
     -------
     bool
@@ -254,14 +379,35 @@ def telecharger_page(
 
 
 def ecrire_texte(chemin: Path, titre: str, version: Version) -> None:
-    """Écrit le texte de la version, sans les sections exclues."""
+    """Écrit le texte de la version, sans les sections exclues.
+
+    Parameters
+    ----------
+    chemin : Path
+        Fichier texte à écrire.
+    titre : str
+        Titre de la page, avec ses espaces.
+    version : Version
+        Version lue par ``version_courante``.
+    """
     texte = sans_sections(version.texte)
     chemin.write_text(texte, encoding="utf-8")
     logger.info("%s, version du %s : %d caractères → %s", titre, version.date, len(texte), chemin)
 
 
 def pages_wikipedia(sources: pd.DataFrame) -> pd.DataFrame:
-    """Sélectionne les sources admises dans le corpus dont l'adresse est sur Wikipédia."""
+    """Sélectionne les sources admises dans le corpus dont l'adresse est sur Wikipédia.
+
+    Parameters
+    ----------
+    sources : pd.DataFrame
+        Registre lu par ``lire_sources``.
+
+    Returns
+    -------
+    pd.DataFrame
+        Lignes des sources du corpus hébergées sur ``WIKIPEDIA_HOTE``.
+    """
     hote = sources["url"].map(lambda url: urlparse(str(url)).hostname)
     return sources[sources["corpus"] & (hote == WIKIPEDIA_HOTE)]
 
@@ -274,6 +420,20 @@ def telecharger_tout(
     pause_s: float = WIKIPEDIA_PAUSE_S,
 ) -> tuple[int, int]:
     """Télécharge les pages Wikipédia du corpus, une à la fois, avec une pause entre deux requêtes.
+
+    Parameters
+    ----------
+    sources_csv : Path
+        Registre des sources (``sources.csv``).
+    dossier : Path
+        Dossier des textes du corpus (``<source_id>.txt``).
+    interroger : Interroger
+        Fonction qui interroge l'API pour un titre (``interroger_api`` ; remplacée dans les
+        tests).
+    force : bool
+        Retélécharge les textes déjà présents.
+    pause_s : float
+        Pause entre deux requêtes (s).
 
     Returns
     -------
@@ -300,6 +460,16 @@ def verifier(
 ) -> tuple[list[Ecart], list[str]]:
     """Liste les pages du corpus modifiées depuis leur version citée ; rien n'est écrit.
 
+    Parameters
+    ----------
+    sources_csv : Path
+        Registre des sources (``sources.csv``).
+    interroger : Interroger
+        Fonction qui interroge l'API pour un titre (``interroger_api`` ; remplacée dans les
+        tests).
+    pause_s : float
+        Pause entre deux requêtes (s).
+
     Returns
     -------
     tuple[list[Ecart], list[str]]
@@ -324,7 +494,13 @@ def verifier(
 
 
 def afficher_ecarts(ecarts: Sequence[Ecart]) -> None:
-    """Affiche les pages modifiées, le lien de leurs changements et la commande de mise à jour."""
+    """Affiche les pages modifiées, le lien de leurs changements et la commande de mise à jour.
+
+    Parameters
+    ----------
+    ecarts : Sequence[Ecart]
+        Pages modifiées depuis leur version citée (``verifier``).
+    """
     for ecart in ecarts:
         print(
             f"{ecart.source_id} : version citée {ecart.citee}, courante {ecart.courante.revid} "
@@ -336,7 +512,25 @@ def afficher_ecarts(ecarts: Sequence[Ecart]) -> None:
 
 
 def ligne_a_jour(ligne: Sequence[str], titre: str, version: Version, verifiee_le: str) -> list[str]:
-    """Met à jour une ligne du registre pour la version : lien, année, vérification, remarque."""
+    """Met à jour une ligne du registre pour la version : lien, année, vérification, remarque.
+
+    Parameters
+    ----------
+    ligne : Sequence[str]
+        Champs de la ligne du registre, dans l'ordre de ``SOURCES_COLONNES``.
+    titre : str
+        Titre de la page, avec ses espaces.
+    version : Version
+        Version courante, relue.
+    verifiee_le : str
+        Date de vérification (AAAA-MM-JJ).
+
+    Returns
+    -------
+    list[str]
+        Champs mis à jour : lien permanent, année, statut « vérifiée », date de
+        vérification, remarque « Version du … ».
+    """
     nouvelle = list(ligne)
     nouvelle[_COLONNE["url"]] = lien_permanent(titre, version.revid)
     nouvelle[_COLONNE["annee"]] = version.date[:4]
@@ -353,7 +547,15 @@ def ligne_a_jour(ligne: Sequence[str], titre: str, version: Version, verifiee_le
 
 
 def remplacer_lignes(chemin: Path, nouvelles: dict[str, list[str]]) -> None:
-    """Réécrit les lignes du registre dont l'identifiant est donné ; les autres ne changent pas."""
+    """Réécrit les lignes du registre dont l'identifiant est donné ; les autres ne changent pas.
+
+    Parameters
+    ----------
+    chemin : Path
+        Registre des sources.
+    nouvelles : dict[str, list[str]]
+        Nouveaux champs, par identifiant de source.
+    """
     # Ligne à ligne : les lignes non touchées gardent leur forme exacte (guillemets compris), et
     # le changement dans Git se limite aux lignes mises à jour
     sortie = []
@@ -379,6 +581,22 @@ def mettre_a_jour(
 
     À lancer après avoir relu les changements (lien donné par ``--verifier``) : c'est la version
     courante au moment de l'appel qui est enregistrée.
+
+    Parameters
+    ----------
+    sources_csv : Path
+        Registre des sources (``sources.csv``).
+    dossier : Path
+        Dossier des textes du corpus (``<source_id>.txt``).
+    ids : Sequence[str]
+        Identifiants des pages à mettre à jour, relues ; les autres sont ignorés.
+    interroger : Interroger
+        Fonction qui interroge l'API pour un titre (``interroger_api`` ; remplacée dans les
+        tests).
+    verifiee_le : str | None
+        Date de vérification (AAAA-MM-JJ) ; ``None`` pour aujourd'hui.
+    pause_s : float
+        Pause entre deux requêtes (s).
 
     Returns
     -------
@@ -420,6 +638,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     """Point d'entrée CLI : télécharge, vérifie ou met à jour les pages Wikipédia du corpus.
 
     Code de sortie 1 si une page manque, a changé ou n'a pas pu être lue.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
     """
     parser = argparse.ArgumentParser(description="Pages Wikipédia du corpus RAG")
     parser.add_argument("--sources", type=Path, default=SOURCES_CSV)

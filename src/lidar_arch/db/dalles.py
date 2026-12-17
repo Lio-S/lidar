@@ -57,6 +57,16 @@ def stable_id(code: str) -> int:
 
     Stable : il ne dépend que de la position de la dalle, pas de l'ordre de chargement.
 
+    Parameters
+    ----------
+    code : str
+        Code de la dalle, ``XXXX_YYYY`` (kilomètres Lambert 93).
+
+    Returns
+    -------
+    int
+        ``XXXX × TILE_ID_FACTOR + YYYY``.
+
     Examples
     --------
     >>> stable_id("0860_6265")
@@ -67,7 +77,18 @@ def stable_id(code: str) -> int:
 
 
 def count_classes(laz_path: Path) -> npt.NDArray[np.int64]:
-    """Compte les points de chaque classe (tableau indexé par le code de classification)."""
+    """Compte les points de chaque classe (tableau indexé par le code de classification).
+
+    Parameters
+    ----------
+    laz_path : Path
+        Dalle LiDAR HD (``.copc.laz``).
+
+    Returns
+    -------
+    npt.NDArray[np.int64]
+        Nombre de points par code de classification, de longueur ``LAS_CLASS_COUNT``.
+    """
     counts = np.zeros(LAS_CLASS_COUNT, dtype=np.int64)
     # Lecture par paquets de points : la dalle entière ne tient pas toujours en mémoire
     with laspy.open(laz_path) as reader:
@@ -78,7 +99,18 @@ def count_classes(laz_path: Path) -> npt.NDArray[np.int64]:
 
 
 def dtm_nodata_pct(tif_path: Path) -> float:
-    """Calcule le pourcentage de pixels sans altitude (nodata) d'un MNT GeoTIFF."""
+    """Calcule le pourcentage de pixels sans altitude (nodata) d'un MNT GeoTIFF.
+
+    Parameters
+    ----------
+    tif_path : Path
+        MNT GeoTIFF.
+
+    Returns
+    -------
+    float
+        Part des pixels nodata de la bande 1, en pourcentage.
+    """
     with rasterio.open(tif_path) as src:
         valid = src.read_masks(1)  # 0 = nodata, 255 = valeur
     return float(100.0 * np.mean(valid == 0))
@@ -89,6 +121,18 @@ def dalle_record(laz_path: Path, dtm_dir: Path) -> DalleRecord:
 
     Emprise lue dans le nom, altitudes extrêmes dans l'en-tête LAS, nombres de points par classe
     en lisant tous les points ; part de nodata du MNT s'il est généré.
+
+    Parameters
+    ----------
+    laz_path : Path
+        Dalle LiDAR HD (``.copc.laz``).
+    dtm_dir : Path
+        Dossier des MNT.
+
+    Returns
+    -------
+    DalleRecord
+        Colonne de la table ``dalles`` → valeur.
     """
     code = tile_id(laz_path)
     bounds = tile_bounds_from_name(laz_path)
@@ -127,7 +171,15 @@ def dalle_record(laz_path: Path, dtm_dir: Path) -> DalleRecord:
 
 
 def upsert_dalles(conn: duckdb.DuckDBPyConnection, records: Sequence[Mapping[str, object]]) -> None:
-    """Insère les dalles, ou met à jour celles déjà présentes (même id)."""
+    """Insère les dalles, ou met à jour celles déjà présentes (même id).
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    records : Sequence[Mapping[str, object]]
+        Lignes de la table ``dalles`` (``dalle_record``), toutes aux mêmes colonnes.
+    """
     if not records:
         return
     columns = list(records[0])
@@ -142,6 +194,15 @@ def upsert_dalles(conn: duckdb.DuckDBPyConnection, records: Sequence[Mapping[str
 
 def populate_dalles(raw_dir: Path, dtm_dir: Path, db_path: Path) -> int:
     """Remplit la table ``dalles`` à partir de toutes les dalles de ``raw_dir``.
+
+    Parameters
+    ----------
+    raw_dir : Path
+        Dossier des dalles LiDAR.
+    dtm_dir : Path
+        Dossier des MNT.
+    db_path : Path
+        Base DuckDB, créée si besoin.
 
     Returns
     -------
@@ -169,7 +230,13 @@ def populate_dalles(raw_dir: Path, dtm_dir: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``dalles``."""
+    """Point d'entrée CLI : remplit la table ``dalles``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit la table DuckDB `dalles`")
     parser.add_argument("--raw-dir", type=Path, default=RAW_LIDAR_DIR)
     parser.add_argument("--dtm-dir", type=Path, default=DTM_DIR)

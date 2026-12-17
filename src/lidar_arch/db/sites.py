@@ -127,6 +127,11 @@ def lire_ac1(chemin: Path) -> gpd.GeoDataFrame:
     l'urbanisme (GPU). Un monument en plusieurs parties a plusieurs générateurs, fusionnés ici ;
     les géométries sont passées en Lambert 93.
 
+    Parameters
+    ----------
+    chemin : Path
+        GeoJSON des générateurs AC1 extrait du GPU.
+
     Returns
     -------
     gpd.GeoDataFrame
@@ -151,7 +156,20 @@ def lire_ac1(chemin: Path) -> gpd.GeoDataFrame:
 
 
 def lire_merimee(chemin: Path, references: Sequence[str]) -> pd.DataFrame:
-    """Lit dans l'export Mérimée les notices des références demandées (index ``reference``)."""
+    """Lit dans l'export Mérimée les notices des références demandées (index ``reference``).
+
+    Parameters
+    ----------
+    chemin : Path
+        Export CSV de la base Mérimée.
+    references : Sequence[str]
+        Références Mérimée à garder (PA…).
+
+    Returns
+    -------
+    pd.DataFrame
+        Index ``reference`` ; colonnes renommées par ``_MERIMEE_COLONNES``.
+    """
     # Seules les colonnes utiles sont lues, renommées (`_MERIMEE_COLONNES`)
     merimee = pd.read_csv(
         chemin, sep=MERIMEE_SEP, dtype=str, usecols=list(_MERIMEE_COLONNES)
@@ -164,6 +182,19 @@ def sites_monuments(ac1: gpd.GeoDataFrame, merimee: pd.DataFrame) -> pd.DataFram
 
     Nom, type et siècles viennent de la notice Mérimée, l'emprise du générateur AC1 ; l'ensemble
     est donné par ``ENSEMBLES_MONUMENTS``. Confiance haute : emprise officielle.
+
+    Parameters
+    ----------
+    ac1 : gpd.GeoDataFrame
+        Emprises AC1, index ``reference`` (``lire_ac1``).
+    merimee : pd.DataFrame
+        Notices Mérimée, index ``reference`` (``lire_merimee``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Une ligne par monument, colonnes de la table ``sites`` (``SITES_COLONNES``),
+        géométrie en WKT Lambert 93.
 
     Raises
     ------
@@ -220,6 +251,16 @@ def lire_sites_manuels(chemin: Path) -> pd.DataFrame:
 
     ``visible_mnt`` n'est pas dans le fichier : il reste vide jusqu'au contrôle sur le MNT (S4).
 
+    Parameters
+    ----------
+    chemin : Path
+        Fichier des sites manuels (``sites_manuels.csv``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Colonnes ``SITES_COLONNES``, dans l'ordre ; ``visible_mnt`` vide.
+
     Raises
     ------
     ValueError
@@ -234,7 +275,15 @@ def lire_sites_manuels(chemin: Path) -> pd.DataFrame:
 
 
 def upsert_sites(conn: duckdb.DuckDBPyConnection, sites: pd.DataFrame) -> None:
-    """Insère les sites, ou met à jour ceux déjà présents (même id)."""
+    """Insère les sites, ou met à jour ceux déjà présents (même id).
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    sites : pd.DataFrame
+        Sites aux colonnes ``SITES_COLONNES``.
+    """
     if sites.empty:
         return
     colonnes = list(SITES_COLONNES)
@@ -294,6 +343,17 @@ def sites_proches(
 def populate_sites(ac1_path: Path, merimee_csv: Path, manuels_path: Path, db_path: Path) -> int:
     """Remplit la table ``sites`` : Monuments historiques (AC1 + Mérimée) et sites manuels.
 
+    Parameters
+    ----------
+    ac1_path : Path
+        GeoJSON des générateurs AC1.
+    merimee_csv : Path
+        Export CSV de la base Mérimée.
+    manuels_path : Path
+        Fichier des sites manuels.
+    db_path : Path
+        Base DuckDB, créée si besoin.
+
     Returns
     -------
     int
@@ -317,7 +377,13 @@ def populate_sites(ac1_path: Path, merimee_csv: Path, manuels_path: Path, db_pat
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``sites``."""
+    """Point d'entrée CLI : remplit la table ``sites``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit la table DuckDB `sites`")
     parser.add_argument("--ac1", type=Path, default=AC1_GEOJSON)
     parser.add_argument("--merimee", type=Path, default=MERIMEE_CSV)

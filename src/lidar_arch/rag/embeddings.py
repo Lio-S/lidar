@@ -34,11 +34,33 @@ class Embedder(Protocol):
     modele: str
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
-        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre."""
+        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre.
+
+        Parameters
+        ----------
+        textes : Sequence[str]
+            Textes des passages.
+
+        Returns
+        -------
+        Vecteurs
+            Tableau (nombre de passages, ``EMBEDDING_DIM``) de vecteurs de norme 1.
+        """
         ...
 
     def question(self, texte: str) -> Vecteurs:
-        """Calcule le vecteur d'une question (tableau à une dimension)."""
+        """Calcule le vecteur d'une question (tableau à une dimension).
+
+        Parameters
+        ----------
+        texte : str
+            Question.
+
+        Returns
+        -------
+        Vecteurs
+            Vecteur de norme 1, de dimension ``EMBEDDING_DIM``.
+        """
         ...
 
 
@@ -47,6 +69,11 @@ def declarer(modele: str) -> None:
 
     fastembed ne charge que les modèles de sa liste : celui-ci y est ajouté avec ses réglages
     (moyenne des vecteurs de mots, normalisation, dimension, fichier ONNX du dépôt Hugging Face).
+
+    Parameters
+    ----------
+    modele : str
+        Dépôt Hugging Face du modèle (export ONNX).
     """
     # Rien à faire si le modèle est déjà dans le catalogue, ou déjà déclaré
     if modele not in {
@@ -89,7 +116,24 @@ class ModeleOuvert:
         self._onnx = TextEmbedding(modele, cache_dir=str(dossier), threads=fils)
 
     def _vecteurs(self, textes: list[str]) -> Vecteurs:
-        """Calcule des vecteurs de norme 1, une ligne par texte (préfixes déjà ajoutés)."""
+        """Calcule des vecteurs de norme 1, une ligne par texte (préfixes déjà ajoutés).
+
+        Parameters
+        ----------
+        textes : list[str]
+            Textes préfixés par leur rôle.
+
+        Returns
+        -------
+        Vecteurs
+            Tableau (nombre de textes, ``EMBEDDING_DIM``) ; vide mais de la bonne largeur
+            sans texte.
+
+        Raises
+        ------
+        ValueError
+            Si les vecteurs n'ont pas la dimension attendue (autre modèle).
+        """
         # Aucun texte : tableau vide, mais de la bonne largeur
         if not textes:
             return np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
@@ -104,11 +148,33 @@ class ModeleOuvert:
         return v / normes
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
-        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre."""
+        """Calcule les vecteurs des passages, une ligne par passage, dans l'ordre.
+
+        Parameters
+        ----------
+        textes : Sequence[str]
+            Textes des passages.
+
+        Returns
+        -------
+        Vecteurs
+            Tableau (nombre de passages, ``EMBEDDING_DIM``) de vecteurs de norme 1.
+        """
         return self._vecteurs([self._passage + texte for texte in textes])
 
     def question(self, texte: str) -> Vecteurs:
-        """Calcule le vecteur d'une question (tableau à une dimension)."""
+        """Calcule le vecteur d'une question (tableau à une dimension).
+
+        Parameters
+        ----------
+        texte : str
+            Question.
+
+        Returns
+        -------
+        Vecteurs
+            Vecteur de norme 1, de dimension ``EMBEDDING_DIM``.
+        """
         # Seule ligne du tableau
         vecteur: Vecteurs = self._vecteurs([self._question + texte])[0]
         return vecteur

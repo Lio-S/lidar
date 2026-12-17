@@ -34,13 +34,32 @@ TEXTES = {
 
 
 class EmbedderLocal:
-    """Sac de mots haché, normalisé : des textes qui partagent des mots sont proches."""
+    """Sac de mots haché, normalisé : des textes qui partagent des mots sont proches.
+
+    Parameters
+    ----------
+    modele : str
+        Nom du modèle, enregistré avec les embeddings de la table ``chunks``.
+    """
 
     def __init__(self, modele: str = "local") -> None:
         self.modele = modele
         self.textes: list[str] = []
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
+        """Calcule les vecteurs des passages et garde les textes reçus dans ``textes``.
+
+        Parameters
+        ----------
+        textes : Sequence[str]
+            Textes des passages.
+
+        Returns
+        -------
+        Vecteurs
+            Tableau (nombre de passages, ``EMBEDDING_DIM``) de vecteurs de norme 1 (nuls
+            pour un texte sans mot).
+        """
         self.textes += list(textes)
         vecteurs = np.zeros((len(textes), EMBEDDING_DIM), dtype=np.float32)
         for i, texte in enumerate(textes):
@@ -51,6 +70,18 @@ class EmbedderLocal:
         return unitaires
 
     def question(self, texte: str) -> Vecteurs:
+        """Calcule le vecteur d'une question, comme celui d'un passage.
+
+        Parameters
+        ----------
+        texte : str
+            Question.
+
+        Returns
+        -------
+        Vecteurs
+            Vecteur de dimension ``EMBEDDING_DIM``.
+        """
         vecteur: Vecteurs = self.passages([texte])[0]
         return vecteur
 
@@ -70,6 +101,24 @@ class ModeleScenario(GenericFakeChatModel):
         run_manager: CallbackManagerForLLMRun | None = None,
         **kwargs: Any,
     ) -> ChatResult:
+        """Garde la conversation reçue dans ``vus``, puis rend le message prévu suivant.
+
+        Parameters
+        ----------
+        messages : list[BaseMessage]
+            Conversation envoyée au modèle.
+        stop : list[str] | None
+            Mots d'arrêt (ignorés).
+        run_manager : CallbackManagerForLLMRun | None
+            Gestionnaire des rappels de LangChain.
+        **kwargs : Any
+            Autres options de génération (ignorées).
+
+        Returns
+        -------
+        ChatResult
+            Message prévu suivant.
+        """
         self.vus.append(list(messages))
         return super()._generate(messages, stop, run_manager, **kwargs)
 
@@ -80,21 +129,69 @@ class ModeleScenario(GenericFakeChatModel):
         tool_choice: str | None = None,
         **kwargs: Any,
     ) -> Runnable[LanguageModelInput, AIMessage]:
+        """Ignore les outils : le scénario fixe déjà les appels d'outils.
+
+        Parameters
+        ----------
+        tools : Sequence[dict[str, Any] | type | Callable[..., Any] | BaseTool]
+            Outils proposés (ignorés).
+        tool_choice : str | None
+            Outil imposé (ignoré).
+        **kwargs : Any
+            Autres options (ignorées).
+
+        Returns
+        -------
+        Runnable[LanguageModelInput, AIMessage]
+            Le modèle lui-même.
+        """
         return self
 
 
 def scenario(*reponses: AIMessage | str) -> ModeleScenario:
-    """Modèle factice qui rend ``reponses`` dans l'ordre."""
+    """Modèle factice qui rend ``reponses`` dans l'ordre.
+
+    Parameters
+    ----------
+    *reponses : AIMessage | str
+        Messages rendus aux appels successifs du modèle.
+
+    Returns
+    -------
+    ModeleScenario
+        Modèle factice.
+    """
     return ModeleScenario(messages=iter(reponses))
 
 
 def appel(nom: str, **arguments: Any) -> AIMessage:
-    """Message du modèle qui appelle un outil."""
+    """Message du modèle qui appelle un outil.
+
+    Parameters
+    ----------
+    nom : str
+        Nom de l'outil appelé.
+    **arguments : Any
+        Arguments de l'appel d'outil.
+
+    Returns
+    -------
+    AIMessage
+        Message vide à un appel d'outil, d'identifiant ``id-<nom>``.
+    """
     return AIMessage(content="", tool_calls=[{"name": nom, "args": arguments, "id": f"id-{nom}"}])
 
 
 class OutilFactice:
-    """Outil de l'agent qui rend une réponse fixe en JSON et garde les arguments reçus."""
+    """Outil de l'agent qui rend une réponse fixe en JSON et garde les arguments reçus.
+
+    Parameters
+    ----------
+    nom : str
+        Nom de l'outil.
+    reponse : Any
+        Réponse rendue à chaque appel, sérialisable en JSON.
+    """
 
     def __init__(self, nom: str, reponse: Any) -> None:
         self.nom = nom
@@ -102,13 +199,43 @@ class OutilFactice:
         self.appels: list[dict[str, Any]] = []
 
     async def __call__(self, **arguments: Any) -> str:
+        """Garde les arguments reçus dans ``appels`` et rend la réponse fixe.
+
+        Parameters
+        ----------
+        **arguments : Any
+            Arguments de l'appel d'outil.
+
+        Returns
+        -------
+        str
+            Réponse sérialisée en JSON.
+        """
         self.appels.append(arguments)
         return json.dumps(self.reponse, ensure_ascii=False)
 
     def outil(self) -> StructuredTool:
-        """Outil LangChain, au schéma d'arguments libre."""
+        """Outil LangChain, au schéma d'arguments libre.
+
+        Returns
+        -------
+        StructuredTool
+            Outil asynchrone nommé ``nom``, qui appelle cet objet.
+        """
 
         async def appeler(**arguments: Any) -> str:
+            """Appelle l'outil factice (une coroutine doit être une fonction).
+
+            Parameters
+            ----------
+            **arguments : Any
+                Arguments de l'appel d'outil.
+
+            Returns
+            -------
+            str
+                Réponse sérialisée en JSON.
+            """
             return await self(**arguments)
 
         return StructuredTool(
@@ -120,7 +247,18 @@ class OutilFactice:
 
 
 def base_corpus(dossier: Path) -> Path:
-    """Crée une base de test : ``TEXTES`` admis dans le corpus, découpés en passages et indexés."""
+    """Crée une base de test : ``TEXTES`` admis dans le corpus, découpés en passages et indexés.
+
+    Parameters
+    ----------
+    dossier : Path
+        Dossier temporaire du test.
+
+    Returns
+    -------
+    Path
+        Base DuckDB aux tables ``sources`` et ``chunks`` remplies.
+    """
     chemin = dossier / "corpus.duckdb"
     textes = dossier / "corpus"
     textes.mkdir()

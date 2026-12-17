@@ -63,7 +63,14 @@ class Reponse(BaseModel):
     refus: bool = False
 
     def markdown(self) -> str:
-        """Écrit la réponse en Markdown : texte, puis sources numérotées avec leur licence."""
+        """Écrit la réponse en Markdown : texte, puis sources numérotées avec leur licence.
+
+        Returns
+        -------
+        str
+            Texte de la réponse ; s'il y a des sources, « Sources : » puis une ligne par source :
+            numéro, citation, licence, adresse et « à vérifier » le cas échéant.
+        """
         lignes = [self.texte]
         if self.sources:
             lignes += ["", "Sources :"]
@@ -75,7 +82,18 @@ class Reponse(BaseModel):
 
 
 def _objets(valeur: Any) -> Iterator[dict[str, Any]]:
-    """Parcourt une réponse JSON et rend chaque objet (dictionnaire), à toute profondeur."""
+    """Parcourt une réponse JSON et rend chaque objet (dictionnaire), à toute profondeur.
+
+    Parameters
+    ----------
+    valeur : Any
+        Valeur JSON décodée (dictionnaire, liste ou scalaire).
+
+    Yields
+    ------
+    dict[str, Any]
+        Chaque dictionnaire rencontré, parent avant enfants.
+    """
     if isinstance(valeur, dict):
         yield valeur
         for enfant in valeur.values():
@@ -86,7 +104,18 @@ def _objets(valeur: Any) -> Iterator[dict[str, Any]]:
 
 
 def _resultats(messages: Sequence[BaseMessage]) -> Iterator[Any]:
-    """Rend le contenu JSON de chaque résultat d'outil réussi ; ignore erreurs et texte brut."""
+    """Rend le contenu JSON de chaque résultat d'outil réussi ; ignore erreurs et texte brut.
+
+    Parameters
+    ----------
+    messages : Sequence[BaseMessage]
+        Messages de la conversation.
+
+    Yields
+    ------
+    Any
+        Contenu JSON décodé de chaque ``ToolMessage`` sans erreur.
+    """
     for message in messages:
         if isinstance(message, ToolMessage) and message.status != "error":
             try:
@@ -149,6 +178,17 @@ def citations(texte: str) -> Iterator[tuple[re.Match[str], list[str]]]:
     """Rend chaque groupe entre crochets et les identifiants qu'il contient (séparés par , ou ;).
 
     Les parties qui ne sont pas des identifiants (« p. 39 ») sont ignorées.
+
+    Parameters
+    ----------
+    texte : str
+        Brouillon ou réponse du modèle.
+
+    Yields
+    ------
+    tuple[re.Match[str], list[str]]
+        Groupe entre crochets (hors texte de lien Markdown) et ses identifiants, dans
+        l'ordre ; liste vide si le groupe n'en contient aucun.
     """
     for groupe in CROCHETS.finditer(texte):
         parties = (partie.strip() for partie in re.split(r"[,;]", groupe.group(1)))
@@ -200,11 +240,35 @@ def mettre_en_forme(brouillon: str, citables: Mapping[str, SourceCitee]) -> Repo
     ``[merimee]`` devient ``[1]``, ``[trement1997; merimee]`` devient ``[2, 1]`` ; les parties
     qui ne sont pas des identifiants connus sont retirées (les pages lues figurent dans la liste
     des sources).
+
+    Parameters
+    ----------
+    brouillon : str
+        Brouillon accepté par ``verifier``.
+    citables : Mapping[str, SourceCitee]
+        Sources rendues par les outils, par identifiant (``sources_des_outils``).
+
+    Returns
+    -------
+    Reponse
+        Texte aux citations numérotées et sources citées, dans l'ordre de leur numéro.
     """
     numeros: dict[str, int] = {}
 
     def numeroter(groupe: re.Match[str]) -> str:
-        """Remplace un groupe entre crochets par les numéros de ses sources connues."""
+        """Remplace un groupe entre crochets par les numéros de ses sources connues.
+
+        Parameters
+        ----------
+        groupe : re.Match[str]
+            Groupe entre crochets trouvé par ``CROCHETS``.
+
+        Returns
+        -------
+        str
+            Numéros des sources connues entre crochets (``[2, 1]``), ou le groupe inchangé s'il
+            n'en cite aucune.
+        """
         connus = [i for _, ids in citations(groupe.group(0)) for i in ids if i in citables]
         if not connus:
             return groupe.group(0)

@@ -129,6 +129,12 @@ def entree(
     instructions : str | None
         Instructions publiées par le serveur MCP, ajoutées aux consignes.
 
+    Returns
+    -------
+    EtatAgent
+        Consignes système (et instructions du serveur), question du visiteur ou du clic,
+        point, compteurs à zéro, aucune réponse.
+
     Raises
     ------
     ValueError
@@ -151,7 +157,13 @@ def entree(
 
 
 def _identifiant() -> str:
-    """Identifiant d'appel d'outil créé par l'agent (clic, appel écrit en texte)."""
+    """Identifiant d'appel d'outil créé par l'agent (clic, appel écrit en texte).
+
+    Returns
+    -------
+    str
+        ``appel-`` suivi de 12 caractères hexadécimaux aléatoires.
+    """
     return f"appel-{uuid4().hex[:12]}"
 
 
@@ -160,6 +172,19 @@ def appels_ecrits_en_texte(message: AIMessage, noms: Collection[str]) -> AIMessa
 
     Le message est converti seulement s'il ne contient que des appels ``nom[ARGS]{json}`` à des
     outils proposés, aux arguments JSON valides ; sinon il est rendu tel quel (texte de réponse).
+
+    Parameters
+    ----------
+    message : AIMessage
+        Message du modèle.
+    noms : Collection[str]
+        Noms des outils proposés au modèle.
+
+    Returns
+    -------
+    AIMessage
+        Message aux appels d'outils reconnus (texte vidé, même identifiant), ou le message
+        d'origine.
     """
     if message.tool_calls or not isinstance(message.content, str):
         return message
@@ -194,6 +219,17 @@ def sujet_de_recherche(messages: Sequence[AnyMessage]) -> str:
     Après un clic, la question (« Qu'y a-t-il de connu ici ? ») ne dit rien du lieu : ce sont les
     noms des ``AGENT_SITES_RECHERCHES`` sites les plus proches, lus dans le résultat de
     ``sites_autour``, qui sont cherchés. Aucun site autour du point : rien à chercher.
+
+    Parameters
+    ----------
+    messages : Sequence[AnyMessage]
+        Conversation, dans l'ordre.
+
+    Returns
+    -------
+    str
+        Noms des sites séparés par « ; », texte de la première question, ou chaîne vide
+        si rien n'est à chercher.
     """
     for message in messages:
         if isinstance(message, ToolMessage) and message.name == OUTILS_CLIC[0]:
@@ -206,7 +242,18 @@ def sujet_de_recherche(messages: Sequence[AnyMessage]) -> str:
 
 
 def _dernier_brouillon(messages: Sequence[AnyMessage]) -> str:
-    """Texte du dernier message du modèle."""
+    """Texte du dernier message du modèle.
+
+    Parameters
+    ----------
+    messages : Sequence[AnyMessage]
+        Conversation, dans l'ordre.
+
+    Returns
+    -------
+    str
+        Texte du dernier ``AIMessage`` ; chaîne vide s'il n'y en a pas.
+    """
     return next((m.text for m in reversed(messages) if isinstance(m, AIMessage)), "")
 
 
@@ -232,7 +279,18 @@ def construire_graphe(
     # Nœuds : leur paramètre s'appelle `state`, nom imposé par le protocole des nœuds de LangGraph
 
     async def clic(state: EtatAgent) -> dict[str, Any]:
-        """Appelle les outils du point cliqué, sans passer par le modèle."""
+        """Appelle les outils du point cliqué, sans passer par le modèle.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        dict[str, Any]
+            Mise à jour de l'état : un message aux appels de ``OUTILS_CLIC`` sur le point.
+        """
         point = state["point"]
         assert point is not None  # nœud atteint seulement avec un point
         arguments = {"x": point.x, "y": point.y, "rayon_m": point.rayon_m}
@@ -240,7 +298,19 @@ def construire_graphe(
         return {"messages": [AIMessage(content="", tool_calls=appels)]}
 
     async def rechercher(state: EtatAgent) -> dict[str, Any]:
-        """Cherche les passages du corpus sur la question ou les sites du clic."""
+        """Cherche les passages du corpus sur la question ou les sites du clic.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        dict[str, Any]
+            Mise à jour de l'état : recherche marquée faite et, s'il y a un sujet et que
+            l'outil est proposé, un message à l'appel de ``chercher_passages``.
+        """
         sujet = sujet_de_recherche(state["messages"])
         if not sujet or OUTIL_PASSAGES not in noms:
             return {"recherche_faite": True}
@@ -248,16 +318,50 @@ def construire_graphe(
         return {"messages": [AIMessage(content="", tool_calls=[appel])], "recherche_faite": True}
 
     def apres_recherche(state: EtatAgent) -> Literal["outils", "modele"]:
-        """Exécute la recherche si elle a produit un appel, sinon passe au modèle."""
+        """Exécute la recherche si elle a produit un appel, sinon passe au modèle.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        {"outils", "modele"}
+            Nœud suivant.
+        """
         dernier = state["messages"][-1]
         return "outils" if isinstance(dernier, AIMessage) and dernier.tool_calls else "modele"
 
     def apres_outils(state: EtatAgent) -> Literal["recherche", "modele"]:
-        """Après les outils du clic, cherche les passages ; ensuite, rend la main au modèle."""
+        """Après les outils du clic, cherche les passages ; ensuite, rend la main au modèle.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        {"recherche", "modele"}
+            Nœud suivant.
+        """
         return "modele" if state["recherche_faite"] else "recherche"
 
     async def appeler_modele(state: EtatAgent) -> dict[str, Any]:
-        """Fait lire la conversation au modèle : appels d'outils ou brouillon de réponse."""
+        """Fait lire la conversation au modèle : appels d'outils ou brouillon de réponse.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        dict[str, Any]
+            Mise à jour de l'état : message du modèle (appels écrits en texte reconnus) et
+            étape comptée ; au-delà de ``AGENT_ETAPES_MAX``, brouillon sans appel d'outil.
+        """
         if state["etapes"] < AGENT_ETAPES_MAX:
             message = await avec_outils.ainvoke(state["messages"])
             return {
@@ -269,12 +373,35 @@ def construire_graphe(
         return {"messages": [AIMessage(content=brouillon.text, id=brouillon.id)]}
 
     def apres_modele(state: EtatAgent) -> Literal["outils", "controle"]:
-        """Exécute les appels d'outils du modèle, sinon contrôle son brouillon."""
+        """Exécute les appels d'outils du modèle, sinon contrôle son brouillon.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        {"outils", "controle"}
+            Nœud suivant.
+        """
         dernier = state["messages"][-1]
         return "outils" if isinstance(dernier, AIMessage) and dernier.tool_calls else "controle"
 
     async def controler(state: EtatAgent) -> dict[str, Any]:
-        """Accepte le brouillon, demande une réécriture ou refuse."""
+        """Accepte le brouillon, demande une réécriture ou refuse.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        dict[str, Any]
+            Mise à jour de l'état : réponse mise en forme ou refus, ou consigne de réécriture
+            avec la liste des problèmes et essai compté.
+        """
         brouillon = _dernier_brouillon(state["messages"])
         if MARQUE_HORS_SUJET in brouillon:
             return {"reponse": Reponse(texte=REFUS_HORS_SUJET, refus=True)}
@@ -290,7 +417,18 @@ def construire_graphe(
         return {"reponse": Reponse(texte=REFUS_CONTROLE, refus=True)}
 
     def apres_controle(state: EtatAgent) -> str:
-        """Termine si une réponse ou un refus est prêt, sinon fait réécrire."""
+        """Termine si une réponse ou un refus est prêt, sinon fait réécrire.
+
+        Parameters
+        ----------
+        state : EtatAgent
+            État courant du graphe.
+
+        Returns
+        -------
+        str
+            ``END`` si une réponse est prête, sinon ``"modele"``.
+        """
         return END if state["reponse"] is not None else "modele"
 
     graphe: StateGraph[EtatAgent, None, EtatAgent, EtatAgent] = StateGraph(EtatAgent)

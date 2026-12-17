@@ -51,6 +51,20 @@ def plein_texte(
 
     BM25 : score plein texte qui compte les mots de la question présents dans le passage, en
     donnant plus de poids aux mots rares du corpus.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    question : str
+        Question ou mots à chercher.
+    k : int
+        Nombre de passages gardés.
+
+    Returns
+    -------
+    list[str]
+        Identifiants des passages, du meilleur score au moins bon.
     """
     conn.execute("INSTALL fts; LOAD fts")
     # Score vide : aucun mot de la question dans le passage
@@ -69,6 +83,20 @@ def vectorielle(
 
     Proximité : similarité cosinus entre l'embedding du passage et celui de la question. Le calcul
     est exact, sur tous les passages, sans index approché (``DECISIONS.md``, « Recherche RAG »).
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    vecteur : npt.NDArray[np.float32]
+        Embedding de la question, de norme 1.
+    k : int
+        Nombre de passages gardés.
+
+    Returns
+    -------
+    list[str]
+        Identifiants des passages, du plus proche au moins proche.
     """
     # Le vecteur passé en paramètre est converti au type de la colonne pour être comparé
     lignes = conn.execute(
@@ -86,6 +114,14 @@ def fusion_rrf(classements: Sequence[Sequence[str]], k: int = RRF_K) -> list[tup
     Score d'un passage : somme de 1 / (k + rang) sur les classements où il figure. Seuls les rangs
     comptent, pas les scores d'origine, qui ne sont pas comparables (BM25 et cosinus) ; un passage
     bien placé dans les deux classements passe devant un passage premier d'un seul.
+
+    Parameters
+    ----------
+    classements : Sequence[Sequence[str]]
+        Classements d'identifiants, du meilleur au moins bon.
+    k : int
+        Constante du rang réciproque : plus elle est grande, moins les premiers rangs
+        pèsent.
 
     Returns
     -------
@@ -148,7 +184,19 @@ def rechercher(
 
 
 def pages(ligne: pd.Series) -> str:
-    """Écrit les pages d'un résultat : imprimées si connues, sinon du fichier ; vide sans pages."""
+    """Écrit les pages d'un résultat : imprimées si connues, sinon du fichier ; vide sans pages.
+
+    Parameters
+    ----------
+    ligne : pd.Series
+        Résultat de recherche aux champs ``page_debut``, ``page_fin``, ``imprimee_debut``,
+        ``imprimee_fin``.
+
+    Returns
+    -------
+    str
+        « p. 39 », « p. 39-40 », « page du fichier 3 », ou chaîne vide.
+    """
     if pd.isna(ligne["page_debut"]):
         return ""
     if pd.notna(ligne["imprimee_debut"]):
@@ -159,7 +207,13 @@ def pages(ligne: pd.Series) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : affiche les passages trouvés et leur source."""
+    """Point d'entrée CLI : affiche les passages trouvés et leur source.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Recherche dans le corpus RAG")
     parser.add_argument("question")
     parser.add_argument("-n", type=int, default=RAG_RESULTATS)

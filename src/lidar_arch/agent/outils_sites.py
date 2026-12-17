@@ -121,6 +121,16 @@ def enregistrements(lignes: pd.DataFrame) -> list[dict[Hashable, Any]]:
 
     DuckDB rend une valeur manquante en ``NaN`` (texte, flottant) ou ``<NA>`` (entier) ; pydantic
     les refuse pour un champ ``str | None`` ou ``int | None``, il attend ``None``.
+
+    Parameters
+    ----------
+    lignes : pd.DataFrame
+        Résultat d'une requête DuckDB.
+
+    Returns
+    -------
+    list[dict[Hashable, Any]]
+        Un dictionnaire par ligne, colonne → valeur Python ou ``None``.
     """
     # Passage en `object` d'abord : dans une colonne numérique, `where` remettrait `NaN`
     lignes_python: list[dict[Hashable, Any]] = (
@@ -134,6 +144,16 @@ def normaliser(textes: pd.Series) -> pd.Series:
 
     Recherche et sites passent par la même mise en forme : « Église » et « eglise », « Saint-Blaise »
     et « saint blaise » deviennent identiques.
+
+    Parameters
+    ----------
+    textes : pd.Series
+        Textes à mettre en forme.
+
+    Returns
+    -------
+    pd.Series
+        Textes en minuscules ASCII, mots séparés par une seule espace (même index).
 
     Examples
     --------
@@ -156,6 +176,17 @@ def mots_recherches(texte: str) -> list[str]:
     Un mot de moins de ``MOT_RECHERCHE_LONGUEUR_MIN`` lettres (« de », « la », le « l » de
     « l'oppidum ») retrouverait presque tous les sites : il est ignoré.
 
+    Parameters
+    ----------
+    texte : str
+        Recherche saisie (nom, type ou ensemble d'un site).
+
+    Returns
+    -------
+    list[str]
+        Mots normalisés d'au moins ``MOT_RECHERCHE_LONGUEUR_MIN`` lettres, triés, sans
+        doublon.
+
     Examples
     --------
     >>> mots_recherches("La chapelle de l'oppidum, chapelle")
@@ -170,6 +201,18 @@ def point_dans_emprise(conn: duckdb.DuckDBPyConnection, x: float, y: float) -> b
 
     Hors des dalles, aucun site n'a été inventorié : « aucun site connu ici » n'y voudrait rien
     dire.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base (table ``dalles``).
+    x, y : float
+        Point en Lambert 93 (m).
+
+    Returns
+    -------
+    bool
+        ``True`` si le point est dans les bornes d'au moins une dalle.
     """
     # Une dalle est un carré de 1 km aligné sur les axes : ses bornes suffisent, sans géométrie
     ligne = conn.execute(
@@ -183,6 +226,13 @@ def images_et_sources(
     conn: duckdb.DuckDBPyConnection, site_id: str
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Lit les images d'un site et les sources de ces images.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base (tables ``images`` et ``sources``).
+    site_id : str
+        Identifiant du site.
 
     Returns
     -------

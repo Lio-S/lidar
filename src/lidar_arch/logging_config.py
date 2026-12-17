@@ -16,7 +16,19 @@ class _JsonFormatter(logging.Formatter):
     """Formatte les logs en JSON structuré — compatible Grafana Loki."""
 
     def format(self, record: logging.LogRecord) -> str:
-        """Écrit un message de journal en une ligne JSON : date UTC, niveau, journal, message."""
+        """Écrit un message de journal en une ligne JSON : date UTC, niveau, journal, message.
+
+        Parameters
+        ----------
+        record : logging.LogRecord
+            Message de journal.
+
+        Returns
+        -------
+        str
+            Objet JSON sur une ligne (``timestamp``, ``level``, ``logger``, ``message``, et
+            ``exception`` le cas échéant).
+        """
         payload: dict[str, Any] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
@@ -63,5 +75,16 @@ def configure_logging() -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Renvoie le journal nommé ``name`` ; appeler ``configure_logging`` une fois au démarrage."""
+    """Renvoie le journal nommé ``name`` ; appeler ``configure_logging`` une fois au démarrage.
+
+    Parameters
+    ----------
+    name : str
+        Nom du journal, en général ``__name__``.
+
+    Returns
+    -------
+    logging.Logger
+        Journal nommé.
+    """
     return logging.getLogger(name)

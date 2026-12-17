@@ -53,6 +53,18 @@ MONUMENTS_COLONNES = (
 def lire_notices(chemin: Path, references: Sequence[str]) -> pd.DataFrame:
     """Lit dans l'export Mérimée les notices des références demandées, aux noms de la table.
 
+    Parameters
+    ----------
+    chemin : Path
+        Export CSV de la base Mérimée.
+    references : Sequence[str]
+        Références Mérimée demandées (PA…).
+
+    Returns
+    -------
+    pd.DataFrame
+        Une ligne par notice, colonnes renommées par ``_NOTICE_COLONNES``.
+
     Raises
     ------
     ValueError
@@ -95,6 +107,19 @@ def emprises(ac1: gpd.GeoDataFrame) -> pd.DataFrame:
 def lignes_monuments(notices: pd.DataFrame, ac1: gpd.GeoDataFrame) -> pd.DataFrame:
     """Assemble les lignes de la table : notice, lien POP, emprise AC1.
 
+    Parameters
+    ----------
+    notices : pd.DataFrame
+        Notices (``lire_notices``).
+    ac1 : gpd.GeoDataFrame
+        Emprises AC1, index ``reference`` (``sites.lire_ac1``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Colonnes ``MONUMENTS_COLONNES`` : notice, surface protégée, lien POP, date de
+        mise à jour.
+
     Raises
     ------
     ValueError
@@ -119,6 +144,15 @@ def populate_monuments(ac1_path: Path, merimee_csv: Path, db_path: Path) -> int:
     Monuments historiques : sites dont l'identifiant est une référence Mérimée (``PA…``). Un
     monument retiré de ``sites`` est retiré d'ici.
 
+    Parameters
+    ----------
+    ac1_path : Path
+        GeoJSON des générateurs AC1.
+    merimee_csv : Path
+        Export CSV de la base Mérimée.
+    db_path : Path
+        Base DuckDB (table ``sites`` remplie).
+
     Returns
     -------
     int
@@ -140,7 +174,13 @@ def populate_monuments(ac1_path: Path, merimee_csv: Path, db_path: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``monuments``."""
+    """Point d'entrée CLI : remplit la table ``monuments``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit la table `monuments`")
     parser.add_argument("--ac1", type=Path, default=AC1_GEOJSON)
     parser.add_argument("--merimee", type=Path, default=MERIMEE_CSV)

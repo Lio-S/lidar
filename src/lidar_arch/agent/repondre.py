@@ -62,7 +62,13 @@ def verifier_traces_locales() -> None:
 
 
 def modele_local() -> ChatOllama:
-    """Modèle local servi par Ollama, contexte et température de ``constants``."""
+    """Modèle local servi par Ollama, contexte et température de ``constants``.
+
+    Returns
+    -------
+    ChatOllama
+        Client de ``OLLAMA_MODELE`` à ``OLLAMA_URL``.
+    """
     return ChatOllama(
         model=OLLAMA_MODELE,
         base_url=OLLAMA_URL,
@@ -72,7 +78,18 @@ def modele_local() -> ChatOllama:
 
 
 def serveur_stdio(db_path: Path) -> StdioServerParameters:
-    """Paramètres de lancement du serveur MCP en sous-processus, avec le même Python."""
+    """Paramètres de lancement du serveur MCP en sous-processus, avec le même Python.
+
+    Parameters
+    ----------
+    db_path : Path
+        Base DuckDB ouverte par le serveur.
+
+    Returns
+    -------
+    StdioServerParameters
+        Commande ``python -m lidar_arch.agent.serveur --db …`` et environnement courant.
+    """
     return StdioServerParameters(
         command=sys.executable,
         args=["-m", module_serveur.__name__, "--db", str(db_path)],
@@ -109,7 +126,15 @@ async def interroger(
 
 
 def journaliser(etat: EtatAgent, duree_s: float) -> None:
-    """Résume l'exécution dans le journal, sans question ni arguments d'outils."""
+    """Résume l'exécution dans le journal, sans question ni arguments d'outils.
+
+    Parameters
+    ----------
+    etat : EtatAgent
+        État final du graphe.
+    duree_s : float
+        Durée de l'exécution (s).
+    """
     messages = etat["messages"]
     outils = [m.name for m in messages if isinstance(m, ToolMessage)]
     usages = [m.usage_metadata for m in messages if isinstance(m, AIMessage) and m.usage_metadata]
@@ -130,7 +155,13 @@ def journaliser(etat: EtatAgent, duree_s: float) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : affiche la réponse de l'agent en Markdown."""
+    """Point d'entrée CLI : affiche la réponse de l'agent en Markdown.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Interroge l'agent avec le modèle local")
     parser.add_argument("question", nargs="?", help="Question libre")
     parser.add_argument("--point", nargs=2, type=float, metavar=("X", "Y"), help="Lambert 93")

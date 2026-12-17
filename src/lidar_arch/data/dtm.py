@@ -71,13 +71,35 @@ class TileBounds:
     ymax: float
 
     def buffered(self, distance: float) -> "TileBounds":
-        """Renvoie l'emprise agrandie de ``distance`` mètres de chaque côté."""
+        """Renvoie l'emprise agrandie de ``distance`` mètres de chaque côté.
+
+        Parameters
+        ----------
+        distance : float
+            Marge ajoutée de chaque côté (m).
+
+        Returns
+        -------
+        TileBounds
+            Nouvelle emprise.
+        """
         return TileBounds(
             self.xmin - distance, self.ymin - distance, self.xmax + distance, self.ymax + distance
         )
 
     def intersects(self, other: "TileBounds") -> bool:
-        """Dit si les deux emprises se chevauchent (bords exclus : deux dalles voisines, non)."""
+        """Dit si les deux emprises se chevauchent (bords exclus : deux dalles voisines, non).
+
+        Parameters
+        ----------
+        other : TileBounds
+            Autre emprise.
+
+        Returns
+        -------
+        bool
+            ``True`` si les intérieurs se recoupent.
+        """
         return (
             self.xmin < other.xmax
             and other.xmin < self.xmax
@@ -86,7 +108,18 @@ class TileBounds:
         )
 
     def contains(self, x: FloatArray, y: FloatArray) -> npt.NDArray[np.bool_]:
-        """Marque les points (x, y) situés dans l'emprise (bords inclus)."""
+        """Marque les points (x, y) situés dans l'emprise (bords inclus).
+
+        Parameters
+        ----------
+        x, y : FloatArray
+            Coordonnées Lambert 93 des points, de même forme.
+
+        Returns
+        -------
+        npt.NDArray[np.bool_]
+            Masque de même forme que ``x``.
+        """
         return (x >= self.xmin) & (x <= self.xmax) & (y >= self.ymin) & (y <= self.ymax)
 
 
@@ -94,6 +127,16 @@ def tile_id(path: Path) -> str:
     """Extrait l'identifiant ``XXXX_YYYY`` d'une dalle IGN de son nom de fichier.
 
     ``XXXX`` et ``YYYY`` : coin nord-ouest de la dalle, en kilomètres Lambert 93.
+
+    Parameters
+    ----------
+    path : Path
+        Fichier de dalle IGN (``LHD_FXX_XXXX_YYYY_….copc.laz``).
+
+    Returns
+    -------
+    str
+        ``XXXX_YYYY``.
 
     Raises
     ------
@@ -108,6 +151,16 @@ def tile_id(path: Path) -> str:
 
 def tile_bounds_from_name(path: Path) -> TileBounds:
     """Déduit l'emprise d'une dalle de son nom (coin nord-ouest en km).
+
+    Parameters
+    ----------
+    path : Path
+        Fichier de dalle IGN.
+
+    Returns
+    -------
+    TileBounds
+        Carré de ``TILE_SIZE_M`` mètres de côté, en Lambert 93.
 
     Examples
     --------
@@ -125,6 +178,18 @@ def read_tile_points(path: Path, bounds: TileBounds) -> FloatArray:
 
     COPC : fichier LAZ rangé en octree (cubes emboîtés), qui permet de ne lire qu'une zone. La
     requête renvoie des cubes entiers, qui débordent de la zone : un filtrage exact suit.
+
+    Parameters
+    ----------
+    path : Path
+        Dalle COPC.
+    bounds : TileBounds
+        Zone lue, en Lambert 93.
+
+    Returns
+    -------
+    FloatArray
+        Tableau (n, 4) : x, y, z, code de classification (en flottant).
     """
     query = Bounds(
         mins=np.array([bounds.xmin, bounds.ymin]), maxs=np.array([bounds.xmax, bounds.ymax])
@@ -146,7 +211,22 @@ def read_tile_points(path: Path, bounds: TileBounds) -> FloatArray:
 def read_class_points(
     tiles: Mapping[Path, TileBounds], bounds: TileBounds, classes: Sequence[int]
 ) -> FloatArray:
-    """Lit les points (x, y, z) des ``classes`` voulues dans les dalles qui recoupent ``bounds``."""
+    """Lit les points (x, y, z) des ``classes`` voulues dans les dalles qui recoupent ``bounds``.
+
+    Parameters
+    ----------
+    tiles : Mapping[Path, TileBounds]
+        Dalles disponibles et leur emprise.
+    bounds : TileBounds
+        Zone lue, en Lambert 93.
+    classes : Sequence[int]
+        Codes de classification gardés.
+
+    Returns
+    -------
+    FloatArray
+        Tableau (n, 3) : x, y, z.
+    """
     # Seules les dalles qui recoupent la zone sont ouvertes
     chunks = [
         read_tile_points(path, bounds)
@@ -161,7 +241,20 @@ def read_class_points(
 
 
 def read_ground_points(tiles: Mapping[Path, TileBounds], bounds: TileBounds) -> FloatArray:
-    """Lit les points sol (classes 2 et 65) des dalles qui recoupent ``bounds``."""
+    """Lit les points sol (classes 2 et 65) des dalles qui recoupent ``bounds``.
+
+    Parameters
+    ----------
+    tiles : Mapping[Path, TileBounds]
+        Dalles disponibles et leur emprise.
+    bounds : TileBounds
+        Zone lue, en Lambert 93.
+
+    Returns
+    -------
+    FloatArray
+        Tableau (n, 3) : x, y, z.
+    """
     return read_class_points(tiles, bounds, GROUND_CLASSES)
 
 
@@ -169,6 +262,18 @@ def decimate_points(points: FloatArray, cell_size: float) -> FloatArray:
     """Remplace les points de chaque cellule carrée par un seul : leur barycentre (x, y, z moyens).
 
     Moins de points à trianguler : la mémoire de la triangulation est divisée par 3 environ.
+
+    Parameters
+    ----------
+    points : FloatArray
+        Tableau (n, 3) : x, y, z.
+    cell_size : float
+        Côté des cellules (m).
+
+    Returns
+    -------
+    FloatArray
+        Tableau (m, 3), un barycentre par cellule occupée.
     """
     if len(points) == 0:
         return points
@@ -186,7 +291,20 @@ def decimate_points(points: FloatArray, cell_size: float) -> FloatArray:
 
 
 def pixel_centers(bounds: TileBounds, resolution: float) -> tuple[FloatArray, FloatArray]:
-    """Calcule les centres de pixels : x par colonne (ouest → est), y par ligne (nord → sud)."""
+    """Calcule les centres de pixels : x par colonne (ouest → est), y par ligne (nord → sud).
+
+    Parameters
+    ----------
+    bounds : TileBounds
+        Emprise de la grille.
+    resolution : float
+        Taille des pixels (m).
+
+    Returns
+    -------
+    tuple[FloatArray, FloatArray]
+        ``xs`` (une valeur par colonne) et ``ys`` (une valeur par ligne).
+    """
     n_cols = round((bounds.xmax - bounds.xmin) / resolution)
     n_rows = round((bounds.ymax - bounds.ymin) / resolution)
     # + 0,5 : centre du pixel, pas son coin
@@ -206,6 +324,15 @@ def interpolate_tin(
     Les pixels hors de l'enveloppe convexe des points, ou situés dans un triangle dont
     une arête dépasse ``max_edge``, valent NaN : un point isolé (retour parasite sur
     l'eau) n'est relié que par de longs triangles et disparaît, sans créer de plage plate.
+
+    Parameters
+    ----------
+    points : FloatArray
+        Points sol (n, 3) : x, y, z.
+    xs, ys : FloatArray
+        Centres des pixels, par colonne et par ligne (``pixel_centers``).
+    max_edge : float
+        Longueur maximale d'une arête de triangle (m).
 
     Returns
     -------
@@ -252,6 +379,17 @@ def write_geotiff(
 
     Les aperçus (÷2 … ÷16, moyenne hors nodata) évitent à QGIS de lire la pleine
     résolution de toutes les dalles en vue d'ensemble ; le .vrt les utilise automatiquement.
+
+    Parameters
+    ----------
+    dtm : npt.NDArray[np.float32]
+        Grille d'altitudes, NaN pour nodata.
+    bounds : TileBounds
+        Emprise de la grille.
+    resolution : float
+        Taille des pixels (m).
+    path : Path
+        Fichier écrit ; ses dossiers sont créés si besoin.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     profile = {
@@ -280,6 +418,13 @@ def build_vrt(tif_paths: Sequence[Path], vrt_path: Path) -> None:
 
     Le .vrt ne contient que des références (chemins relatifs) : ouvrable dans QGIS
     comme un raster unique, sans dupliquer les données.
+
+    Parameters
+    ----------
+    tif_paths : Sequence[Path]
+        GeoTIFF de la mosaïque.
+    vrt_path : Path
+        Fichier ``.vrt`` écrit.
     """
     # Emprise, taille et résolution de chaque GeoTIFF ; type et nodata, les mêmes pour tous
     metas = []
@@ -318,7 +463,20 @@ def build_vrt(tif_paths: Sequence[Path], vrt_path: Path) -> None:
 
 
 def tile_dtm_path(out_dir: Path, code: str) -> Path:
-    """Renvoie le chemin du GeoTIFF MNT d'une dalle (``code`` = ``XXXX_YYYY``)."""
+    """Renvoie le chemin du GeoTIFF MNT d'une dalle (``code`` = ``XXXX_YYYY``).
+
+    Parameters
+    ----------
+    out_dir : Path
+        Dossier des MNT.
+    code : str
+        Code de la dalle.
+
+    Returns
+    -------
+    Path
+        ``<out_dir>/mnt_<code>.tif``.
+    """
     return out_dir / f"mnt_{code}.tif"
 
 
@@ -329,14 +487,19 @@ def generate_tile_dtm(
 
     Parameters
     ----------
-    tile_path
+    tile_path : Path
         Dalle à traiter.
-    tiles
+    tiles : Mapping[Path, TileBounds]
         Toutes les dalles disponibles et leur emprise (sources du tampon).
-    out_dir
+    out_dir : Path
         Dossier de sortie.
-    overwrite
+    overwrite : bool
         Si faux, une dalle déjà générée est conservée (reprise après interruption).
+
+    Returns
+    -------
+    Path
+        GeoTIFF du MNT de la dalle.
     """
     out_path = tile_dtm_path(out_dir, tile_id(tile_path))
     if out_path.exists() and not overwrite:
@@ -373,14 +536,14 @@ def select_tiles(
 
     Parameters
     ----------
-    raw_dir
+    raw_dir : Path
         Dossier des dalles COPC.
-    tile_ids
+    tile_ids : Sequence[str] | None
         Dalles à traiter (ex. ``["0860_6265"]``) ; toutes si ``None``.
 
     Returns
     -------
-    tuple
+    tuple[dict[Path, TileBounds], list[Path]]
         ``{chemin: emprise}`` de toutes les dalles (sources des tampons) et la liste
         des chemins à traiter.
 
@@ -416,13 +579,13 @@ def generate_dtm(
 
     Parameters
     ----------
-    raw_dir
+    raw_dir : Path
         Dossier des dalles COPC.
-    out_dir
+    out_dir : Path
         Dossier de sortie.
-    overwrite
+    overwrite : bool
         Régénère les dalles déjà présentes.
-    tile_ids
+    tile_ids : Sequence[str] | None
         Dalles à traiter (ex. ``["0860_6265"]``) ; toutes si ``None``. Les voisines
         restent lues pour le tampon.
 
@@ -452,7 +615,13 @@ def generate_dtm(
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : génère le MNT des dalles demandées et la mosaïque."""
+    """Point d'entrée CLI : génère le MNT des dalles demandées et la mosaïque.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="MNT de référence 0.5 m (TIN, sol IGN)")
     parser.add_argument("--raw-dir", type=Path, default=RAW_LIDAR_DIR)
     parser.add_argument("--out-dir", type=Path, default=DTM_DIR)

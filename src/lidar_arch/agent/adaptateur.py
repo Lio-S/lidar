@@ -22,17 +22,59 @@ from mcp.types import CallToolResult, TextContent, Tool
 
 
 def texte_du_resultat(resultat: CallToolResult) -> str:
-    """Renvoie le texte d'un résultat d'outil : contenu structuré en JSON, sinon blocs de texte."""
+    """Renvoie le texte d'un résultat d'outil : contenu structuré en JSON, sinon blocs de texte.
+
+    Parameters
+    ----------
+    resultat : CallToolResult
+        Résultat d'un appel d'outil MCP.
+
+    Returns
+    -------
+    str
+        Contenu structuré sérialisé en JSON (accents conservés) ; à défaut, ou pour une
+        erreur, les blocs de texte joints par des retours à la ligne.
+    """
     if resultat.structured_content is not None and not resultat.is_error:
         return json.dumps(resultat.structured_content, ensure_ascii=False)
     return "\n".join(bloc.text for bloc in resultat.content if isinstance(bloc, TextContent))
 
 
 def outil_langchain(client: Client, outil: Tool) -> StructuredTool:
-    """Crée l'outil LangChain qui appelle ``outil`` sur le serveur par la session ``client``."""
+    """Crée l'outil LangChain qui appelle ``outil`` sur le serveur par la session ``client``.
+
+    Parameters
+    ----------
+    client : Client
+        Session MCP ouverte sur le serveur ``lidar-arch``.
+    outil : Tool
+        Description de l'outil publiée par le serveur (nom, description, schéma d'entrée).
+
+    Returns
+    -------
+    StructuredTool
+        Outil LangChain asynchrone, de même nom et de même schéma d'entrée ; une erreur
+        d'outil revient au modèle comme résultat.
+    """
 
     async def appeler(**arguments: Any) -> str:
-        """Appelle l'outil sur le serveur ; une erreur d'outil devient une ``ToolException``."""
+        """Appelle l'outil sur le serveur ; une erreur d'outil devient une ``ToolException``.
+
+        Parameters
+        ----------
+        **arguments : Any
+            Arguments de l'outil, validés par LangChain contre le schéma d'entrée.
+
+        Returns
+        -------
+        str
+            Texte du résultat (``texte_du_resultat``).
+
+        Raises
+        ------
+        ToolException
+            Si le serveur signale une erreur d'outil.
+        """
         resultat = await client.call_tool(outil.name, arguments)
         if resultat.is_error:
             raise ToolException(texte_du_resultat(resultat))

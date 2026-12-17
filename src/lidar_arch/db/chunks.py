@@ -44,12 +44,36 @@ EXTENSIONS = (".pdf", ".txt")
 
 
 def empreinte(texte: str) -> str:
-    """Calcule l'empreinte SHA-256 du texte d'un passage, qui reconnaît un passage inchangé."""
+    """Calcule l'empreinte SHA-256 du texte d'un passage, qui reconnaît un passage inchangé.
+
+    Parameters
+    ----------
+    texte : str
+        Texte du passage.
+
+    Returns
+    -------
+    str
+        Empreinte hexadécimale (64 caractères).
+    """
     return hashlib.sha256(texte.encode("utf-8")).hexdigest()
 
 
 def fichier_du_texte(dossier: Path, source_id: str) -> Path | None:
-    """Cherche le fichier ``<source_id>.pdf`` ou ``<source_id>.txt`` ; None s'il manque."""
+    """Cherche le fichier ``<source_id>.pdf`` ou ``<source_id>.txt`` ; None s'il manque.
+
+    Parameters
+    ----------
+    dossier : Path
+        Dossier des textes du corpus.
+    source_id : str
+        Identifiant de la source.
+
+    Returns
+    -------
+    Path | None
+        Fichier du texte, le PDF d'abord ; ``None`` si aucun des deux n'existe.
+    """
     # Le PDF d'abord, s'il y a les deux
     chemins = [dossier / f"{source_id}{ext}" for ext in EXTENSIONS]
     return next((chemin for chemin in chemins if chemin.is_file()), None)
@@ -102,6 +126,15 @@ def aligner_chunks(
 
     Les embeddings sont calculés avant toute écriture : en cas d'erreur, la table reste inchangée.
 
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+    passages : pd.DataFrame
+        Passages du corpus (``PASSAGES_COLONNES``, ``passages_du_corpus``).
+    embedder : Embedder
+        Modèle d'embeddings des passages.
+
     Returns
     -------
     int
@@ -137,6 +170,11 @@ def indexer_plein_texte(conn: duckdb.DuckDBPyConnection) -> None:
 
     Les mots sont réduits à leur racine française (« remparts » → « rempart »), sans accents ni
     majuscules ; les mots vides (``MOTS_VIDES`` : « le », « de »…) ne sont pas indexés.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
     """
     conn.execute("INSTALL fts; LOAD fts")
     # L'extension lit les mots vides dans une table
@@ -152,6 +190,16 @@ def type_embedding(conn: duckdb.DuckDBPyConnection) -> str | None:
     """Lit le type de la colonne ``chunks.embedding`` (ex. ``FLOAT[384]``) ; None sans table.
 
     La taille du tableau est la dimension des vecteurs : elle change avec le modèle.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+
+    Returns
+    -------
+    str | None
+        Type DuckDB de la colonne, ou ``None`` si la table ``chunks`` n'existe pas.
     """
     ligne = conn.execute(
         "SELECT data_type FROM information_schema.columns "
@@ -164,6 +212,15 @@ def populate_chunks(db_path: Path, dossier: Path, embedder: Embedder) -> int:
     """Remplit la table ``chunks`` et son index plein texte à partir des textes du corpus.
 
     Si la dimension des vecteurs a changé (autre modèle), la table, dérivée, est recréée.
+
+    Parameters
+    ----------
+    db_path : Path
+        Base DuckDB, créée si besoin (table ``sources`` remplie).
+    dossier : Path
+        Dossier des textes du corpus.
+    embedder : Embedder
+        Modèle d'embeddings des passages.
 
     Returns
     -------
@@ -199,7 +256,13 @@ def populate_chunks(db_path: Path, dossier: Path, embedder: Embedder) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``chunks`` avec le modèle ouvert d'embeddings."""
+    """Point d'entrée CLI : remplit la table ``chunks`` avec le modèle ouvert d'embeddings.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(
         description="Remplit la table `chunks` (passages du corpus RAG)"
     )
