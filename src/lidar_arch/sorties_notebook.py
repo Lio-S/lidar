@@ -35,12 +35,33 @@ def sorties_versionnees(notebook: Notebook) -> bool:
     """Dit si le notebook est marqué pour garder ses sorties dans Git.
 
     Marque : ``"lidar_arch": {"sorties_versionnees": true}`` dans les métadonnées du notebook.
+
+    Parameters
+    ----------
+    notebook : Notebook
+        Notebook décodé (JSON ``.ipynb``).
+
+    Returns
+    -------
+    bool
+        ``True`` si la marque est présente et vraie.
     """
     return bool(notebook.get("metadata", {}).get(CLE_PROJET, {}).get(CLE_SORTIES, False))
 
 
 def a_des_sorties(notebook: Notebook) -> bool:
-    """Dit si une cellule de code a des sorties ou un numéro d'exécution."""
+    """Dit si une cellule de code a des sorties ou un numéro d'exécution.
+
+    Parameters
+    ----------
+    notebook : Notebook
+        Notebook décodé (JSON ``.ipynb``).
+
+    Returns
+    -------
+    bool
+        ``True`` si au moins une cellule de code a des sorties ou un numéro.
+    """
     return any(
         cellule.get("outputs") or cellule.get("execution_count") is not None
         for cellule in notebook.get("cells", [])
@@ -49,7 +70,18 @@ def a_des_sorties(notebook: Notebook) -> bool:
 
 
 def sans_sorties(notebook: Notebook) -> Notebook:
-    """Renvoie une copie du notebook sans sorties, numéros ni horodatages d'exécution."""
+    """Renvoie une copie du notebook sans sorties, numéros ni horodatages d'exécution.
+
+    Parameters
+    ----------
+    notebook : Notebook
+        Notebook décodé (JSON ``.ipynb``).
+
+    Returns
+    -------
+    Notebook
+        Copie ; le notebook reçu n'est pas modifié.
+    """
     cellules = []
     for cellule in notebook.get("cells", []):
         if cellule.get("cell_type") == "code":
@@ -62,7 +94,18 @@ def sans_sorties(notebook: Notebook) -> Notebook:
 
 
 def ecrire(notebook: Notebook) -> str:
-    """Écrit le notebook en texte JSON, au format d'enregistrement de Jupyter."""
+    """Écrit le notebook en texte JSON, au format d'enregistrement de Jupyter.
+
+    Parameters
+    ----------
+    notebook : Notebook
+        Notebook décodé (JSON ``.ipynb``).
+
+    Returns
+    -------
+    str
+        JSON indenté, clés triées, accents conservés, retour à la ligne final.
+    """
     texte = json.dumps(notebook, indent=INDENTATION_JSON, ensure_ascii=False, sort_keys=True)
     return texte + "\n"
 
@@ -71,6 +114,16 @@ def filtrer(texte: str) -> str:
     """Prépare la version commitée d'un notebook : inchangée s'il est marqué, sinon sans sorties.
 
     Git l'appelle à chaque ``git add`` d'un notebook (filtre ``clean``, ``.gitattributes``).
+
+    Parameters
+    ----------
+    texte : str
+        Contenu du notebook dans l'arbre de travail.
+
+    Returns
+    -------
+    str
+        Contenu à enregistrer dans Git.
     """
     # Fichier vide (notebook en cours de création) : rendu tel quel
     if not texte.strip():
@@ -83,7 +136,18 @@ def filtrer(texte: str) -> str:
 
 
 def fautifs(chemins: Sequence[Path]) -> list[Path]:
-    """Liste les notebooks qui ont des sorties sans être marqués (contrôle de la CI)."""
+    """Liste les notebooks qui ont des sorties sans être marqués (contrôle de la CI).
+
+    Parameters
+    ----------
+    chemins : Sequence[Path]
+        Notebooks à contrôler.
+
+    Returns
+    -------
+    list[Path]
+        Notebooks avec sorties et sans marque, dans l'ordre reçu.
+    """
     return [
         chemin
         for chemin in chemins
@@ -93,7 +157,18 @@ def fautifs(chemins: Sequence[Path]) -> list[Path]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Point d'entrée : filtre Git (entrée → sortie standard), ou contrôle avec ``--verifier``."""
+    """Point d'entrée : filtre Git (entrée → sortie standard), ou contrôle avec ``--verifier``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+
+    Returns
+    -------
+    int
+        Code de sortie : 1 si ``--verifier`` trouve un notebook fautif, sinon 0.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--verifier", nargs="*", type=Path, metavar="NOTEBOOK")
     args = parser.parse_args(argv)

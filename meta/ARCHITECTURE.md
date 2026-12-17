@@ -56,21 +56,28 @@ Orchestration : `dvc repro` (`dvc.yaml`), une étape par produit ; suivi des ess
 
 ```mermaid
 flowchart LR
-  Q["Question libre<br/>ou clic (point + rayon)"] --> R["Récupération"]
-  R -- outils MCP --> T1["sites : requête spatiale"]
-  R -- outils MCP --> T2["Mérimée / AC1"]
-  R -- outils MCP --> T3["BD TOPO"]
-  R --> RAG["Recherche RAG<br/>fts + cosinus dans chunks"]
-  T1 & T2 & T3 & RAG --> G["Rédaction<br/>LLM Mistral"]
-  G --> V{"Sources citées et<br/>aucune anomalie inconnue ?"}
-  V -- oui --> A["Réponse sourcée"]
-  V -- non --> REF["Refus ou « rien de connu ici »"]
+  Q["Question libre<br/>ou clic (point + rayon)"] --> C["Clic : sites_autour,<br/>objets_ign_autour"]
+  Q --> P["chercher_passages<br/>(toujours)"]
+  C --> P
+  P --> M["Ministral 3 14B<br/>outils au choix, 6 appels au plus"]
+  M -- outils MCP --> O["fiche_site, notice_monument,<br/>chercher_sites, chercher_passages…"]
+  O --> M
+  M --> V{"Contrôle sans le modèle :<br/>citations rendues par les outils,<br/>aucune coordonnée ?"}
+  V -- oui --> A["Réponse sourcée<br/>(sources numérotées, licence)"]
+  V -- "non, 1re fois" --> M
+  V -- non --> REF["Refus fixe"]
 ```
 
 - **Serveur MCP** (SDK Python `mcp`) entre l'agent et DuckDB : l'agent n'accède aux données que
   par les outils ; outils testables sans l'agent avec tout client MCP, consommés par LangGraph via
-  `langchain-mcp-adapters` (`DECISIONS.md`, « Recentrage », point 15). Serveur `lidar-arch`
-  en stdio (`python -m lidar_arch.agent.serveur`), base ouverte en lecture seule à chaque appel.
+  un adaptateur du projet (`agent/adaptateur.py`, `DECISIONS.md`, « Agent LangGraph »). Serveur
+  `lidar-arch` en stdio (`python -m lidar_arch.agent.serveur`), base ouverte en lecture seule à
+  chaque appel.
+- **Graphe** (`agent/graphe.py`) : clic → `sites_autour` et `objets_ign_autour` appelés sans le
+  modèle ; recherche dans le corpus toujours faite avant la rédaction ; le modèle appelle les outils
+  qu'il veut, puis rédige ; contrôle des citations et des coordonnées sans le modèle
+  (`agent/citations.py`), une réécriture puis refus ; `[HORS_SUJET]` → refus fixe. Commande
+  `python -m lidar_arch.agent.repondre` ; refus de démarrer si LangSmith est activé.
 - Outils sur les sites connus (`agent/outils_sites.py`, réponses typées) : `chercher_sites` (mots
   du nom, du type ou de l'ensemble → sites du meilleur score), `sites_autour` (point Lambert 93 +
   rayon → sites du plus proche au plus loin, et si le point est dans les 56 dalles), `fiche_site`
@@ -82,6 +89,8 @@ flowchart LR
   adresse POP), `objets_ign_autour` (point + rayon → objets nommés et le plus proche de chaque type
   sans nom ; routes et bâtiments ordinaires comptés seulement). La BD TOPO ne date rien ; liste
   privée de toponymes retirés (`DECISIONS.md`, « Outils Mérimée et BD TOPO »).
+- Outil sur le corpus (`agent/outils_corpus.py`) : `chercher_passages` (question → passages et
+  leurs sources, recherche RAG ; modèle d'embeddings chargé au premier appel).
 - Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
 - LLM : Ministral 3 14B (Apache 2.0, Q4_K_M) exécuté par Ollama dans le conteneur Docker
   `lidar-ollama` (`docker/ollama.sh`), en local : développement, évaluation. Port sur 127.0.0.1,
@@ -164,7 +173,9 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | `src/lidar_arch/constants.py` | chemins et paramètres (pas de nombres magiques) |
 | `src/lidar_arch/evaluation/metriques.py` | courbe et gain de Kvamme, kappa de Cohen |
 | `src/lidar_arch/db/sites.py` | table `sites`, requête spatiale `sites_proches` |
-| `src/lidar_arch/agent/serveur.py` | serveur MCP (stdio) : outils sur les sites connus, les monuments et la BD TOPO |
+| `src/lidar_arch/agent/serveur.py` | serveur MCP (stdio) : outils sur les sites connus, les monuments, la BD TOPO et le corpus |
+| `src/lidar_arch/agent/graphe.py` | agent LangGraph : clic, recherche imposée, modèle et outils, contrôle |
+| `src/lidar_arch/agent/repondre.py` | commande de l'agent : question ou point → réponse sourcée |
 | `data/reference/saint_blaise/sites_manuels.csv` | sites hors Mérimée (rempart de l'oppidum, Castelveyre, voies à ornières, nécropole, Tholon) |
 | `data/reference/saint_blaise/masque_zones.csv` | zones du masque : terrains de sport à exclure, sites à protéger |
 | `data/reference/saint_blaise/itineraires.csv` | routes antiques supposées (Itiner-e) |

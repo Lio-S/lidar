@@ -28,8 +28,8 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 - **Qualité** : ruff (lint + format), mypy strict, pytest + pytest-cov
 - **Données** : laspy, scipy, rasterio, geopandas ; `rvt-py` (SVF, openness, relief local, pente)
 - **Détection** : relief local, puis Isolation Forest (scikit-learn) **ou** autoencodeur (PyTorch)
-- **Agent** : LangGraph ; outils exposés par un serveur **MCP** (SDK Python `mcp`, consommé via
-  `langchain-mcp-adapters`) ; LLM Ministral 3 14B par Ollama (conteneur Docker, local), servi aussi
+- **Agent** : LangGraph ; outils exposés par un serveur **MCP** (SDK Python `mcp`, consommé par
+  un adaptateur du projet) ; LLM Ministral 3 14B par Ollama (conteneur Docker, local), servi aussi
   à la vitrine par un tunnel quand le poste est allumé ; embeddings `multilingual-e5-small` (`fastembed`)
 - **Vitrine** : Streamlit Community Cloud (carte et fiches, à toute heure) + agent servi depuis le
   poste (`DECISIONS.md`, « Vitrine : montage mixte »)

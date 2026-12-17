@@ -15,6 +15,8 @@ from lidar_arch.agent.outils_sites import COLONNES_SOURCE, SourceDocument, enreg
 from lidar_arch.constants import SOURCES_MONUMENT
 from lidar_arch.db.monuments import MONUMENTS_COLONNES
 
+# --- Réponses des outils (schémas publiés par le serveur MCP) -------------------------------------
+
 
 class NoticeMonument(BaseModel):
     """Notice Mérimée d'un Monument historique et emprise protégée."""
@@ -42,8 +44,13 @@ class NoticeMonument(BaseModel):
     )
 
 
+# --- Outils de l'agent : une fonction par outil MCP, enregistrée dans agent/serveur.py ------------
+
+
 def notice_monument(conn: duckdb.DuckDBPyConnection, reference: str) -> NoticeMonument:
-    """Donne la notice Mérimée d'un Monument historique et la surface de son emprise protégée.
+    """Outil MCP ``notice_monument``.
+
+    Donne la notice Mérimée d'un Monument historique et la surface de son emprise protégée.
 
     Parameters
     ----------

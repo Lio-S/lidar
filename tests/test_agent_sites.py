@@ -255,6 +255,7 @@ def test_serveur_publie_ses_outils_en_lecture_seule(db: Path) -> None:
     outils: ListToolsResult = _executer(lambda client: client.list_tools(), creer_serveur(db))
     par_nom = {outil.name: outil for outil in outils.tools}
     assert sorted(par_nom) == [
+        "chercher_passages",
         "chercher_sites",
         "fiche_site",
         "notice_monument",

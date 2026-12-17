@@ -191,6 +191,16 @@ def init_db(db_path: Path = DB_PATH) -> duckdb.DuckDBPyConnection:
 
     Les tables déjà présentes ne sont pas modifiées (``CREATE TABLE IF NOT EXISTS``) : un
     changement de schéma demande de supprimer la table, ou la base, puis de la remplir à nouveau.
+
+    Parameters
+    ----------
+    db_path : Path
+        Fichier de la base ; ses dossiers sont créés si besoin.
+
+    Returns
+    -------
+    duckdb.DuckDBPyConnection
+        Connexion en écriture, à fermer par l'appelant.
     """
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = duckdb.connect(str(db_path))

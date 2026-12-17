@@ -109,6 +109,18 @@ def url_dalle(nom: str, bloc: str = IGN_BLOC) -> str:
 
     OVH sert les dalles d'origine ; une dalle publiée dans une édition plus récente
     (``GEOPF_EDITIONS``) se télécharge sur la Géoplateforme.
+
+    Parameters
+    ----------
+    nom : str
+        Nom du fichier de la dalle (``LHD_FXX_….copc.laz``).
+    bloc : str
+        Bloc IGN de la dalle (dossier sur le serveur).
+
+    Returns
+    -------
+    str
+        Adresse de téléchargement.
     """
     edition = GEOPF_EDITIONS.get(nom)
     if edition is None:
@@ -118,6 +130,15 @@ def url_dalle(nom: str, bloc: str = IGN_BLOC) -> str:
 
 def download_dalle(nom: str, output_dir: Path, bloc: str = IGN_BLOC) -> bool:
     """Télécharge une dalle si elle n'est pas déjà présente.
+
+    Parameters
+    ----------
+    nom : str
+        Nom du fichier de la dalle (``LHD_FXX_….copc.laz``).
+    output_dir : Path
+        Dossier des dalles.
+    bloc : str
+        Bloc IGN de la dalle (dossier sur le serveur).
 
     Returns
     -------
@@ -153,7 +174,20 @@ def annoncer_client() -> None:
 
 
 def download_all(output_dir: Path, noms: Sequence[str] = DALLES) -> int:
-    """Télécharge toutes les dalles manquantes ; renvoie le nombre de dalles présentes."""
+    """Télécharge toutes les dalles manquantes ; renvoie le nombre de dalles présentes.
+
+    Parameters
+    ----------
+    output_dir : Path
+        Dossier des dalles, créé si besoin.
+    noms : Sequence[str]
+        Noms des dalles (``DALLES`` : les 56 de Saint-Blaise).
+
+    Returns
+    -------
+    int
+        Nombre de dalles présentes à la fin.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     logger.info("%d dalles (bloc %s) → %s", len(noms), IGN_BLOC, output_dir)
     presentes = sum(download_dalle(nom, output_dir) for nom in noms)  # somme de vrai / faux
@@ -162,7 +196,13 @@ def download_all(output_dir: Path, noms: Sequence[str] = DALLES) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : télécharge les dalles ; code de sortie 1 si une dalle a échoué."""
+    """Point d'entrée CLI : télécharge les dalles ; code de sortie 1 si une dalle a échoué.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Téléchargement des dalles IGN LiDAR HD")
     parser.add_argument("--out-dir", type=Path, default=RAW_LIDAR_DIR)
     args = parser.parse_args(argv)

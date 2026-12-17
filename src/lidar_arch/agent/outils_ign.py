@@ -31,6 +31,8 @@ from lidar_arch.constants import (
     SOURCE_BDTOPO,
 )
 
+# --- Réponses des outils (schémas publiés par le serveur MCP) -------------------------------------
+
 
 class ObjetIGN(BaseModel):
     """Objet cartographié par l'IGN, sans sa géométrie."""
@@ -69,6 +71,9 @@ class ObjetsIGN(BaseModel):
     source: SourceDocument | None = Field(description="BD TOPO : édition, licence, adresse")
 
 
+# --- Fonctions internes ---------------------------------------------------------------------------
+
+
 def objets_proches(
     conn: duckdb.DuckDBPyConnection, x: float, y: float, rayon_m: float
 ) -> pd.DataFrame:
@@ -76,6 +81,15 @@ def objets_proches(
 
     Premier tri en SQL sur le rectangle englobant (un objet dont le rectangle ne touche pas le
     carré de côté 2 × rayon est trop loin), puis distance exacte avec shapely.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base (table ``objets_ign``).
+    x, y : float
+        Point en Lambert 93 (m).
+    rayon_m : float
+        Distance maximale à l'objet (m).
 
     Returns
     -------
@@ -112,6 +126,17 @@ def a_lister(objets: pd.DataFrame) -> pd.DataFrame:
 
     Sur l'oppidum, une vingtaine de tracés « Ruines » sans nom rempliraient sinon la liste et
     cacheraient les objets nommés plus loin. Les objets reçus sont déjà triés par distance.
+
+    Parameters
+    ----------
+    objets : pd.DataFrame
+        Objets de ``objets_proches``, triés par distance.
+
+    Returns
+    -------
+    pd.DataFrame
+        Objets nommés et premier objet de chaque couple (couche, nature) sans nom, triés
+        par distance, couche et nature.
     """
     nommes = objets[objets["toponyme"].notna()]
     # Premier de chaque couple (couche, nature) : le plus proche, puisque la liste est triée
@@ -120,11 +145,25 @@ def a_lister(objets: pd.DataFrame) -> pd.DataFrame:
 
 
 def comptes_seulement(objets: pd.DataFrame) -> pd.Series:
-    """Repère les objets seulement comptés : routes, voies ferrées, maisons et bâtiments courants."""
+    """Repère les objets seulement comptés : routes, voies ferrées, maisons et bâtiments courants.
+
+    Parameters
+    ----------
+    objets : pd.DataFrame
+        Objets aux colonnes ``couche`` et ``nature``.
+
+    Returns
+    -------
+    pd.Series
+        Booléens, même index : ``True`` pour un objet compté sans être listé.
+    """
     batiment_courant = (objets["couche"] == "batiment") & objets["nature"].isin(
         BDTOPO_BATIMENTS_COMPTES
     )
     return objets["couche"].isin(BDTOPO_COUCHES_COMPTEES) | batiment_courant
+
+
+# --- Outils de l'agent : une fonction par outil MCP, enregistrée dans agent/serveur.py ------------
 
 
 def objets_ign_autour(
@@ -134,7 +173,9 @@ def objets_ign_autour(
     rayon_m: float,
     nb_objets: int = OBJETS_IGN_MAX,
 ) -> ObjetsIGN:
-    """Liste les objets de la BD TOPO autour d'un point Lambert 93 et compte tous ceux du rayon.
+    """Outil MCP ``objets_ign_autour``.
+
+    Liste les objets de la BD TOPO autour d'un point Lambert 93 et compte tous ceux du rayon.
 
     Parameters
     ----------

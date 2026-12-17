@@ -33,6 +33,22 @@ def ombrage(
     Première ligne de ``z`` au nord ; NaN là où le MNT n'a pas de valeur. ``azimut_deg`` : direction
     d'où vient la lumière, en degrés depuis le nord vers l'est ; ``hauteur_deg`` : sa hauteur
     au-dessus de l'horizon.
+
+    Parameters
+    ----------
+    z : Grille
+        Altitudes (m), première ligne au nord.
+    pas_m : float
+        Taille des pixels (m).
+    azimut_deg : float
+        Direction d'où vient la lumière (degrés, depuis le nord vers l'est).
+    hauteur_deg : float
+        Hauteur de la lumière au-dessus de l'horizon (degrés).
+
+    Returns
+    -------
+    Grille
+        Éclairement entre 0 et 1, de même forme que ``z`` ; NaN là où ``z`` l'est.
     """
     # Pentes : les lignes vont du nord au sud, les colonnes de l'ouest à l'est
     vers_sud, vers_est = np.gradient(z, pas_m)
@@ -53,6 +69,20 @@ def lire_mnt(emprise: Emprise, pas_m: float, chemin: Path = MNT_VRT) -> tuple[Gr
     """Lit le MNT sur l'emprise, moyenné au pas demandé, et renvoie la grille et son étendue.
 
     NaN là où le MNT n'a pas de valeur ; l'étendue (gauche, droite, bas, haut) sert à ``imshow``.
+
+    Parameters
+    ----------
+    emprise : Emprise
+        x_min, y_min, x_max, y_max en Lambert 93.
+    pas_m : float
+        Taille des pixels voulue (m).
+    chemin : Path
+        MNT lu (mosaïque ``.vrt`` par défaut).
+
+    Returns
+    -------
+    tuple[Grille, Etendue]
+        Altitudes moyennées au pas demandé, et étendue (gauche, droite, bas, haut).
     """
     x_min, y_min, x_max, y_max = emprise
     # Taille de la grille voulue : lignes, colonnes
@@ -68,7 +98,19 @@ def lire_mnt(emprise: Emprise, pas_m: float, chemin: Path = MNT_VRT) -> tuple[Gr
 
 
 def fond_ombre(ax: Axes, emprise: Emprise, pas_m: float, chemin: Path = MNT_VRT) -> None:
-    """Dessine le relief ombré de l'emprise en fond d'un graphique en Lambert 93."""
+    """Dessine le relief ombré de l'emprise en fond d'un graphique en Lambert 93.
+
+    Parameters
+    ----------
+    ax : Axes
+        Graphique matplotlib, en coordonnées Lambert 93.
+    emprise : Emprise
+        x_min, y_min, x_max, y_max en Lambert 93.
+    pas_m : float
+        Taille des pixels (m).
+    chemin : Path
+        MNT lu (mosaïque ``.vrt`` par défaut).
+    """
     z, etendue = lire_mnt(emprise, pas_m, chemin)
     ax.imshow(ombrage(z, pas_m), cmap="gray", vmin=0, vmax=1, extent=etendue)
     ax.set_aspect("equal")  # même échelle en x et en y : les distances ne sont pas déformées

@@ -64,7 +64,19 @@ class Passage:
 
 
 def pagination(couverture: str) -> tuple[int, int] | None:
-    """Lit sur la couverture Persée la première et la dernière page imprimées ; None si absentes."""
+    """Lit sur la couverture Persée la première et la dernière page imprimées ; None si absentes.
+
+    Parameters
+    ----------
+    couverture : str
+        Texte de la page de couverture Persée.
+
+    Returns
+    -------
+    tuple[int, int] | None
+        Première et dernière pages imprimées, ou ``None`` si la couverture ne les donne
+        pas.
+    """
     trouve = _PAGINATION.search(couverture)
     return (int(trouve.group(1)), int(trouve.group(2))) if trouve else None
 
@@ -73,6 +85,17 @@ def _nombres_entete(texte: str) -> set[int]:
     """Relève les nombres en début ou en fin des premières et dernières lignes d'une page.
 
     Ce sont les candidats au numéro imprimé, placé dans l'en-tête ou le pied de page.
+
+    Parameters
+    ----------
+    texte : str
+        Texte brut d'une page.
+
+    Returns
+    -------
+    set[int]
+        Nombres trouvés en premier ou dernier mot des ``_LIGNES_ENTETE`` premières et
+        dernières lignes non vides.
     """
     # Mots de chaque ligne non vide ; lignes du haut et du bas de la page
     lignes = [ligne.split() for ligne in texte.strip().splitlines() if ligne.strip()]
@@ -123,6 +146,18 @@ def sans_entete(texte: str, imprimee: int | None) -> str:
 
     Cette ligne est l'en-tête courant (« 82 COMPTES RENDUS… ») : laissé dans le texte, il couperait
     les phrases qui passent d'une page à la suivante.
+
+    Parameters
+    ----------
+    texte : str
+        Texte brut d'une page.
+    imprimee : int | None
+        Numéro imprimé de la page ; ``None`` : rien n'est retiré.
+
+    Returns
+    -------
+    str
+        Texte de la page, sans sa ligne d'en-tête le cas échéant.
     """
     lignes = texte.strip().splitlines()
     if imprimee is not None and lignes:
@@ -138,6 +173,16 @@ def nettoyer(texte: str) -> str:
     La normalisation NFKC remplace ligatures et exposants (« ﬁ » → « fi »). Un mot coupé en fin de
     ligne est recollé (« fortifi- » / « cation »), un mot composé garde son trait d'union
     (« Saint- » / « Blaise »). Tous les blancs deviennent une seule espace.
+
+    Parameters
+    ----------
+    texte : str
+        Texte extrait d'une page ou d'un fichier texte.
+
+    Returns
+    -------
+    str
+        Texte normalisé (NFKC), mots coupés recollés, blancs réduits à une espace.
     """
     # Mot coupé : tiret et retour à la ligne retirés
     texte = _COUPURE.sub(r"\1", unicodedata.normalize("NFKC", texte))
@@ -153,6 +198,12 @@ def pages_du_document(textes: Sequence[str]) -> list[Page]:
     ----------
     textes : Sequence[str]
         Texte brut de chaque page du fichier, dans l'ordre.
+
+    Returns
+    -------
+    list[Page]
+        Pages de contenu, dans l'ordre : numéro dans le fichier, numéro imprimé s'il est
+        retrouvé, texte nettoyé.
     """
     persee = bool(textes) and COUVERTURE_PERSEE in textes[0]
     # Numéro de page du fichier à partir de 1 ; la couverture Persée n'est pas du contenu
@@ -168,7 +219,18 @@ def pages_du_document(textes: Sequence[str]) -> list[Page]:
 
 
 def lire_document(chemin: Path) -> list[Page]:
-    """Lit les pages d'un PDF (texte extrait par pypdf), ou un fichier texte en une page."""
+    """Lit les pages d'un PDF (texte extrait par pypdf), ou un fichier texte en une page.
+
+    Parameters
+    ----------
+    chemin : Path
+        Fichier PDF ou texte (UTF-8).
+
+    Returns
+    -------
+    list[Page]
+        Pages de contenu d'un PDF ; une seule page sans numéro pour un fichier texte.
+    """
     # Page d'un PDF sans texte extractible (image seule) : texte vide
     if chemin.suffix.lower() == ".pdf":
         return pages_du_document([page.extract_text() or "" for page in PdfReader(chemin).pages])
@@ -180,6 +242,16 @@ def _phrases(texte: str) -> list[tuple[int, int]]:
 
     Une phrase plus longue que ``PASSAGE_MAX`` est coupée en morceaux de ``PASSAGE_MAX`` caractères
     au plus, entre deux mots (au milieu d'un mot seulement s'il n'y a aucune espace).
+
+    Parameters
+    ----------
+    texte : str
+        Texte nettoyé des pages mises bout à bout.
+
+    Returns
+    -------
+    list[tuple[int, int]]
+        (début, fin) de chaque phrase ou morceau de phrase, dans l'ordre.
     """
     spans: list[tuple[int, int]] = []
     debut = 0
@@ -204,6 +276,17 @@ def _groupes(phrases: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
     Un passage s'arrête à la première fin de phrase au-delà de ``PASSAGE_CIBLE`` caractères. Le
     suivant reprend les dernières phrases du précédent, tant qu'elles font ensemble au plus
     ``RECOUVREMENT`` caractères ; une dernière phrase plus longue n'est pas reprise.
+
+    Parameters
+    ----------
+    phrases : Sequence[tuple[int, int]]
+        Positions des phrases (``_phrases``).
+
+    Returns
+    -------
+    list[tuple[int, int]]
+        Indices (premier, dernier) des phrases de chaque passage ; un dernier passage
+        plus court que ``PASSAGE_MIN`` est rattaché au précédent.
     """
     groupes = []
     premier = 0
@@ -237,6 +320,17 @@ def decouper(pages: Sequence[Page]) -> list[Passage]:
     """Découpe les pages en passages de phrases entières, chacun avec ses pages de début et de fin.
 
     Les pages sont mises bout à bout : une phrase à cheval sur deux pages reste entière.
+
+    Parameters
+    ----------
+    pages : Sequence[Page]
+        Pages de contenu du document, dans l'ordre ; les pages vides sont ignorées.
+
+    Returns
+    -------
+    list[Passage]
+        Passages numérotés à partir de 0, avec pages du fichier et pages imprimées de
+        début et de fin.
     """
     pages = [page for page in pages if page.texte]
     # Position de début de chaque page dans le texte mis bout à bout (+ 1 : espace de jonction)
@@ -249,7 +343,18 @@ def decouper(pages: Sequence[Page]) -> list[Passage]:
     phrases = _phrases(texte)
 
     def page_de(caractere: int) -> Page:
-        """Renvoie la page qui contient le caractère à cette position du texte."""
+        """Renvoie la page qui contient le caractère à cette position du texte.
+
+        Parameters
+        ----------
+        caractere : int
+            Position dans le texte des pages mises bout à bout.
+
+        Returns
+        -------
+        Page
+            Page qui contient cette position.
+        """
         # Dernière page qui commence avant ou à cette position
         return pages[bisect.bisect_right(debuts, caractere) - 1]
 

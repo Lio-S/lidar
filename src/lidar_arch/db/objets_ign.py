@@ -62,6 +62,17 @@ _COLONNES_BDTOPO = {
 def chemin_bdtopo(dossier: Path = BDTOPO_DIR) -> Path:
     """Trouve le GeoPackage de l'édition retenue dans le dossier de la BD TOPO.
 
+    Parameters
+    ----------
+    dossier : Path
+        Dossier de la BD TOPO téléchargée.
+
+    Returns
+    -------
+    Path
+        Premier GeoPackage trouvé (ordre alphabétique) qui correspond à
+        ``BDTOPO_GPKG_GLOB``.
+
     Raises
     ------
     FileNotFoundError
@@ -77,6 +88,16 @@ def lire_toponymes_exclus(chemin: Path = TOPONYMES_EXCLUS) -> frozenset[str]:
     """Lit la liste privée des toponymes exclus, en minuscules ; vide si le fichier est absent.
 
     Une ligne par toponyme ; les lignes vides et celles qui commencent par ``#`` sont ignorées.
+
+    Parameters
+    ----------
+    chemin : Path
+        Fichier privé des toponymes exclus (hors Git).
+
+    Returns
+    -------
+    frozenset[str]
+        Toponymes en ``casefold`` ; ensemble vide sans fichier.
     """
     if not chemin.is_file():
         return frozenset()
@@ -131,6 +152,17 @@ def objets_ign(
 
     ``couches`` : toutes celles de ``BDTOPO_COUCHES`` par défaut ; les tests en donnent moins.
 
+    Parameters
+    ----------
+    gpkg : Path
+        GeoPackage de la BD TOPO.
+    emprise : shapely.Geometry
+        Zone lue, en Lambert 93 (``emprise_des_dalles``).
+    exclus : frozenset[str]
+        Toponymes exclus, en ``casefold`` (``lire_toponymes_exclus``).
+    couches : Sequence[str]
+        Couches lues.
+
     Returns
     -------
     pd.DataFrame
@@ -147,6 +179,16 @@ def objets_ign(
 
 def emprise_des_dalles(conn: duckdb.DuckDBPyConnection) -> shapely.Geometry:
     """Réunit les dalles de la table ``dalles`` en une seule géométrie.
+
+    Parameters
+    ----------
+    conn : duckdb.DuckDBPyConnection
+        Connexion à la base DuckDB.
+
+    Returns
+    -------
+    shapely.Geometry
+        Union des carrés des dalles, en Lambert 93.
 
     Raises
     ------
@@ -166,6 +208,17 @@ def populate_objets_ign(
     couches: Sequence[str] = tuple(BDTOPO_COUCHES),
 ) -> int:
     """Vide la table ``objets_ign`` et la remplit avec les objets de la BD TOPO sur les dalles.
+
+    Parameters
+    ----------
+    gpkg : Path
+        GeoPackage de la BD TOPO.
+    db_path : Path
+        Base DuckDB (table ``dalles`` remplie).
+    exclus_path : Path
+        Fichier privé des toponymes exclus.
+    couches : Sequence[str]
+        Couches lues (``BDTOPO_COUCHES`` par défaut ; les tests en donnent moins).
 
     Returns
     -------
@@ -188,7 +241,13 @@ def populate_objets_ign(
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Point d'entrée CLI : remplit la table ``objets_ign``."""
+    """Point d'entrée CLI : remplit la table ``objets_ign``.
+
+    Parameters
+    ----------
+    argv : Sequence[str] | None
+        Arguments de la ligne de commande ; ``None`` pour ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description="Remplit la table `objets_ign`")
     parser.add_argument("--gpkg", type=Path, help="GeoPackage BD TOPO (défaut : édition retenue)")
     parser.add_argument("--db", type=Path, default=DB_PATH)

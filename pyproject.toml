@@ -16,6 +16,9 @@ dependencies = [
     "fastembed==0.9.1",  # embeddings du corpus RAG, modèle ouvert sur processeur (ONNX, sans PyTorch)
     "mcp==2.3.0",  # serveur des outils de l'agent (Model Context Protocol)
     "pydantic==2.14.4",  # réponses typées des outils de l'agent (schéma publié par MCP)
+    "langgraph==1.3.4",  # graphe de l'agent : outils, rédaction, contrôle des citations
+    "langchain-core==1.9.5",  # messages et outils de LangGraph ; outils MCP adaptés (agent.adaptateur)
+    "langchain-ollama==1.2.0",  # modèle local servi par Ollama (DECISIONS.md, « Modèle local »)
 ]
 
 [project.optional-dependencies]
@@ -62,6 +65,12 @@ indent-style = "space"
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
+
+# langsmith (dépendance de langchain-core) fait planter mypy 1.16 (« INTERNAL ERROR ») : non analysé,
+# ses fonctions sont vues sans type
+[[tool.mypy.overrides]]
+module = ["langsmith", "langsmith.*"]
+follow_imports = "skip"
 
 # --- Contraintes de sécurité (dépendances transitives) ---
 [tool.uv]
