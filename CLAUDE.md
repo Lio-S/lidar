@@ -29,8 +29,8 @@ l'IGN, et estimer pour chacune la probabilité qu'elle soit historique.
 - **Données** : laspy, scipy, rasterio, geopandas ; `rvt-py` (SVF, openness, relief local, pente)
 - **Détection** : relief local, puis Isolation Forest (scikit-learn) **ou** autoencodeur (PyTorch)
 - **Agent** : LangGraph ; outils exposés par un serveur **MCP** (SDK Python `mcp`, consommé via
-  `langchain-mcp-adapters`) ; LLM Mistral à poids ouverts par Ollama (local), API Mistral pour la
-  vitrine si retenue en S3 ; embeddings `multilingual-e5-small` (`fastembed`)
+  `langchain-mcp-adapters`) ; LLM Ministral 3 14B par Ollama (conteneur Docker, local), API Mistral
+  pour la vitrine si retenue en S3 ; embeddings `multilingual-e5-small` (`fastembed`)
 - **Vitrine** : Streamlit Community Cloud
 - **Base** : DuckDB (`dalles`, `sites`, `monuments`, `objets_ign`, `detections`, `chunks`,
   `mentions_lieu`, `mentions_periode` ; extension `fts` ; `vss` et `spatial` si besoin)
