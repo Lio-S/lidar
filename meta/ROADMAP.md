@@ -92,8 +92,10 @@ ombré, `.points` versionnés.
   table `monuments` (9 notices)
 - [x] Outil MCP BD TOPO (objets cartographiés autour d'un point), testé seul : `objets_ign_autour`,
   table `objets_ign` (18 432 objets), liste privée de toponymes retirés
-- [ ] Ollama et un modèle Mistral à poids ouverts (licence, taille : ~12 milliards de paramètres
-  quantifié pour 12 Go) sur la RTX 5070 Ti
+- [x] Ollama et un modèle Mistral à poids ouverts sur la RTX 5070 Ti : `ministral-3:14b` (Apache 2.0,
+  Q4_K_M, 9,1 Go), Ollama dans Docker (`docker/ollama.sh`), 16 384 tokens de contexte entièrement sur
+  le GPU ; appels d'outils parfois écrits en texte, à reconnaître dans l'agent (`DECISIONS.md`,
+  « Modèle local »)
 - [ ] Agent LangGraph : outils MCP (`langchain-mcp-adapters`) + recherche RAG → rédaction
   par le modèle local → contrôle (sources citées, aucune anomalie inconnue) → réponse ou refus
 - [ ] Traçage MLflow 3 (`mlflow.langchain.autolog()`) vers le MLflow de minikube, **traces

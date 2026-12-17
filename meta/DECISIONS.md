@@ -2,6 +2,67 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Modèle local : Ministral 3 14B par Ollama, dans Docker
+
+**Décision** :
+
+- Modèle `ministral-3:14b` : Ministral 3 14B Instruct 2512, licence Apache 2.0, 13,9 milliards de
+  paramètres quantifiés en Q4_K_M (9,1 Go), appel d'outils natif.
+- Ollama 0.40.23 dans un conteneur Docker, `lidar-ollama`, créé par `docker/ollama.sh` au démarrage
+  du Dev Container. Le GPU passe par `/dev/dxg` et les bibliothèques du pilote Windows, montées en
+  lecture seule, sans NVIDIA Container Toolkit : rien n'est installé sur WSL2. Les modèles sont dans
+  le volume `lidar-ollama`.
+- Contexte de 16 384 tokens, attention flash et cache du contexte en 8 bits : le modèle tient
+  entièrement sur le GPU.
+- Confidentialité :
+  - port publié sur 127.0.0.1 seulement ;
+  - modèles distants d'Ollama désactivés (`OLLAMA_NO_CLOUD`) ;
+  - journal au niveau INFO : au niveau trace, Ollama écrit chaque token généré, coordonnées
+    comprises.
+- Appel d'outil écrit en texte : le modèle omet parfois le jeton `[TOOL_CALLS]` et écrit
+  `sites_autour[ARGS]{…}` dans sa réponse, où Ollama ne voit pas d'appel. L'agent le reconnaît
+  quand le nom est celui d'un outil proposé et que les arguments sont du JSON valide.
+
+**Mesures** (2026-12-17, RTX 5070 Ti Laptop, 10,8 Gio libres, Windows occupant le reste ; invite de
+3 800 tokens) :
+
+| Modèle | Contexte | Cache | Mémoire | Sur le GPU | Génération |
+|---|---|---|---|---|---|
+| 14B | 8 192 | 16 bits | 8,95 Gio | 100 % | 50 tokens/s |
+| 14B | 16 384 | 16 bits | 9,77 Gio | 92 % | 22 tokens/s |
+| 14B | 16 384 | 8 bits | 9,03 Gio | 100 % | 52 tokens/s |
+| 14B | 32 768 | 8 bits | 9,88 Gio | 91 % | 20 tokens/s |
+| 8B | 32 768 | 8 bits | 7,27 Gio | 100 % | 78 tokens/s |
+
+Appel d'outils : 5 questions de visiteur posées 10 fois chacune, avec `chercher_sites` et
+`sites_autour` (schémas seuls, sans le serveur MCP) :
+
+| | 14B | 8B |
+|---|---|---|
+| Bon outil, bons arguments (4 questions) | 40/40 | 30/40 |
+| Appel reconnu par Ollama | 30/40 | 40/40 |
+| Refus de la question hors sujet (météo) | 10/10 | 10/10 |
+
+Le 14B écrit en texte tous ses appels à `sites_autour`, quand `chercher_sites` est aussi proposé.
+Le défaut varie avec les instructions système et la langue de la question. À « Où se trouvent les
+voies à ornières ? », le 8B appelle `sites_autour` avec des coordonnées inventées, à plusieurs
+dizaines de kilomètres, au lieu de chercher le site par son nom.
+
+Le premier appel après la création du conteneur prend 15 à 30 s (chargement, préparation du GPU) ;
+les suivants chargent le modèle en 3 s.
+
+**Raison** :
+
+- Le défaut du 14B est de forme : l'appel écrit en texte est juste et se reconnaît. Celui du 8B
+  est de fond : une position inventée passe tous les contrôles de format.
+- Mistral Small 4 (119 milliards de paramètres) ne tient pas en 12 Go.
+- Docker plutôt qu'une installation : le NVIDIA Container Toolkit serait un paquet système de WSL2
+  (`CLAUDE.md`), et Ollama sous Windows une installation hors du dépôt.
+
+**Écarté** : `ministral-3:8b` ; contexte de 32 768 tokens ; Ollama installé sur WSL2 ou sous Windows.
+
+---
+
 ## 2026-12 — Outils Mérimée et BD TOPO
 
 **Décision** :

@@ -21,7 +21,7 @@ flowchart LR
   DOCS["Sources documentaires<br/>licence ouverte ou CC NC, ArkeOpen (attributs)"] --> DB
   CHAINE --> DB
   DB --> MCP --> AGENT
-  AGENT <--> OLLAMA["LLM Mistral à poids ouverts<br/>(Ollama, local)"]
+  AGENT <--> OLLAMA["Ministral 3 14B<br/>(Ollama, conteneur Docker)"]
   AGENT -. traces .-> MLF
   AGENT -. métriques .-> PROM
   CHAINE <--> DRIVEPUB[("Drive DVC public<br/>LiDAR brut")]
@@ -82,7 +82,10 @@ flowchart LR
   sans nom ; routes et bâtiments ordinaires comptés seulement). La BD TOPO ne date rien ; liste
   privée de toponymes retirés (`DECISIONS.md`, « Outils Mérimée et BD TOPO »).
 - Outil « contexte d'une détection » (S5) : **local uniquement**, jamais déployé sur la vitrine.
-- LLM : modèle Mistral à poids ouverts exécuté par Ollama, en local (développement, évaluation).
+- LLM : Ministral 3 14B (Apache 2.0, Q4_K_M) exécuté par Ollama dans le conteneur Docker
+  `lidar-ollama` (`docker/ollama.sh`), en local : développement, évaluation. Port sur 127.0.0.1,
+  modèles distants d'Ollama désactivés, 16 384 tokens de contexte sur le GPU (`DECISIONS.md`,
+  « Modèle local »).
   Vitrine : API Mistral avec plafond de dépenses, ou fiche sans rédaction ; choix en S3
   (`DECISIONS.md`, « Modèles en local »).
 - Embeddings : `intfloat/multilingual-e5-small` (MIT, 384 dimensions, ONNX par `fastembed`, sans
@@ -142,7 +145,8 @@ Base locale, régénérable, ignorée par Git (`src/lidar_arch/db/schema.py`, `d
 | GitHub Actions (`.github/workflows/ci.yml`) | `uv sync --frozen` → ruff → ruff format → mypy → pytest → build Docker (cache GHA) ; check `ci` requis sur `main` |
 | `k8s/mlflow/` | PostgreSQL 16 (PVC 1 Gi) ; MLflow `v3.18.0` (`mlflow db upgrade` au démarrage, `--allowed-hosts`, `--expose-prometheus`, PVC 5 Gi, NodePort 30500) |
 | `k8s/monitoring/` | Prometheus v3.4.1 (rétention 30 j, scrape des pods annotés + MLflow) ; Grafana 12.0.1 (source Prometheus provisionnée) |
-| `.devcontainer/post-start.sh` | démarre minikube, applique les manifests, port-forwards 5000 / 3000 / 9090 |
+| `.devcontainer/post-start.sh` | démarre minikube, applique les manifests, port-forwards 5000 / 3000 / 9090, puis Ollama |
+| `docker/ollama.sh` | conteneur Ollama 0.40.23 avec le GPU de WSL2 (`/dev/dxg`), port 11434 sur 127.0.0.1, volume `lidar-ollama`, modèle téléchargé s'il manque |
 | `terraform/` | provider GitHub : protection de `main` (PR + check `ci`, admins inclus), secret `GDRIVE_CREDENTIALS_DATA` ; état et `*.tfvars` ignorés par Git |
 | `Dockerfile` | `base` → `dev` (utilisateur `ubuntu`, entrypoint socket Docker) |
 
