@@ -2,9 +2,9 @@
 
 ``Embedder`` est l'interface commune : l'indexation et la recherche reçoivent un embedder, ce qui
 permet aux tests d'en fournir un sans télécharger de modèle. ``ModeleOuvert`` fait tourner
-``EMBEDDING_MODELE`` sur processeur (ONNX, sans PyTorch) : le même modèle sert à l'indexation, sur la
-machine de développement, et aux questions des visiteurs, sur Streamlit Community Cloud
-(``DECISIONS.md``, « Recherche RAG »). Il est téléchargé au premier usage dans ``MODELES_DIR``.
+``EMBEDDING_MODELE`` sur processeur (ONNX, sans PyTorch) : le même modèle sert à l'indexation et aux
+questions posées à l'agent, sur le poste (``DECISIONS.md``, « Recherche RAG », « Vitrine : montage
+mixte »). Il est téléchargé au premier usage dans ``MODELES_DIR``.
 """
 
 from collections.abc import Sequence

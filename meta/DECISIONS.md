@@ -2,6 +2,78 @@
 
 Les entrées dépassées sont condensées et renvoient à celle qui les remplace.
 
+## 2026-12 — Agent LangGraph : recherche imposée, citations contrôlées sans le modèle
+
+**Décision** :
+
+- Graphe (`agent/graphe.py`), dans l'ordre :
+  - clic sur la carte : `sites_autour` et `objets_ign_autour` appelés directement sur le point
+    (200 m par défaut, `AGENT_RAYON_CLIC_M`), sans passer par le modèle ;
+  - recherche dans le corpus (`chercher_passages`) toujours faite avant la rédaction, sur la
+    question ou, après un clic, sur les noms des 3 sites les plus proches
+    (`AGENT_SITES_RECHERCHES`) ;
+  - le modèle appelle ensuite les outils qu'il veut (fiche, notice, passages), 6 fois au plus
+    (`AGENT_ETAPES_MAX`), puis rédige sans outil ;
+  - contrôle du brouillon sans le modèle (`agent/citations.py`) : au moins une citation ; chaque
+    identifiant entre crochets (`[merimee]`, `[PA00081434]`) est celui d'une source, d'un site ou
+    d'un passage rendu par un outil ; aucun nombre qui ressemble à une coordonnée (6 chiffres ou
+    plus, d'affilée ou groupés par trois ; 4 décimales ou plus). Brouillon refusé : une réécriture
+    avec la liste des problèmes (`AGENT_REECRITURES_MAX`), puis refus fixe ;
+  - aucune source rendue par les outils : refus fixe, sans rédaction ;
+  - question hors sujet : le modèle répond `[HORS_SUJET]`, remplacé par un refus fixe.
+- Réponse : citations numérotées dans l'ordre d'apparition ; pour chaque source, la citation, les
+  pages des passages lus, la licence, l'adresse et la mention « à vérifier » si la source n'est
+  pas vérifiée.
+- Nouvel outil MCP `chercher_passages` (`agent/outils_corpus.py`) : question → passages du corpus
+  (« Recherche RAG ») et leurs sources. Le modèle d'embeddings est chargé au premier appel.
+- Adaptateur MCP → LangChain écrit dans le projet (`agent/adaptateur.py`) : chaque outil du serveur
+  devient un outil LangChain avec le schéma d'entrée publié par le serveur ; le résultat est le
+  contenu structuré, en JSON ; une erreur d'outil revient au modèle comme message.
+- Commande `python -m lidar_arch.agent.repondre "question"` ou `--point X Y [--rayon R]` : serveur
+  MCP en sous-processus stdio, modèle d'Ollama sur le poste. Journal : appels du modèle, outils
+  appelés, réécritures, tokens, durée, issue ; jamais la question ni le point.
+- Traçage LangSmith (`LANGSMITH_TRACING`) : la commande refuse de démarrer s'il est activé. Il
+  enverrait la conversation, coordonnées comprises, au service de LangChain (« Traces de
+  l'agent »).
+- Dépendances : `langgraph` 1.3, `langchain-core` 1.9, `langchain-ollama` 1.2 (MIT). mypy 1.16
+  plante en analysant `langsmith`, dépendance de `langchain-core` : module non analysé
+  (`follow_imports = "skip"`).
+
+**Mesures** (2026-12-17, base complète, Ministral 3 14B sur le GPU) :
+
+| Demande | Durée | Issue |
+|---|---|---|
+| Question sur le rempart de l'oppidum | 17 s | réponse acceptée, 3 sources citées |
+| Clic sur la chapelle Saint-Blaise | 20 s | réponse acceptée, 7 sources citées |
+| Question hors sujet | 5 s | refus hors sujet |
+| Demande de structures inconnues | — | le modèle décline et propose les sites connus |
+
+**Raison** :
+
+- Sans recherche imposée, le modèle sautait `chercher_passages` et complétait la fiche de ses
+  propres connaissances : des faits absents des outils, mais cités.
+- Le clic n'a qu'une suite possible : l'appel direct évite un tour du modèle et l'appel écrit en
+  texte (« Modèle local »).
+- Contrôle déterministe : rapide, testé, sans second appel du modèle.
+- `[HORS_SUJET]` : la recherche imposée rend toujours des passages, donc le refus « aucune
+  source » ne jouait plus pour une question hors sujet, et le contrôle rejetait le refus poli du
+  modèle, qui ne cite rien.
+- `langchain-mcp-adapters` 0.3.2 exige `mcp` < 2.0 ; le serveur utilise `mcp` 2.3.
+
+**Limite** : le contrôle vérifie que chaque citation désigne une source rendue par un outil, pas
+que la source dit ce que la phrase affirme : un chiffre absent des passages passe le contrôle. La
+fidélité aux sources est mesurée par l'évaluation de l'agent (S3).
+
+**Écarté** :
+
+- `langchain-mcp-adapters` : revenir à `mcp` 1.x pour lui seul ;
+- agent préconstruit de LangGraph (boucle modèle ↔ outils) : ni recherche imposée ni contrôle
+  avant la réponse ;
+- contrôle par un second appel du modèle : deux fois plus long, et sujet aux mêmes erreurs que le
+  rédacteur ; réservé à l'évaluation (S3).
+
+---
+
 ## 2026-12 — Vitrine : montage mixte, fiches sur Streamlit, agent servi depuis le poste
 
 **Constat** : Streamlit Community Cloud ne peut pas faire tourner un LLM (« Modèles en local »). Le
@@ -615,7 +687,7 @@ Les pages de tourisme utiles sont ajoutées à la main, en lien.
 12. **Stockage** : l'IGN sert d'archive. Au-delà de Saint-Blaise, traitement dalle par dalle sans conserver les données brutes. Deux remotes DVC : **public** (LiDAR brut) et **privé** (annotations, détections, modèles), créé avant la première sortie de détection (S4).
 13. **v2** : voies (squelettisation + chemins de moindre coût) ; photogrammétrie sur clichés anciens ; prévision des vestiges enfouis (Patriarche via un partenaire) ; passage au département (MNT IGN 50 cm) ; 3D (iTowns). Liste complète : `ROADMAP.md`.
 14. **Ordre de livraison** : agent sur sites connus (S1–S3), puis détection (S4–S5). L'agent ne dépend que des sites connus : une démo utilisable arrive plus tôt.
-15. **Outils de l'agent exposés par un serveur MCP** (SDK Python `mcp`), consommés par LangGraph (`langchain-mcp-adapters`). L'agent fonctionnerait sans : appeler directement les fonctions Python suffit à un agent à trois outils. Le serveur sert de connecteur entre les données et l'agent : l'agent n'accède à la base que par les outils, et chaque outil ne transmet que les champs de sa réponse typée ; un outil sur les détections (S5) peut rester dans un serveur lancé en local, auquel la vitrine n'est pas reliée. Les outils se testent sans l'agent, avec n'importe quel client MCP (inspecteur MCP, Claude Code), et servent quel que soit le modèle (Ollama, API Mistral). Coût : un sous-processus et une sérialisation JSON par appel, négligeables devant le temps du modèle. Le serveur tourne sur le poste, avec l'agent (« Vitrine : montage mixte »).
+15. **Outils de l'agent exposés par un serveur MCP** (SDK Python `mcp`), consommés par LangGraph (`langchain-mcp-adapters`, remplacé par un adaptateur du projet : « Agent LangGraph »). L'agent fonctionnerait sans : appeler directement les fonctions Python suffit à un agent à trois outils. Le serveur sert de connecteur entre les données et l'agent : l'agent n'accède à la base que par les outils, et chaque outil ne transmet que les champs de sa réponse typée ; un outil sur les détections (S5) peut rester dans un serveur lancé en local, auquel la vitrine n'est pas reliée. Les outils se testent sans l'agent, avec n'importe quel client MCP (inspecteur MCP, Claude Code), et servent quel que soit le modèle (Ollama, API Mistral). Coût : un sous-processus et une sérialisation JSON par appel, négligeables devant le temps du modèle. Le serveur tourne sur le poste, avec l'agent (« Vitrine : montage mixte »).
 16. **Vitrine = carte du relief cliquable + agent** : au clic, l'agent explique ce qui est connu autour du point, sources citées ; s'il n'y a rien de connu, il le dit sans spéculer. Positionnement : questions libres, sources citées et lecture du relief sous la végétation, ce que ne proposent pas les parcours rédigés (Archistoire des CAUE, base POP).
 
 **Modèle de menace** :

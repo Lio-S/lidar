@@ -31,6 +31,8 @@ from lidar_arch.constants import (
     SOURCE_BDTOPO,
 )
 
+# --- Réponses des outils (schémas publiés par le serveur MCP) -------------------------------------
+
 
 class ObjetIGN(BaseModel):
     """Objet cartographié par l'IGN, sans sa géométrie."""
@@ -67,6 +69,9 @@ class ObjetsIGN(BaseModel):
         description="Tous les objets du rayon par type et nature, maisons et routes comprises"
     )
     source: SourceDocument | None = Field(description="BD TOPO : édition, licence, adresse")
+
+
+# --- Fonctions internes ---------------------------------------------------------------------------
 
 
 def objets_proches(
@@ -127,6 +132,9 @@ def comptes_seulement(objets: pd.DataFrame) -> pd.Series:
     return objets["couche"].isin(BDTOPO_COUCHES_COMPTEES) | batiment_courant
 
 
+# --- Outils de l'agent : une fonction par outil MCP, enregistrée dans agent/serveur.py ------------
+
+
 def objets_ign_autour(
     conn: duckdb.DuckDBPyConnection,
     x: float,
@@ -134,7 +142,9 @@ def objets_ign_autour(
     rayon_m: float,
     nb_objets: int = OBJETS_IGN_MAX,
 ) -> ObjetsIGN:
-    """Liste les objets de la BD TOPO autour d'un point Lambert 93 et compte tous ceux du rayon.
+    """Outil MCP ``objets_ign_autour``.
+
+    Liste les objets de la BD TOPO autour d'un point Lambert 93 et compte tous ceux du rayon.
 
     Parameters
     ----------

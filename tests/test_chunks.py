@@ -4,8 +4,7 @@ Un embedder factice (sac de mots haché) remplace le modèle d'embeddings, et fa
 aucun modèle téléchargé, aucun appel réseau sauf l'installation de l'extension `fts` de DuckDB.
 """
 
-import zlib
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -23,33 +22,12 @@ from lidar_arch.rag import embeddings as module_embeddings
 from lidar_arch.rag import recherche as module_recherche
 from lidar_arch.rag.embeddings import ModeleOuvert, Vecteurs
 from lidar_arch.rag.recherche import RESULTATS_COLONNES, fusion_rrf, pages, rechercher
+from tests.factices import EmbedderLocal
 
 REMPART = "Le rempart hellénistique entoure la ville basse. Ses tours carrées gardent la porte principale."
 NECROPOLE = "La nécropole rupestre compte des tombes taillées dans la roche. Elles datent du haut Moyen Âge."
 ETANG = "L'étang de Lavalduc baigne le pied des falaises. Son niveau a beaucoup varié."
 PRIVE = "Texte sous droits : le rempart ne doit jamais apparaître dans l'index."
-
-
-class EmbedderLocal:
-    """Sac de mots haché, normalisé : des textes qui partagent des mots sont proches."""
-
-    def __init__(self, modele: str = "local") -> None:
-        self.modele = modele
-        self.textes: list[str] = []
-
-    def passages(self, textes: Sequence[str]) -> Vecteurs:
-        self.textes += list(textes)
-        vecteurs = np.zeros((len(textes), EMBEDDING_DIM), dtype=np.float32)
-        for i, texte in enumerate(textes):
-            for mot in texte.lower().split():
-                vecteurs[i, zlib.crc32(mot.strip(".,:;'").encode()) % EMBEDDING_DIM] += 1.0
-        normes = np.maximum(np.linalg.norm(vecteurs, axis=1, keepdims=True), 1e-9)
-        unitaires: Vecteurs = vecteurs / normes
-        return unitaires
-
-    def question(self, texte: str) -> Vecteurs:
-        vecteur: Vecteurs = self.passages([texte])[0]
-        return vecteur
 
 
 def _source(identifiant: str, corpus: str) -> list[str]:

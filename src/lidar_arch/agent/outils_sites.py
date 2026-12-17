@@ -36,6 +36,9 @@ COLONNES_FICHE = (*COLONNES_REPONSE, "periode_source", "visible_mnt")
 COLONNES_SOURCE = ("id", "titre", "auteur", "annee", "url", "licence", "statut")
 
 
+# --- Réponses des outils (schémas publiés par le serveur MCP) -------------------------------------
+
+
 class SiteResume(BaseModel):
     """Site connu, sans sa géométrie."""
 
@@ -110,6 +113,9 @@ class FicheSite(SiteResume):
     sources: list[SourceDocument] = Field(description="Sources de toutes les images du site")
 
 
+# --- Fonctions internes ---------------------------------------------------------------------------
+
+
 def enregistrements(lignes: pd.DataFrame) -> list[dict[Hashable, Any]]:
     """Convertit les lignes en dictionnaires, valeurs manquantes remplacées par ``None``.
 
@@ -159,8 +165,52 @@ def mots_recherches(texte: str) -> list[str]:
     return sorted({mot for mot in mots if len(mot) >= MOT_RECHERCHE_LONGUEUR_MIN})
 
 
+def point_dans_emprise(conn: duckdb.DuckDBPyConnection, x: float, y: float) -> bool:
+    """Dit si le point Lambert 93 est dans l'une des dalles de la table ``dalles``.
+
+    Hors des dalles, aucun site n'a été inventorié : « aucun site connu ici » n'y voudrait rien
+    dire.
+    """
+    # Une dalle est un carré de 1 km aligné sur les axes : ses bornes suffisent, sans géométrie
+    ligne = conn.execute(
+        "SELECT count(*) > 0 FROM dalles WHERE ? BETWEEN x_min AND x_max AND ? BETWEEN y_min AND y_max",
+        [x, y],
+    ).fetchone()
+    return bool(ligne and ligne[0])
+
+
+def images_et_sources(
+    conn: duckdb.DuckDBPyConnection, site_id: str
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Lit les images d'un site et les sources de ces images.
+
+    Returns
+    -------
+    tuple[pd.DataFrame, pd.DataFrame]
+        Images aux colonnes de ``ImageSite``, les affichables d'abord (tri de ``images_du_site``) ;
+        sources de toutes les images du site, aux colonnes ``COLONNES_SOURCE``.
+    """
+    images = images_du_site(conn, site_id)
+    # Image sous droits : l'adresse du fichier est retirée, pour que ni l'agent ni la vitrine ne
+    # l'affichent ; le lien vers sa page (`page_url`) reste
+    images = images.assign(image_url=images["image_url"].where(images["affichable"]))
+    colonnes = ", ".join(f"s.{col}" for col in COLONNES_SOURCE)
+    # DISTINCT : une source compte une fois, quel que soit son nombre d'images
+    sources = conn.execute(
+        f"SELECT DISTINCT {colonnes} FROM sources s JOIN images i ON i.source_id = s.id "
+        "WHERE i.site_id = ? ORDER BY s.annee NULLS LAST, s.id",
+        [site_id],
+    ).df()
+    return images[list(ImageSite.model_fields)], sources
+
+
+# --- Outils de l'agent : une fonction par outil MCP, enregistrée dans agent/serveur.py ------------
+
+
 def chercher_sites(conn: duckdb.DuckDBPyConnection, texte: str) -> list[SiteResume]:
-    """Trouve les sites à partir de mots et ne garde que ceux qui en contiennent le plus.
+    """Outil MCP ``chercher_sites``.
+
+    Trouve les sites à partir de mots et ne garde que ceux qui en contiennent le plus.
 
     Chaque site est décrit par son identifiant, son nom, son type et son ensemble, mis sous la même
     forme que la recherche (``normaliser``). Son **score** est le nombre de mots de la recherche
@@ -216,24 +266,12 @@ def chercher_sites(conn: duckdb.DuckDBPyConnection, texte: str) -> list[SiteResu
     ]
 
 
-def point_dans_emprise(conn: duckdb.DuckDBPyConnection, x: float, y: float) -> bool:
-    """Dit si le point Lambert 93 est dans l'une des dalles de la table ``dalles``.
-
-    Hors des dalles, aucun site n'a été inventorié : « aucun site connu ici » n'y voudrait rien
-    dire.
-    """
-    # Une dalle est un carré de 1 km aligné sur les axes : ses bornes suffisent, sans géométrie
-    ligne = conn.execute(
-        "SELECT count(*) > 0 FROM dalles WHERE ? BETWEEN x_min AND x_max AND ? BETWEEN y_min AND y_max",
-        [x, y],
-    ).fetchone()
-    return bool(ligne and ligne[0])
-
-
 def sites_autour(
     conn: duckdb.DuckDBPyConnection, x: float, y: float, rayon_m: float
 ) -> SitesAutour:
-    """Liste les sites à moins de ``rayon_m`` d'un point Lambert 93, du plus proche au plus loin.
+    """Outil MCP ``sites_autour``.
+
+    Liste les sites à moins de ``rayon_m`` d'un point Lambert 93, du plus proche au plus loin.
 
     Dit aussi si le point est dans l'une des dalles étudiées (``point_dans_emprise``).
 
@@ -264,35 +302,12 @@ def sites_autour(
     )
 
 
-def images_et_sources(
-    conn: duckdb.DuckDBPyConnection, site_id: str
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Lit les images d'un site et les sources de ces images.
-
-    Returns
-    -------
-    tuple[pd.DataFrame, pd.DataFrame]
-        Images aux colonnes de ``ImageSite``, les affichables d'abord (tri de ``images_du_site``) ;
-        sources de toutes les images du site, aux colonnes ``COLONNES_SOURCE``.
-    """
-    images = images_du_site(conn, site_id)
-    # Image sous droits : l'adresse du fichier est retirée, pour que ni l'agent ni la vitrine ne
-    # l'affichent ; le lien vers sa page (`page_url`) reste
-    images = images.assign(image_url=images["image_url"].where(images["affichable"]))
-    colonnes = ", ".join(f"s.{col}" for col in COLONNES_SOURCE)
-    # DISTINCT : une source compte une fois, quel que soit son nombre d'images
-    sources = conn.execute(
-        f"SELECT DISTINCT {colonnes} FROM sources s JOIN images i ON i.source_id = s.id "
-        "WHERE i.site_id = ? ORDER BY s.annee NULLS LAST, s.id",
-        [site_id],
-    ).df()
-    return images[list(ImageSite.model_fields)], sources
-
-
 def fiche_site(
     conn: duckdb.DuckDBPyConnection, site_id: str, nb_images: int = IMAGES_PAR_FICHE
 ) -> FicheSite:
-    """Donne la nature d'un site, sa période et sa source, la confiance, ses images, leurs sources.
+    """Outil MCP ``fiche_site``.
+
+    Donne la nature d'un site, sa période et sa source, la confiance, ses images, leurs sources.
 
     Parameters
     ----------

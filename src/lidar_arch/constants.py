@@ -118,8 +118,8 @@ RECOUVREMENT = 200  # caractères au plus : dernières phrases reprises au débu
 PASSAGE_MIN = 300  # caractères : un dernier passage plus court est rattaché au précédent
 # Couverture ajoutée par Persée en page 1 : retirée, sa pagination (« pp. 81-89 ») est lue
 COUVERTURE_PERSEE = "Citer ce document"
-# Modèle d'embeddings ouvert, exécuté en local et sur Streamlit Community Cloud (DECISIONS.md,
-# « Recherche RAG ») ; téléchargé au premier usage, hors Git
+# Modèle d'embeddings ouvert, exécuté en local (DECISIONS.md, « Recherche RAG », « Vitrine : montage
+# mixte ») ; téléchargé au premier usage, hors Git
 EMBEDDING_MODELE = "intfloat/multilingual-e5-small"
 EMBEDDING_DIM = 384
 EMBEDDING_PREFIXES = ("query: ", "passage: ")  # (question, passage), attendus par les modèles E5
@@ -228,6 +228,18 @@ OLLAMA_MODELE = "ministral-3:14b"
 # Contexte en tokens : entièrement sur le GPU de 12 Go avec le cache en 8 bits ; au-delà, une
 # partie du modèle passe sur le processeur et la génération est deux fois plus lente
 OLLAMA_CONTEXTE = 16_384
+# Valeur conseillée pour ce modèle (paramètres de ministral-3:14b) : réponses peu variables
+LLM_TEMPERATURE = 0.15
+
+# --- Agent LangGraph (agent.graphe) ------------------------------------------------------
+# Appels du modèle avec ses outils, au plus ; ensuite, il rédige avec ce que les outils ont rendu
+AGENT_ETAPES_MAX = 6
+# Réécritures demandées par le contrôle des citations avant le refus
+AGENT_REECRITURES_MAX = 1
+# Rayon autour d'un point cliqué sur la carte (outils sites_autour et objets_ign_autour)
+AGENT_RAYON_CLIC_M = 200.0
+# Sites les plus proches d'un clic dont l'agent cherche les passages dans le corpus
+AGENT_SITES_RECHERCHES = 3
 
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5
