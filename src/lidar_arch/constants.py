@@ -220,6 +220,15 @@ SOURCE_BDTOPO = "ign-bdtopo"
 # dépôt désignerait les lieux qu'elle protège (DECISIONS.md, « Outils Mérimée et BD TOPO »)
 TOPONYMES_EXCLUS = EXTERNAL_DIR / "prive" / "toponymes_exclus.txt"
 
+# --- Modèle local de l'agent (Ollama, docker/ollama.sh) ------------------------------
+# Conteneur publié sur 127.0.0.1 seulement (DECISIONS.md, « Modèle local »)
+OLLAMA_URL = "http://127.0.0.1:11434"
+# Ministral 3 14B (Apache 2.0), Q4_K_M, 9,1 Go ; même valeur que MODELE dans docker/ollama.sh
+OLLAMA_MODELE = "ministral-3:14b"
+# Contexte en tokens : entièrement sur le GPU de 12 Go avec le cache en 8 bits ; au-delà, une
+# partie du modèle passe sur le processeur et la génération est deux fois plus lente
+OLLAMA_CONTEXTE = 16_384
+
 # --- MNT de référence ------------------------------------------------------
 DTM_RESOLUTION_M = 0.5
 # Tampon lu sur les dalles voisines : évite les artefacts TIN aux raccords de dalles

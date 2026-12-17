@@ -3,13 +3,14 @@
 # 1. Démarre minikube s'il est arrêté (ex : après un redémarrage de Windows/WSL2)
 # 2. Déploie (ou met à jour) MLflow + monitoring : kubectl apply est idempotent
 # 3. Lance un container Docker par port-forward (MLflow / Grafana / Prometheus)
+# 4. Démarre Ollama, modèle local de l'agent, avec le GPU de WSL2 (docker/ollama.sh)
 #
 # Pourquoi des containers et pas des processus en arrière-plan : VS Code tue tous les
 # processus lancés par postStartCommand à la fin de la commande (même avec setsid/nohup).
 # Des containers gérés par Docker (--restart unless-stopped) survivent, et redémarrent
 # seuls si un pod redémarre ou au reboot de WSL2.
 #
-# Logs : /tmp/post-start.log ; docker logs lidar-pf-<service>
+# Logs : /tmp/post-start.log ; docker logs lidar-pf-<service> ; docker logs lidar-ollama
 set -u
 
 LOG=/tmp/post-start.log
@@ -50,3 +51,5 @@ for fwd in "${FORWARDS[@]}"; do
     echo "échec port-forward $svc"
   fi
 done
+
+bash docker/ollama.sh || echo "échec ollama"
